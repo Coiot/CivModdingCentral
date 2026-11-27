@@ -1,6 +1,7 @@
 export const snippetLanguageFilters = [
 	{ id: "all", label: "All" },
 	{ id: "lua", label: "Lua" },
+	{ id: "sql", label: "SQL" },
 	{ id: "xml", label: "XML" },
 	{ id: "text", label: "Text" },
 	{ id: "ini", label: "INI" },
@@ -202,7 +203,7 @@ const normalizeScaffoldSnippetPath = (path, language = "") => {
 		if (normalizedPath.startsWith("Lua/UI/") || normalizedPath.startsWith("Lua/Overrides/")) {
 			return `UI/${fileName}`;
 		}
-		return SCAFFOLD_FUNCTIONS_PATH;
+		return normalizedPath;
 	}
 
 	if (normalizedPath.startsWith("UI/")) {
@@ -295,7 +296,7 @@ export const recipeLaunchRecipes = [
 		title: "Dummy Building Scaffold",
 		focus: "Hidden proxy setup",
 		status: "First Batch",
-		copy: "Dummy buildings are hidden proxies that modders grant indirectly to cities so the game can apply yields, prerequisites, and other building-driven effects to apply the desired effects for your civ. This recipe keeps that proxy on its own building class so class ensitive logic stays attached to the correct row instead of silently resolving against the wrong class member.",
+		copy: "Dummy buildings are hidden proxies that modders grant indirectly to cities so the game can apply yields, prerequisites, and other building-driven effects to apply the desired effects for your civ. This recipe keeps that proxy on its own building class so class-sensitive logic stays attached to the correct row instead of silently resolving against the wrong class member.",
 		deliverables: [
 			"Dedicated “BuildingClasses” and “Buildings” rows for an unbuildable dummy building.",
 			"Optional effect rows such as “Building_YieldChanges” or other building tables.",
@@ -481,13 +482,13 @@ export const recipeLaunchRecipes = [
 				snippetFile(
 					"Lua/Shared/Cooldowns.lua",
 					"lua",
-					'local ModData = Modding.OpenSaveData()\nlocal KEY_PREFIX = "CMC_MyMod_"\n\nlocal function cityKey(iPlayer, iCity, suffix)\n\treturn string.format("%sP%d_C%d_%s", KEY_PREFIX, iPlayer, iCity, suffix)\nend\n\nlocal function canProcessCityThisTurn(iPlayer, iCity, suffix)\n\tlocal turn = Game.GetGameTurn()\n\tlocal key = cityKey(iPlayer, iCity, suffix)\n\treturn (ModData.GetValue(key) or -1) ~= turn\nend\n\nlocal function markCityProcessed(iPlayer, iCity, suffix)\n\tModData.SetValue(cityKey(iPlayer, iCity, suffix), Game.GetGameTurn())\nend\n\nreturn {\n\tcanProcessCityThisTurn = canProcessCityThisTurn,\n\tmarkCityProcessed = markCityProcessed,\n}',
+					'local ModData = Modding.OpenSaveData()\nlocal KEY_PREFIX = "CMC_MyMod_"\n\nlocal function cityKey(iPlayer, iCity, suffix)\n\treturn string.format("%sP%d_C%d_%s", KEY_PREFIX, iPlayer, iCity, suffix)\nend\n\nlocal function canProcessCityThisTurn(iPlayer, iCity, suffix)\n\tlocal turn = Game.GetGameTurn()\n\tlocal key = cityKey(iPlayer, iCity, suffix)\n\treturn (ModData.GetValue(key) or -1) ~= turn\nend\n\nlocal function markCityProcessed(iPlayer, iCity, suffix)\n\tModData.SetValue(cityKey(iPlayer, iCity, suffix), Game.GetGameTurn())\nend\n\nCMCCooldowns = {\n\tcanProcessCityThisTurn = canProcessCityThisTurn,\n\tmarkCityProcessed = markCityProcessed,\n}',
 					"Shared persistence helper for once-per-city cooldown keys keyed by player, city, and turn.",
 				),
 				snippetFile(
 					"Lua/Gameplay/CapitalTurnReward.lua",
 					"lua",
-					'local Cooldowns = include("Cooldowns")\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\n\tif not pCapital then\n\t\treturn\n\tend\n\tif not Cooldowns.canProcessCityThisTurn(iPlayer, pCapital:GetID(), "CapitalReward") then\n\t\treturn\n\tend\n\n\tCooldowns.markCityProcessed(iPlayer, pCapital:GetID(), "CapitalReward")\n\tprint("[CMC_MyMod] Granted capital reward on turn", Game.GetGameTurn(), "for player", iPlayer)\nend)',
+					'include("Cooldowns")\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\n\tif not pCapital then\n\t\treturn\n\tend\n\tif not CMCCooldowns.canProcessCityThisTurn(iPlayer, pCapital:GetID(), "CapitalReward") then\n\t\treturn\n\tend\n\n\tCMCCooldowns.markCityProcessed(iPlayer, pCapital:GetID(), "CapitalReward")\n\tprint("[CMC_MyMod] Granted capital reward on turn", Game.GetGameTurn(), "for player", iPlayer)\nend)',
 					"Gameplay consumer that demonstrates a once-per-turn capital reward path with a persisted cooldown marker.",
 				),
 			],
@@ -554,7 +555,7 @@ export const recipeLaunchRecipes = [
 				snippetFile(
 					"Lua/Gameplay/TechRewardPayload.lua",
 					"lua",
-					'local Cooldowns = include("Cooldowns")\nlocal iRewardUnit = GameInfoTypes.UNIT_ARCHER\nlocal iRewardBuilding = GameInfoTypes.BUILDING_CMC_DUMMY_GARRISON\nlocal iRewardTech = GameInfoTypes.TECH_WRITING\n\nGameEvents.TeamSetHasTech.Add(function(eTeam, eTech, bValue)\n\tif not bValue or eTech ~= iRewardTech then\n\t\treturn\n\tend\n\n\tfor iPlayer, pPlayer in ipairs(Players) do\n\t\tif pPlayer and pPlayer:IsAlive() and pPlayer:GetTeam() == eTeam then\n\t\t\tlocal pCapital = pPlayer:GetCapitalCity()\n\t\t\tif pCapital and Cooldowns.canProcessCityThisTurn(iPlayer, pCapital:GetID(), \"WritingReward\") then\n\t\t\t\tCooldowns.markCityProcessed(iPlayer, pCapital:GetID(), \"WritingReward\")\n\t\t\t\tpPlayer:ChangeGold(100)\n\t\t\t\tpCapital:SetNumRealBuilding(iRewardBuilding, 1)\n\t\t\t\tpPlayer:InitUnit(iRewardUnit, pCapital:GetX(), pCapital:GetY())\n\t\t\t\tpPlayer:AddNotification(NotificationTypes.NOTIFICATION_GENERIC, Locale.ConvertTextKey(\"TXT_KEY_NOTIFICATION_CMC_WRITING_REWARD\"), Locale.ConvertTextKey(\"TXT_KEY_NOTIFICATION_CMC_WRITING_REWARD_SHORT\"), pCapital:GetX(), pCapital:GetY())\n\t\t\tend\n\t\tend\n\tend\nend)',
+					'include("Cooldowns")\nlocal iRewardUnit = GameInfoTypes.UNIT_ARCHER\nlocal iRewardBuilding = GameInfoTypes.BUILDING_CMC_DUMMY_GARRISON\nlocal iRewardTech = GameInfoTypes.TECH_WRITING\n\nGameEvents.TeamSetHasTech.Add(function(eTeam, eTech, bValue)\n\tif not bValue or eTech ~= iRewardTech then\n\t\treturn\n\tend\n\n\tfor iPlayer = 0, GameDefines.MAX_CIV_PLAYERS - 1 do\n\t\tlocal pPlayer = Players[iPlayer]\n\t\tif pPlayer and pPlayer:IsAlive() and pPlayer:GetTeam() == eTeam then\n\t\t\tlocal pCapital = pPlayer:GetCapitalCity()\n\t\t\tif pCapital and CMCCooldowns.canProcessCityThisTurn(iPlayer, pCapital:GetID(), \"WritingReward\") then\n\t\t\t\tCMCCooldowns.markCityProcessed(iPlayer, pCapital:GetID(), \"WritingReward\")\n\t\t\t\tpPlayer:ChangeGold(100)\n\t\t\t\tpCapital:SetNumRealBuilding(iRewardBuilding, 1)\n\t\t\t\tpPlayer:InitUnit(iRewardUnit, pCapital:GetX(), pCapital:GetY())\n\t\t\t\tpPlayer:AddNotification(NotificationTypes.NOTIFICATION_GENERIC, Locale.ConvertTextKey(\"TXT_KEY_NOTIFICATION_CMC_WRITING_REWARD\"), Locale.ConvertTextKey(\"TXT_KEY_NOTIFICATION_CMC_WRITING_REWARD_SHORT\"), pCapital:GetX(), pCapital:GetY())\n\t\t\tend\n\t\tend\n\tend\nend)',
 					"Mixed reward payload showing a real trigger, persistent cooldown, dummy building grant, unit spawn, and player notification.",
 				),
 				snippetFile(
@@ -904,13 +905,13 @@ end)`,
 				snippetFile(
 					"Lua/Shared/TriggerGuards.lua",
 					"lua",
-					'local ModData = Modding.OpenSaveData()\nlocal PREFIX = "CMC_TRIGGER_"\n\nlocal function playerKey(iPlayer, suffix)\n\treturn string.format("%sP%d_%s", PREFIX, iPlayer, suffix)\nend\n\nlocal function onceEver(iPlayer, suffix)\n\tlocal key = playerKey(iPlayer, suffix)\n\tif ModData.GetValue(key) then\n\t\treturn false\n\tend\n\tModData.SetValue(key, 1)\n\treturn true\nend\n\nlocal function oncePerPlayerTurn(iPlayer, suffix)\n\tlocal key = playerKey(iPlayer, suffix)\n\tlocal turn = Game.GetGameTurn()\n\tif ModData.GetValue(key) == turn then\n\t\treturn false\n\tend\n\tModData.SetValue(key, turn)\n\treturn true\nend\n\nreturn {\n\tonceEver = onceEver,\n\toncePerPlayerTurn = oncePerPlayerTurn,\n}',
+					'local ModData = Modding.OpenSaveData()\nlocal PREFIX = "CMC_TRIGGER_"\n\nlocal function playerKey(iPlayer, suffix)\n\treturn string.format("%sP%d_%s", PREFIX, iPlayer, suffix)\nend\n\nlocal function onceEver(iPlayer, suffix)\n\tlocal key = playerKey(iPlayer, suffix)\n\tif ModData.GetValue(key) then\n\t\treturn false\n\tend\n\tModData.SetValue(key, 1)\n\treturn true\nend\n\nlocal function oncePerPlayerTurn(iPlayer, suffix)\n\tlocal key = playerKey(iPlayer, suffix)\n\tlocal turn = Game.GetGameTurn()\n\tif ModData.GetValue(key) == turn then\n\t\treturn false\n\tend\n\tModData.SetValue(key, turn)\n\treturn true\nend\n\nCMCTriggerGuards = {\n\tonceEver = onceEver,\n\toncePerPlayerTurn = oncePerPlayerTurn,\n}',
 					"Small include file for the two most common trigger scopes: once ever and once per player-turn.",
 				),
 				snippetFile(
 					"Lua/Shared/CityTriggerGuards.lua",
 					"lua",
-					'local ModData = Modding.OpenSaveData()\nlocal PREFIX = "CMC_TRIGGER_"\n\nlocal function cityKey(iPlayer, iCity, suffix)\n\treturn string.format("%sP%d_C%d_%s", PREFIX, iPlayer, iCity, suffix)\nend\n\nlocal function oncePerCity(iPlayer, iCity, suffix)\n\tlocal key = cityKey(iPlayer, iCity, suffix)\n\tif ModData.GetValue(key) then\n\t\treturn false\n\tend\n\tModData.SetValue(key, 1)\n\treturn true\nend\n\nreturn {\n\toncePerCity = oncePerCity,\n}',
+					'local ModData = Modding.OpenSaveData()\nlocal PREFIX = "CMC_TRIGGER_"\n\nlocal function cityKey(iPlayer, iCity, suffix)\n\treturn string.format("%sP%d_C%d_%s", PREFIX, iPlayer, iCity, suffix)\nend\n\nlocal function oncePerCity(iPlayer, iCity, suffix)\n\tlocal key = cityKey(iPlayer, iCity, suffix)\n\tif ModData.GetValue(key) then\n\t\treturn false\n\tend\n\tModData.SetValue(key, 1)\n\treturn true\nend\n\nCMCCityTriggerGuards = {\n\toncePerCity = oncePerCity,\n}',
 					"Per-city variant. Use this when the mechanic should fire once for each city instead of once globally or once per turn.",
 				),
 			],
@@ -1020,7 +1021,7 @@ return resolveCapitalOrCoastalCity`,
 				snippetFile(
 					"Lua/Gameplay/TradeRouteConditionalReward.lua",
 					"lua",
-					'local TriggerGuards = include("TriggerGuards")\n\nlocal function rewardQualifiedRoute(pPlayer, pOriginCity, pDestCity)\n\tif not pPlayer or not pOriginCity or not pDestCity then\n\t\treturn\n\tend\n\tpPlayer:ChangeFaith(4)\n\tpPlayer:AddNotification(\n\t\tNotificationTypes.NOTIFICATION_GENERIC,\n\t\tstring.format("%s sent a qualified sea route to %s.", pOriginCity:GetName(), pDestCity:GetName()),\n\t\t"Trade Route Reward",\n\t\tpDestCity:GetX(),\n\t\tpDestCity:GetY()\n\t)\nend\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tlocal eReligion = pPlayer and pPlayer:GetReligionCreatedByPlayer()\n\tif not pPlayer or eReligion == -1 or not TriggerGuards.oncePerPlayerTurn(iPlayer, "TradeRouteFaith") then\n\t\treturn\n\tend\n\n\tfor _, route in ipairs(pPlayer:GetTradeRoutes()) do\n\t\tif route.FromID == iPlayer and route.ToID == iPlayer and route.Domain == DomainTypes.DOMAIN_SEA then\n\t\t\tlocal pOriginCity = pPlayer:GetCityByID(route.FromCity)\n\t\t\tlocal pDestCity = pPlayer:GetCityByID(route.ToCity)\n\t\t\tif pDestCity and pDestCity:GetNumTradeRoutesAddingPressure(eReligion) > 0 then\n\t\t\t\trewardQualifiedRoute(pPlayer, pOriginCity, pDestCity)\n\t\t\tend\n\t\tend\n\tend\nend)',
+					'include("TriggerGuards")\n\nlocal function rewardQualifiedRoute(pPlayer, pOriginCity, pDestCity)\n\tif not pPlayer or not pOriginCity or not pDestCity then\n\t\treturn\n\tend\n\tpPlayer:ChangeFaith(4)\n\tpPlayer:AddNotification(\n\t\tNotificationTypes.NOTIFICATION_GENERIC,\n\t\tstring.format("%s sent a qualified sea route to %s.", pOriginCity:GetName(), pDestCity:GetName()),\n\t\t"Trade Route Reward",\n\t\tpDestCity:GetX(),\n\t\tpDestCity:GetY()\n\t)\nend\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tlocal eReligion = pPlayer and pPlayer:GetReligionCreatedByPlayer()\n\tif not pPlayer or eReligion == -1 or not CMCTriggerGuards.oncePerPlayerTurn(iPlayer, "TradeRouteFaith") then\n\t\treturn\n\tend\n\n\tfor _, route in ipairs(pPlayer:GetTradeRoutes()) do\n\t\tif route.FromID == iPlayer and route.ToID == iPlayer and route.Domain == DomainTypes.DOMAIN_SEA then\n\t\t\tlocal pOriginCity = route.FromCity\n\t\t\tlocal pDestCity = route.ToCity\n\t\t\tif pDestCity and pDestCity:GetNumTradeRoutesAddingPressure(eReligion) > 0 then\n\t\t\t\trewardQualifiedRoute(pPlayer, pOriginCity, pDestCity)\n\t\t\tend\n\t\tend\n\tend\nend)',
 					"Route state recipe that turns an active route plus a religion condition into one reward handoff instead of scattering the checks across multiple files.",
 				),
 			],
@@ -1054,12 +1055,12 @@ return resolveCapitalOrCoastalCity`,
 		],
 		example: {
 			title: "Reward filled Great Work slots in a target building",
-			summary: "This example checks whether the city's Writer's Guild is holding a Great Work and grants a small Culture reward only while the slot is filled.",
+			summary: "This example checks whether the city's Museum is holding a Great Work and grants a small Culture reward only while the slot is filled.",
 			files: [
 				snippetFile(
 					"Lua/Gameplay/GreatWorkSlotResolver.lua",
 					"lua",
-					"local iWritersGuildClass = GameInfoTypes.BUILDINGCLASS_WRITERS_GUILD\n\nlocal function resolveGreatWorkState(pCity, iBuildingClass)\n\tif not pCity then\n\t\treturn nil\n\tend\n\treturn {\n\t\tfilled = pCity:GetNumGreatWorksInBuilding(iBuildingClass),\n\t\thasAny = pCity:IsHoldingGreatWork(iBuildingClass),\n\t\ttheming = pCity:GetThemingBonus(iBuildingClass),\n\t}\nend\n\nlocal function rewardFilledGuild(pPlayer, pCity)\n\tlocal state = resolveGreatWorkState(pCity, iWritersGuildClass)\n\tif not state or not state.hasAny then\n\t\treturn\n\tend\n\tpPlayer:ChangeJONSCulture(2 + math.max(0, state.theming))\nend\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tif not pPlayer or not pPlayer:IsAlive() then\n\t\treturn\n\tend\n\tfor pCity in pPlayer:Cities() do\n\t\trewardFilledGuild(pPlayer, pCity)\n\tend\nend)",
+					"local iMuseumClass = GameInfoTypes.BUILDINGCLASS_MUSEUM\n\nlocal function resolveGreatWorkState(pCity, iBuildingClass)\n\tif not pCity then\n\t\treturn nil\n\tend\n\treturn {\n\t\tfilled = pCity:GetNumGreatWorksInBuilding(iBuildingClass),\n\t\thasAny = pCity:IsHoldingGreatWork(iBuildingClass),\n\t\ttheming = pCity:GetThemingBonus(iBuildingClass),\n\t}\nend\n\nlocal function rewardFilledMuseum(pPlayer, pCity)\n\tlocal state = resolveGreatWorkState(pCity, iMuseumClass)\n\tif not state or not state.hasAny then\n\t\treturn\n\tend\n\tpPlayer:ChangeJONSCulture(2 + math.max(0, state.theming))\nend\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tif not pPlayer or not pPlayer:IsAlive() then\n\t\treturn\n\tend\n\tfor pCity in pPlayer:Cities() do\n\t\trewardFilledMuseum(pPlayer, pCity)\n\tend\nend)",
 					"Slot state resolver for mechanics that care about a specific Great Work building, filled-slot count, or theming bonus before they pay out.",
 				),
 			],
@@ -1213,7 +1214,7 @@ return resolveCapitalOrCoastalCity`,
 				snippetFile(
 					"Lua/Gameplay/ForeignCityEffectHost.lua",
 					"lua",
-					"local iDummyBuilding = GameInfoTypes.BUILDING_CMC_FOREIGN_CITY_HOST\n\nlocal function shouldHostEffect(pOwner, iForeignPlayer)\n\treturn pOwner:GetInfluenceLevel(iForeignPlayer) >= InfluenceLevelTypes.INFLUENCE_LEVEL_INFLUENTIAL\nend\n\nlocal function syncHostedEffectForPair(pOwner, pForeignPlayer)\n\tlocal bHost = shouldHostEffect(pOwner, pForeignPlayer:GetID())\n\tfor pCity in pForeignPlayer:Cities() do\n\t\tpCity:SetNumRealBuilding(iDummyBuilding, bHost and 1 or 0)\n\tend\nend\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pOwner = Players[iPlayer]\n\tif not pOwner or not pOwner:IsAlive() or pOwner:IsMinorCiv() or pOwner:IsBarbarian() then\n\t\treturn\n\tend\n\tfor iOtherPlayer, pForeignPlayer in ipairs(Players) do\n\t\tif pForeignPlayer and pForeignPlayer:IsAlive() and iOtherPlayer ~= iPlayer and pForeignPlayer:GetTeam() ~= pOwner:GetTeam() then\n\t\t\tsyncHostedEffectForPair(pOwner, pForeignPlayer)\n\t\tend\n\tend\nend)",
+					"local iDummyBuilding = GameInfoTypes.BUILDING_CMC_FOREIGN_CITY_HOST\n\nlocal function shouldHostEffect(pOwner, iForeignPlayer)\n\treturn pOwner:GetInfluenceLevel(iForeignPlayer) >= InfluenceLevelTypes.INFLUENCE_LEVEL_INFLUENTIAL\nend\n\nlocal function syncHostedEffectForPair(pOwner, pForeignPlayer)\n\tlocal bHost = shouldHostEffect(pOwner, pForeignPlayer:GetID())\n\tfor pCity in pForeignPlayer:Cities() do\n\t\tpCity:SetNumRealBuilding(iDummyBuilding, bHost and 1 or 0)\n\tend\nend\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pOwner = Players[iPlayer]\n\tif not pOwner or not pOwner:IsAlive() or pOwner:IsMinorCiv() or pOwner:IsBarbarian() then\n\t\treturn\n\tend\n\tfor iOtherPlayer = 0, GameDefines.MAX_MAJOR_CIVS - 1 do\n\t\tlocal pForeignPlayer = Players[iOtherPlayer]\n\t\tif pForeignPlayer and pForeignPlayer:IsAlive() and iOtherPlayer ~= iPlayer and pForeignPlayer:GetTeam() ~= pOwner:GetTeam() then\n\t\t\tsyncHostedEffectForPair(pOwner, pForeignPlayer)\n\t\tend\n\tend\nend)",
 					"Foreign city host pattern. Replace the dummy building payload with the exact effect that should live inside qualifying outside cities.",
 				),
 			],
@@ -1348,7 +1349,7 @@ return resolveCapitalOrCoastalCity`,
 				snippetFile(
 					"Lua/Gameplay/TechUnlockListener.lua",
 					"lua",
-					'local iTargetTech = GameInfoTypes.TECH_COMPASS\n\nGameEvents.TeamTechResearched.Add(function(eTeam, eTech, iChange)\n\tif eTech ~= iTargetTech or (iChange or 0) <= 0 then\n\t\treturn\n\tend\n\tfor iPlayer, pPlayer in ipairs(Players) do\n\t\tif pPlayer and pPlayer:IsAlive() and pPlayer:GetTeam() == eTeam then\n\t\t\tprint("[CMC] Team researched target tech for player", iPlayer)\n\t\tend\n\tend\nend)',
+					'local iTargetTech = GameInfoTypes.TECH_COMPASS\n\nGameEvents.TeamTechResearched.Add(function(eTeam, eTech, iChange)\n\tif eTech ~= iTargetTech or (iChange or 0) <= 0 then\n\t\treturn\n\tend\n\tfor iPlayer = 0, GameDefines.MAX_CIV_PLAYERS - 1 do\n\t\tlocal pPlayer = Players[iPlayer]\n\t\tif pPlayer and pPlayer:IsAlive() and pPlayer:GetTeam() == eTeam then\n\t\t\tprint("[CMC] Team researched target tech for player", iPlayer)\n\t\tend\n\tend\nend)',
 					"Compact unlock listener that keys off “TeamTechResearched” and only runs the payload path when the chosen tech is newly added.",
 				),
 				snippetFile(
@@ -1635,13 +1636,13 @@ end`,
 				snippetFile(
 					"Lua/Gameplay/DistanceHelpers.lua",
 					"lua",
-					"local function distanceBetweenPlots(pPlotA, pPlotB)\n\tif not pPlotA or not pPlotB then\n\t\treturn nil\n\tend\n\treturn Map.PlotDistance(pPlotA:GetX(), pPlotA:GetY(), pPlotB:GetX(), pPlotB:GetY())\nend\n\nlocal function distanceFromPlotToCity(pPlot, pCity)\n\tif not pPlot or not pCity then\n\t\treturn nil\n\tend\n\treturn Map.PlotDistance(pPlot:GetX(), pPlot:GetY(), pCity:GetX(), pCity:GetY())\nend\n\nlocal function findClosestCity(pPlayer, pOriginPlot, predicate)\n\tlocal bestCity = nil\n\tlocal bestDistance = nil\n\tif not pPlayer or not pOriginPlot then\n\t\treturn nil, nil\n\tend\n\tfor pCity in pPlayer:Cities() do\n\t\tif not predicate or predicate(pCity) then\n\t\t\tlocal distance = distanceFromPlotToCity(pOriginPlot, pCity)\n\t\t\tif distance and (bestDistance == nil or distance < bestDistance) then\n\t\t\t\tbestCity = pCity\n\t\t\t\tbestDistance = distance\n\t\t\tend\n\t\tend\n\tend\n\treturn bestCity, bestDistance\nend\n\nlocal function findClosestUnit(pPlayer, pOriginPlot, predicate)\n\tlocal bestUnit = nil\n\tlocal bestDistance = nil\n\tif not pPlayer or not pOriginPlot then\n\t\treturn nil, nil\n\tend\n\tfor pUnit in pPlayer:Units() do\n\t\tif not predicate or predicate(pUnit) then\n\t\t\tlocal pUnitPlot = pUnit:GetPlot()\n\t\t\tlocal distance = distanceBetweenPlots(pOriginPlot, pUnitPlot)\n\t\t\tif distance and (bestDistance == nil or distance < bestDistance) then\n\t\t\t\tbestUnit = pUnit\n\t\t\t\tbestDistance = distance\n\t\t\tend\n\t\tend\n\t\tend\n\treturn bestUnit, bestDistance\nend\n\n-- Example usages:\n-- local pNearestCity, cityDistance = findClosestCity(pPlayer, pOriginPlot, function(pCity)\n-- \treturn pCity:IsCoastal(10)\n-- end)\n--\n-- local pNearestUnit, unitDistance = findClosestUnit(pPlayer, pOriginPlot, function(pUnit)\n-- \treturn pUnit:GetDomainType() == DomainTypes.DOMAIN_LAND\n-- end)\n\nreturn {\n\tdistanceBetweenPlots = distanceBetweenPlots,\n\tdistanceFromPlotToCity = distanceFromPlotToCity,\n\tfindClosestCity = findClosestCity,\n\tfindClosestUnit = findClosestUnit,\n}",
+					"local function distanceBetweenPlots(pPlotA, pPlotB)\n\tif not pPlotA or not pPlotB then\n\t\treturn nil\n\tend\n\treturn Map.PlotDistance(pPlotA:GetX(), pPlotA:GetY(), pPlotB:GetX(), pPlotB:GetY())\nend\n\nlocal function distanceFromPlotToCity(pPlot, pCity)\n\tif not pPlot or not pCity then\n\t\treturn nil\n\tend\n\treturn Map.PlotDistance(pPlot:GetX(), pPlot:GetY(), pCity:GetX(), pCity:GetY())\nend\n\nlocal function findClosestCity(pPlayer, pOriginPlot, predicate)\n\tlocal bestCity = nil\n\tlocal bestDistance = nil\n\tif not pPlayer or not pOriginPlot then\n\t\treturn nil, nil\n\tend\n\tfor pCity in pPlayer:Cities() do\n\t\tif not predicate or predicate(pCity) then\n\t\t\tlocal distance = distanceFromPlotToCity(pOriginPlot, pCity)\n\t\t\tif distance and (bestDistance == nil or distance < bestDistance) then\n\t\t\t\tbestCity = pCity\n\t\t\t\tbestDistance = distance\n\t\t\tend\n\t\tend\n\tend\n\treturn bestCity, bestDistance\nend\n\nlocal function findClosestUnit(pPlayer, pOriginPlot, predicate)\n\tlocal bestUnit = nil\n\tlocal bestDistance = nil\n\tif not pPlayer or not pOriginPlot then\n\t\treturn nil, nil\n\tend\n\tfor pUnit in pPlayer:Units() do\n\t\tif not predicate or predicate(pUnit) then\n\t\t\tlocal pUnitPlot = pUnit:GetPlot()\n\t\t\tlocal distance = distanceBetweenPlots(pOriginPlot, pUnitPlot)\n\t\t\tif distance and (bestDistance == nil or distance < bestDistance) then\n\t\t\t\tbestUnit = pUnit\n\t\t\t\tbestDistance = distance\n\t\t\tend\n\t\tend\n\t\tend\n\treturn bestUnit, bestDistance\nend\n\n-- Example usages:\n-- local pNearestCity, cityDistance = findClosestCity(pPlayer, pOriginPlot, function(pCity)\n-- \treturn pCity:IsCoastal(10)\n-- end)\n--\n-- local pNearestUnit, unitDistance = findClosestUnit(pPlayer, pOriginPlot, function(pUnit)\n-- \treturn pUnit:GetDomainType() == DomainTypes.DOMAIN_LAND\n-- end)\n\nCMCDistance = {\n\tdistanceBetweenPlots = distanceBetweenPlots,\n\tdistanceFromPlotToCity = distanceFromPlotToCity,\n\tfindClosestCity = findClosestCity,\n\tfindClosestUnit = findClosestUnit,\n}",
 					"Reusable helper file for plot distance, distance to a city, nearest city, and nearest unit. Swap the predicate to turn 'closest of X' into 'closest coastal city', 'closest damaged unit', or any other filtered target.",
 				),
 				snippetFile(
 					"Lua/Gameplay/DistanceExamples.lua",
 					"lua",
-					'local Distance = include("DistanceHelpers")\nlocal iPlayer = Game.GetActivePlayer()\nlocal pPlayer = Players[iPlayer]\nlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\nlocal pOriginPlot = pCapital and Map.GetPlot(pCapital:GetX(), pCapital:GetY())\n\nif pPlayer and pOriginPlot then\n\tlocal pCoastalCity, coastalDistance = Distance.findClosestCity(pPlayer, pOriginPlot, function(pCity)\n\t\treturn pCity:IsCoastal(10)\n\tend)\n\n\tlocal pLandUnit, unitDistance = Distance.findClosestUnit(pPlayer, pOriginPlot, function(pUnit)\n\t\treturn pUnit:GetDomainType() == DomainTypes.DOMAIN_LAND\n\tend)\n\n\tprint("[CMC] Closest coastal city", pCoastalCity and pCoastalCity:GetName(), coastalDistance)\n\tprint("[CMC] Closest land unit", pLandUnit and pLandUnit:GetName(), unitDistance)\nend',
+					'include("DistanceHelpers")\nlocal iPlayer = Game.GetActivePlayer()\nlocal pPlayer = Players[iPlayer]\nlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\nlocal pOriginPlot = pCapital and Map.GetPlot(pCapital:GetX(), pCapital:GetY())\n\nif pPlayer and pOriginPlot then\n\tlocal pCoastalCity, coastalDistance = CMCDistance.findClosestCity(pPlayer, pOriginPlot, function(pCity)\n\t\treturn pCity:IsCoastal(10)\n\tend)\n\n\tlocal pLandUnit, unitDistance = CMCDistance.findClosestUnit(pPlayer, pOriginPlot, function(pUnit)\n\t\treturn pUnit:GetDomainType() == DomainTypes.DOMAIN_LAND\n\tend)\n\n\tprint("[CMC] Closest coastal city", pCoastalCity and pCoastalCity:GetName(), coastalDistance)\n\tprint("[CMC] Closest land unit", pLandUnit and pLandUnit:GetName(), unitDistance)\nend',
 					"Example consumer showing distance to the nearest coastal city and nearest land unit from the capital tile.",
 				),
 			],
@@ -1860,7 +1861,7 @@ end`,
 				snippetFile(
 					"Lua/Gameplay/CooldownNotification.lua",
 					"lua",
-					'local Guards = include("TriggerGuards")\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\n\tif not pCapital or not Guards.oncePerPlayerTurn(iPlayer, "CapitalPulse") then\n\t\treturn\n\tend\n\tpPlayer:AddNotification(NotificationTypes.NOTIFICATION_GENERIC, "Your capital pulse resolved this turn.", "Capital Pulse", pCapital:GetX(), pCapital:GetY())\nend)',
+					'include("TriggerGuards")\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\n\tif not pCapital or not CMCTriggerGuards.oncePerPlayerTurn(iPlayer, "CapitalPulse") then\n\t\treturn\n\tend\n\tpPlayer:AddNotification(NotificationTypes.NOTIFICATION_GENERIC, "Your capital pulse resolved this turn.", "Capital Pulse", pCapital:GetX(), pCapital:GetY())\nend)',
 					"Combined cooldown and notification scaffold for recurring player-facing mechanics.",
 				),
 			],
@@ -2027,13 +2028,13 @@ end`,
 				snippetFile(
 					"Lua/Config/FeatureToggle.lua",
 					"lua",
-					'local ModData = Modding.OpenSaveData()\nlocal KEY = "CMC_EnableCapitalPulse"\n\nlocal function isEnabled()\n\tlocal value = ModData.GetValue(KEY)\n\treturn value == nil and true or value == 1\nend\n\nreturn {\n\tisEnabled = isEnabled,\n}',
+					'local ModData = Modding.OpenSaveData()\nlocal KEY = "CMC_EnableCapitalPulse"\n\nlocal function isEnabled()\n\tlocal value = ModData.GetValue(KEY)\n\treturn value == nil and true or value == 1\nend\n\nCMCFeatureToggle = {\n\tisEnabled = isEnabled,\n}',
 					"Simple feature-toggle helper backed by persisted mod state.",
 				),
 				snippetFile(
 					"Lua/Gameplay/FeatureToggleConsumer.lua",
 					"lua",
-					'local Toggle = include("FeatureToggle")\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tif not Toggle.isEnabled() then\n\t\treturn\n\tend\n\tprint("[CMC] Feature toggle allowed the turn effect to run for player", iPlayer)\nend)',
+					'include("FeatureToggle")\n\nGameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tif not CMCFeatureToggle.isEnabled() then\n\t\treturn\n\tend\n\tprint("[CMC] Feature toggle allowed the turn effect to run for player", iPlayer)\nend)',
 					"Gameplay consumer that exits immediately when the feature is disabled.",
 				),
 			],
@@ -3005,7 +3006,6 @@ end`,
 			linkToLua("Player:AddNotification", "player-addnotification-5", "methods", "Notification call site that consumes the localized strings."),
 			linkToLua("Player:GetCapitalCity", "player-getcapitalcity-141", "methods", "Convenient way to anchor notification coordinates to the relevant city."),
 			linkToSchema("Buildings", "Keep the visible building text aligned with the gameplay row that owns the description and help keys."),
-			linkToSchema("Language_en_US", "Every “TXT_KEY_” used by the building row or notification call needs a matching localized text row.", "rows"),
 			linkToPage("Notification Utility Wrapper", "/pattern-library", "Use this next when the text is ready but the mod now wants a reusable notification helper instead of one inline call."),
 		],
 	},
@@ -3422,7 +3422,7 @@ end
 
 local function shouldGrantPromotion(pPlayer, pCity)
 	return (pCity and pCity:GetNumBuilding(iSourceBuilding) > 0)
-		or (pPlayer and pPlayer:HasPolicy and pPlayer:HasPolicy(iSourcePolicy))
+		or (pPlayer and pPlayer:HasPolicy(iSourcePolicy))
 		or (pPlayer and playerHasTrait(pPlayer))
 end
 

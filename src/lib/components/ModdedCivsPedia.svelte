@@ -1,5 +1,7 @@
 <script>
 	import { tick } from "svelte";
+	import FandomReimportReview from "./FandomReimportReview.svelte";
+	import { buildReimportChanges, applyReimportChanges } from "../utils/pediaReimport.js";
 	import PEDIA_AUTHOR_PROFILES from "../data/pediaAuthorProfiles.json";
 	import PediaInlineIconAutocomplete from "./PediaInlineIconAutocomplete.svelte";
 	import PediaInlineText from "./PediaInlineText.svelte";
@@ -74,6 +76,8 @@
 	let fandomWikiImportInput = $state("");
 	let fandomWikiImportStatus = $state("");
 	let fandomWikiImportBusy = $state(false);
+	let fandomWikiReview = $state.raw(null);
+	let fandomWikiRequest = 0;
 	let entryEditorMode = $state("form");
 	let entryEditorSection = $state("core");
 	let entryEditorDraft = $state("");
@@ -1955,11 +1959,7 @@
 	$effect(() => {
 		const nextEntryId = selectedEntry?.id || "";
 		if (fandomWikiExportEntryId && fandomWikiExportEntryId !== nextEntryId) {
-			fandomWikiExportOpen = false;
-			fandomWikiExportEntryId = "";
-			fandomWikiImportInput = "";
-			fandomWikiImportStatus = "";
-			fandomWikiImportBusy = false;
+			closeFandomWikiExport();
 		}
 		if (nextEntryId === collectionEditorEntryId) {
 			if (nextEntryId !== categoryEditorEntryId) {
@@ -2714,6 +2714,7 @@
 		if (!entry) {
 			return;
 		}
+		if (fandomWikiExportEntryId !== entry.id) closeFandomWikiExport();
 		fandomWikiExportEntryId = entry.id;
 		fandomWikiExportOpen = true;
 		fandomWikiImportStatus = "";
@@ -2722,6 +2723,10 @@
 	}
 
 	function closeFandomWikiExport() {
+		fandomWikiRequest += 1;
+		fandomWikiReview = null;
+		fandomWikiImportInput = "";
+		fandomWikiImportBusy = false;
 		fandomWikiExportOpen = false;
 		fandomWikiExportEntryId = "";
 		fandomWikiImportStatus = "";
@@ -2734,54 +2739,66 @@
 		downloadTextFile(`${slugifyPediaValue(selectedEntry.slug || selectedEntry.title)}.wiki.txt`, fandomWikiExportText, "text/plain");
 	}
 
-	async function reimportFandomWikiIntoEntry() {
-		if (!selectedEntry || fandomWikiImportBusy) {
-			return;
-		}
-		if (!String(fandomWikiImportInput || "").trim()) {
-			fandomWikiImportStatus = "Paste fandom wiki markup before importing.";
-			return;
-		}
-		if (!canUploadConvertedEntry) {
-			fandomWikiImportStatus = converterUploadBlockedReason || "Saving is not available right now.";
+	function clearReimportPreview() {
+		fandomWikiReview = null;
+		fandomWikiImportStatus = "";
+	}
+
+	async function previewFandomReimport() {
+		if (!canEdit || !selectedEntry || fandomWikiImportBusy) return;
+		clearReimportPreview();
+		const markup = fandomWikiImportInput.trim();
+		if (!markup || !/\{\{|==[^=]|\[\[Category:/i.test(markup)) {
+			fandomWikiImportStatus = "Paste Fandom wiki markup to preview changes.";
 			return;
 		}
 
+		const request = ++fandomWikiRequest;
 		fandomWikiImportBusy = true;
-		fandomWikiImportStatus = "Parsing fandom markup...";
+		fandomWikiImportStatus = "Parsing Fandom markup...";
 		try {
-			const currentEntry = normalizePediaEntry(selectedEntry);
-			const parsedEntry = normalizePediaEntry(
-				await createPediaEntryFromWikiMarkup(fandomWikiImportInput, {
-					wikiUrl: currentEntry.source?.wikiUrl || "",
-					title: currentEntry.title,
-					leader: currentEntry.leader,
-				}),
-			);
-			const nextEntry = normalizePediaEntry({
-				...parsedEntry,
-				id: currentEntry.id,
-				slug: currentEntry.slug,
-				source: {
-					...currentEntry.source,
-					...parsedEntry.source,
-					wikiUrl: parsedEntry.source?.wikiUrl || currentEntry.source?.wikiUrl || "",
-				},
-				meta: {
-					...currentEntry.meta,
-					...parsedEntry.meta,
-					createdAt: currentEntry.meta?.createdAt,
-					createdByName: currentEntry.meta?.createdByName,
-				},
-			});
-			await saveEntryToProject(nextEntry, renderWikiMarkupFromEntry(nextEntry), "");
-			selectedEntryId = nextEntry.id;
-			fandomWikiImportStatus = `${nextEntry.title || "Entry"} updated from fandom markup.`;
+			const current = normalizePediaEntry(selectedEntry);
+			const incoming = normalizePediaEntry(await createPediaEntryFromWikiMarkup(markup, {
+				wikiUrl: current.source?.wikiUrl || "", title: current.title, leader: current.leader,
+			}));
+			if (request !== fandomWikiRequest || selectedEntry?.id !== current.id) return;
+			const changes = buildReimportChanges(current, incoming);
+			fandomWikiReview = changes.length ? { id: current.id, baseline: JSON.stringify(current), changes } : null;
+			fandomWikiImportStatus = changes.length ? "" : "No changes found. Nothing was saved.";
+			if (incoming.issues.length) fandomWikiImportStatus += " " + incoming.issues.join(" ");
+		} catch (error) {
+			if (request === fandomWikiRequest) fandomWikiImportStatus = error?.message || "Unable to preview Fandom markup.";
+		} finally {
+			if (request === fandomWikiRequest) fandomWikiImportBusy = false;
+		}
+	}
+
+	async function applyFandomReimport(changes) {
+		if (!fandomWikiReview || !changes.length || fandomWikiImportBusy || selectedEntry?.id !== fandomWikiReview.id) return;
+		if (!canEdit || !canUploadConvertedEntry) {
+			fandomWikiImportStatus = converterUploadBlockedReason || "Saving is not available right now.";
+			return;
+		}
+		const current = normalizePediaEntry(selectedEntry);
+		if (JSON.stringify(current) !== fandomWikiReview.baseline) {
+			fandomWikiReview = null;
+			fandomWikiImportStatus = "This entry changed since the preview. Preview again before applying updates.";
+			return;
+		}
+
+		const request = ++fandomWikiRequest;
+		fandomWikiImportBusy = true;
+		try {
+			const next = applyReimportChanges(current, changes);
+			await saveEntryToProject(next, renderWikiMarkupFromEntry(next), "");
+			if (request !== fandomWikiRequest) return;
+			fandomWikiReview = null;
+			fandomWikiImportStatus = `Saved ${changes.length} Fandom ${changes.length === 1 ? "change" : "changes"} to ${next.title}.`;
 			entryStatus = fandomWikiImportStatus;
 		} catch (error) {
-			fandomWikiImportStatus = error?.message || "Unable to import fandom markup.";
+			if (request === fandomWikiRequest) fandomWikiImportStatus = error?.message || "Unable to save Fandom changes.";
 		} finally {
-			fandomWikiImportBusy = false;
+			if (request === fandomWikiRequest) fandomWikiImportBusy = false;
 		}
 	}
 
@@ -4149,7 +4166,7 @@
 					</div>
 				</header>
 
-				{#if fandomWikiExportOpen}
+				{#if canEdit && fandomWikiExportOpen && fandomWikiExportEntryId === selectedEntry.id}
 					<section class="pedia-editor-panel stack half">
 						<div class="pedia-editor-panel-head">
 							<div class="stack quarter min-inline-size-0">
@@ -4170,22 +4187,31 @@
 							<div class="pedia-preview-panel stack half">
 								<div class="inline between flex-wrap half align-center">
 									<span class="eyebrow">Reimport Fandom</span>
-									<button type="button" class="pedia-button pedia-button-secondary" onclick={reimportFandomWikiIntoEntry} disabled={fandomWikiImportBusy}>
-										{fandomWikiImportBusy ? "Importing..." : "Import Updates"}
+									<button type="button" class="pedia-button pedia-button-secondary" onclick={previewFandomReimport} disabled={fandomWikiImportBusy || !fandomWikiImportInput.trim()}>
+										Preview changes
 									</button>
 								</div>
 								<textarea
 									rows="20"
 									wrap="off"
+									aria-label="Fandom markup to reimport"
 									bind:value={fandomWikiImportInput}
+									oninput={clearReimportPreview}
 									placeholder="Paste updated fandom wiki markup here to update this CMC pedia entry."
 									disabled={fandomWikiImportBusy}
 								></textarea>
 								{#if fandomWikiImportStatus}
-									<p class="pedia-status">{fandomWikiImportStatus}</p>
+									<p class="pedia-status" role="status">{fandomWikiImportStatus}</p>
 								{/if}
 							</div>
 						</div>
+						{#if fandomWikiReview}
+							{#key fandomWikiReview}
+								<FandomReimportReview changes={fandomWikiReview.changes} busy={fandomWikiImportBusy} canApply={canUploadConvertedEntry}
+									onapply={applyFandomReimport} oncancel={clearReimportPreview} />
+							{/key}
+							{#if !canUploadConvertedEntry}<p class="pedia-status">{converterUploadBlockedReason}</p>{/if}
+						{/if}
 					</section>
 				{/if}
 

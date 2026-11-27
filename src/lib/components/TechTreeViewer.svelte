@@ -68,15 +68,15 @@
 	let searchQuery = $state("");
 	let selectedEras = $state([]);
 	let eraFlow = $state("horizontal");
-	let includeEnlightenmentEra = $state(false);
+	const datasets = { base: "Base Game", enlightenment: "Enlightenment Era", cbrx: "CBRX" };
+	let dataset = $state("base");
 	let techTreeBaseData = $state(null);
-	let enlightenmentEraData = $state(null);
+	let overlay = $state.raw(null);
 	let techTreeDataLoading = $state(true);
 	let techTreeDataError = $state("");
-	let enlightenmentDataLoading = $state(false);
-	let enlightenmentDataError = $state("");
+	let overlayLoading = $state(false);
+	let overlayError = $state("");
 	let techTreeBaseDataPromise = null;
-	let enlightenmentDataPromise = null;
 	const TECH_TREE_RELATED_TOOLS = [
 		{
 			label: "Technologies Table",
@@ -114,15 +114,15 @@
 	const BASE_TECHNOLOGY_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Technologies") || []);
 	const BASE_ERA_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Eras") || []);
 	const BASE_PREREQ_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Technology_PrereqTechs") || []);
-	const OR_PREREQ_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Technology_ORPrereqTechs") || []);
+	const OR_PREREQ_ROWS = $derived(dataset === "cbrx" ? [] : BASE_ROWS_BY_TABLE.get("Technology_ORPrereqTechs") || []);
 	const BASE_TEXT_BY_TAG = $derived(new Map(Object.entries(techTreeBaseData?.textByTag || {})));
 	const TEXT_BY_TAG = $derived.by(() =>
-		includeEnlightenmentEra && enlightenmentEraData ? new Map([...BASE_TEXT_BY_TAG.entries(), ...Object.entries(enlightenmentEraData.textByTag || {})]) : BASE_TEXT_BY_TAG,
+		overlay ? new Map([...BASE_TEXT_BY_TAG.entries(), ...Object.entries(overlay.textByTag || {})]) : BASE_TEXT_BY_TAG,
 	);
-	const OVERLAY_ROWS_BY_TABLE = $derived(new Map(Object.entries(enlightenmentEraData?.tables || {})));
-	const TECHNOLOGY_ROWS = $derived(includeEnlightenmentEra && enlightenmentEraData ? enlightenmentEraData.technologies || [] : BASE_TECHNOLOGY_ROWS);
-	const ERA_ROWS = $derived(includeEnlightenmentEra && enlightenmentEraData ? enlightenmentEraData.eras || [] : BASE_ERA_ROWS);
-	const PREREQ_ROWS = $derived(includeEnlightenmentEra && enlightenmentEraData ? enlightenmentEraData.prereqs || [] : BASE_PREREQ_ROWS);
+	const OVERLAY_ROWS_BY_TABLE = $derived(new Map(Object.entries(overlay?.tables || {})));
+	const TECHNOLOGY_ROWS = $derived(overlay ? overlay.technologies || [] : BASE_TECHNOLOGY_ROWS);
+	const ERA_ROWS = $derived(overlay ? overlay.eras || [] : BASE_ERA_ROWS);
+	const PREREQ_ROWS = $derived(overlay ? overlay.prereqs || [] : BASE_PREREQ_ROWS);
 	const TECH_ROW_BY_TYPE = $derived(new Map(TECHNOLOGY_ROWS.map((row) => [row.Type, row])));
 	const ERA_BY_TYPE = $derived(new Map(ERA_ROWS.map((row, index) => [row.Type, { ...row, index }])));
 	const TECH_GRAPH = $derived(buildTechGraph());
@@ -259,43 +259,22 @@
 		return techTreeBaseDataPromise;
 	}
 
-	async function ensureEnlightenmentDataLoaded() {
-		if (enlightenmentEraData) {
-			return enlightenmentEraData;
+	async function selectDataset(next) {
+		if (overlayLoading || dataset === next) return;
+		overlayLoading = true;
+		overlayError = "";
+		try {
+			const data = next === "base" ? null : next === "cbrx"
+				? await import("../data/cbrx-s5-tech-tree.json")
+				: await import("../data/enlightenment-era-tech-tree.json");
+			overlay = data?.default ?? null;
+			dataset = next;
+			clearEraFilter();
+		} catch {
+			overlayError = `Could not load ${datasets[next]}. Select it again to retry.`;
+		} finally {
+			overlayLoading = false;
 		}
-		if (enlightenmentDataPromise) {
-			return enlightenmentDataPromise;
-		}
-
-		enlightenmentDataLoading = true;
-		enlightenmentDataError = "";
-		enlightenmentDataPromise = import("../data/enlightenment-era-tech-tree.json")
-			.then((module) => {
-				enlightenmentEraData = unwrapModuleDefault(module);
-				return enlightenmentEraData;
-			})
-			.catch((error) => {
-				console.error("Failed to load Enlightenment overlay data", error);
-				enlightenmentDataError = "Could not load Enlightenment Era overlay data.";
-				return null;
-			})
-			.finally(() => {
-				enlightenmentDataLoading = false;
-				enlightenmentDataPromise = null;
-			});
-
-		return enlightenmentDataPromise;
-	}
-
-	async function setEraOverlay(enabled) {
-		if (enabled) {
-			const loaded = await ensureEnlightenmentDataLoaded();
-			if (!loaded) {
-				includeEnlightenmentEra = false;
-				return;
-			}
-		}
-		includeEnlightenmentEra = enabled;
 	}
 
 	onMount(() => {
@@ -344,9 +323,9 @@
 
 		return TECHNOLOGY_ROWS.map((row) => {
 			const era = ERA_BY_TYPE.get(row.Era);
-			const unlockGroups = buildUnlockGroups(row);
-			const supportGroups = buildSupportGroups(row);
-			const notableEffects = collectNotableEffects(row);
+			const unlockGroups = dataset === "cbrx" ? row.unlockGroups : buildUnlockGroups(row);
+			const supportGroups = dataset === "cbrx" ? [] : buildSupportGroups(row);
+			const notableEffects = dataset === "cbrx" ? row.effects : collectNotableEffects(row);
 			const overlayOnly = !hasBaseTypeRow("Technologies", row.Type);
 			return {
 				id: row.ID,
@@ -419,17 +398,17 @@
 	function buildVisibleEra(era, visibleTypes) {
 		const techs = era.techs.filter((tech) => visibleTypes.includes(tech.type));
 		if (!techs.length) {
-			return { ...era, techs: [], connectors: [] };
+			return { ...era, techs: [] };
 		}
 
 		const columns = [...new Set(techs.map((tech) => tech.gridX))].sort((left, right) => left - right);
 		const rows = [...new Set(techs.map((tech) => tech.gridY))].sort((left, right) => left - right);
 		const columnIndexByGridX = new Map(columns.map((gridX, index) => [gridX, index + 1]));
 		const rowIndexByGridY = new Map(rows.map((gridY, index) => [gridY, index + 1]));
-		const techByType = new Map(techs.map((tech) => [tech.type, tech]));
+		const visibleSet = new Set(techs.map((tech) => tech.type));
 		const placedTechs = techs.map((tech) => {
-			const sameEraPrereqs = tech.prereqs.filter((prereq) => techByType.has(prereq.type));
-			const priorEraPrereqs = tech.prereqs.filter((prereq) => !techByType.has(prereq.type));
+			const sameEraPrereqs = tech.prereqs.filter((prereq) => visibleSet.has(prereq.type));
+			const priorEraPrereqs = tech.prereqs.filter((prereq) => !visibleSet.has(prereq.type));
 			return {
 				...tech,
 				columnIndex: columnIndexByGridX.get(tech.gridX) || 1,
@@ -449,40 +428,11 @@
 			gridColumns: Math.max(1, columns.length),
 			gridRows: Math.max(1, rows.length),
 			techs: placedTechs,
-			connectors: buildEraConnectors(placedTechs, techByType),
 			unlockCount: placedTechs.reduce((sum, tech) => sum + tech.unlockCount, 0),
 			supportCount: placedTechs.reduce((sum, tech) => sum + tech.supportCount, 0),
 			costMin: Math.min(...placedTechs.map((tech) => tech.cost)),
 			costMax: Math.max(...placedTechs.map((tech) => tech.cost)),
 		};
-	}
-
-	function buildEraConnectors(techs, techByType) {
-		const connectors = [];
-		for (const tech of techs) {
-			for (const prereq of tech.sameEraPrereqs) {
-				const source = techByType.get(prereq.type);
-				if (!source) {
-					continue;
-				}
-				connectors.push({
-					id: `${source.type}-${tech.type}`,
-					path: buildConnectorPath(source.columnIndex, source.rowIndex, tech.columnIndex, tech.rowIndex),
-				});
-			}
-		}
-		return connectors;
-	}
-
-	function buildConnectorPath(sourceColumn, sourceRow, targetColumn, targetRow) {
-		const cellWidth = 100;
-		const cellHeight = 100;
-		const startX = (sourceColumn - 0.08) * cellWidth;
-		const startY = (sourceRow - 0.5) * cellHeight;
-		const endX = (targetColumn - 0.92) * cellWidth;
-		const endY = (targetRow - 0.5) * cellHeight;
-		const midX = startX + Math.max(18, (endX - startX) * 0.48);
-		return `M ${startX} ${startY} C ${midX} ${startY}, ${midX} ${endY}, ${endX} ${endY}`;
 	}
 
 	function withSchemaState(tableName, typeValue, item) {
@@ -883,7 +833,7 @@
 	}
 
 	function tableRows(tableName) {
-		return includeEnlightenmentEra ? OVERLAY_ROWS_BY_TABLE.get(tableName) || BASE_ROWS_BY_TABLE.get(tableName) || [] : BASE_ROWS_BY_TABLE.get(tableName) || [];
+		return overlay ? OVERLAY_ROWS_BY_TABLE.get(tableName) || BASE_ROWS_BY_TABLE.get(tableName) || [] : BASE_ROWS_BY_TABLE.get(tableName) || [];
 	}
 
 	function baseTableRows(tableName) {
@@ -1228,14 +1178,14 @@
 		</div>
 
 		<div class="toolbar-section-head">
-			<span class="toolbar-label uppercase">Era Overlay</span>
-			<p class="toolbar-copy">Toggle Pouākai's Enlightenment Era.</p>
-			<div class="toggle-row inline half flex-wrap" role="list" aria-label="Enlightenment Era overlay">
-				<button class:selected={!includeEnlightenmentEra} type="button" onclick={() => setEraOverlay(false)} disabled={enlightenmentDataLoading}>Base Game</button>
-				<button class:selected={includeEnlightenmentEra} type="button" onclick={() => setEraOverlay(true)} disabled={enlightenmentDataLoading}>Enlightenment Era</button>
+			<span class="toolbar-label uppercase">Tech tree</span>
+			<div class="toggle-row inline half flex-wrap" role="group" aria-label="Tech tree dataset" aria-busy={overlayLoading}>
+				{#each Object.entries(datasets) as [id, label] (id)}
+					<button class:selected={dataset === id} aria-pressed={dataset === id} type="button" onclick={() => selectDataset(id)} disabled={overlayLoading}>{label}</button>
+				{/each}
 			</div>
-			{#if enlightenmentDataError}
-				<p class="toolbar-copy">{enlightenmentDataError}</p>
+			{#if overlayError}
+				<p class="toolbar-copy">{overlayError}</p>
 			{/if}
 		</div>
 	</div>
@@ -1265,14 +1215,6 @@
 				</header>
 
 				<div class="era-grid-wrap" style={`--grid-columns:${era.gridColumns}; --grid-rows:${era.gridRows};`}>
-					{#if era.connectors.length}
-						<svg class="era-connectors" viewBox={`0 0 ${era.gridColumns * 100} ${era.gridRows * 100}`} preserveAspectRatio="none" aria-hidden="true">
-							{#each era.connectors as connector (connector.id)}
-								<path d={connector.path}></path>
-							{/each}
-						</svg>
-					{/if}
-
 					<div class="era-grid">
 						{#each era.techs as tech (tech.type)}
 							<article class:near-top={tech.rowIndex <= 2} class="tech-card" id={tech.type} style={`grid-column:${tech.columnIndex}; grid-row:${tech.rowIndex};`}>
@@ -1295,9 +1237,9 @@
 										<!-- <div class="tech-meta"><span>{numberFormatter.format(tech.cost)}</span><span>G {tech.gridX},{tech.gridY}</span></div> -->
 									</div>
 									{#if tech.schemaAvailable}
-										<a class="schema-link" href={schemaRowHref("Technologies", tech.type)} target="_blank" rel="noopener noreferrer">Schema</a>
+										<a class="schema-link" href={schemaRowHref("Technologies", tech.type)} target="_blank" rel="noopener noreferrer">{dataset === "base" ? "Schema" : "Base schema"}</a>
 									{:else}
-										<span class="schema-link is-disabled">Enlightenment Era</span>
+										<span class="schema-link is-disabled">{datasets[dataset]}</span>
 									{/if}
 								</header>
 
@@ -1396,7 +1338,7 @@
 																	/>
 																{/if}
 																<span class="dense-item-copy">
-																	<span class="dense-item-label">{item.label}*</span>
+																	<span class="dense-item-label">{item.label}{dataset !== "cbrx" ? "*" : ""}</span>
 																</span>
 																{#if item.preview}
 																	<span class="dense-preview" role="tooltip">
@@ -1574,6 +1516,13 @@
 											{#if tech.help}<div class="detail-row"><strong>Help</strong><span>{tech.help}</span></div>{/if}
 											{#if tech.description && tech.description !== tech.title}<div class="detail-row"><strong>Description</strong><span>{tech.description}</span></div>{/if}
 											<div class="detail-row"><strong>Type</strong><code>{tech.type}</code></div>
+											<div class="detail-row"><strong>Cost</strong><span>{numberFormatter.format(tech.cost)} science</span></div>
+											{#if tech.effectPreview.remainingCount}
+												<div class="detail-row"><strong>Other effects</strong><span>{tech.notableEffects.slice(DISPLAY_LIMITS.effects).join(" · ")}</span></div>
+											{/if}
+											{#each tech.unlockPreview.filter(group => group.remainingCount) as group (group.id)}
+												<div class="detail-row"><strong>Other {group.label.toLowerCase()}</strong><span>{group.items.slice(DISPLAY_LIMITS.previewItems).map(item => item.label).join(", ")}</span></div>
+											{/each}
 											{#if tech.descriptionKey}<div class="detail-row"><strong>Text key</strong><code>{tech.descriptionKey}</code></div>{/if}
 										</div>
 									</details>
@@ -1780,25 +1729,6 @@
 		grid-auto-flow: dense;
 		gap: 0.45rem;
 		align-items: stretch;
-	}
-
-	.era-connectors {
-		position: absolute;
-		inset: 0;
-		inline-size: 100%;
-		block-size: 100%;
-		z-index: 0;
-		pointer-events: none;
-		overflow: visible;
-	}
-
-	.era-connectors path {
-		fill: none;
-		stroke: color-mix(in oklch, var(--accent) 48%, var(--panel-border));
-		stroke-width: 2.4;
-		stroke-linecap: round;
-		stroke-dasharray: 4 4;
-		opacity: 0.8;
 	}
 
 	.tech-card {
@@ -2123,10 +2053,6 @@
 		.era-grid {
 			grid-template-columns: 1fr;
 			grid-template-rows: none;
-		}
-
-		.era-connectors {
-			display: none;
 		}
 
 		.tech-card {

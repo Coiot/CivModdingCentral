@@ -331,15 +331,14 @@ end`,
 		code: `local save = Modding.OpenSaveData()
 
 GameEvents.BuildFinished.Add(function(ePlayer, iPlotX, iPlotY, eImprovement)
-\tlocal key = string.format("BuildFinished_%d_%d_%d_%d_%d", Game.GetGameTurn(), ePlayer, iPlotX, iPlotY, eImprovement)
-\tif save:GetValue(key) then
-\t\treturn
-\tend
-\tsave:SetValue(key, 1)
-
 \tif eImprovement ~= GameInfoTypes.IMPROVEMENT_FARM then
 \t\treturn
 \tend
+
+\tlocal turn = Game.GetGameTurn()
+\tlocal key = string.format("CMC_FarmReward_%d_%d_%d", ePlayer, iPlotX, iPlotY)
+\tif save.GetValue(key) == turn then return end
+\tsave.SetValue(key, turn)
 
 \tlocal player = Players[ePlayer]
 \tif player then
@@ -453,19 +452,21 @@ end)`,
 	},
 	"game-events:SetPopulation": {
 		summary: "Refresh city bonuses that depend on a population threshold whenever population changes.",
-		code: `GameEvents.SetPopulation.Add(function(ePlayer, iCity, iNewPopulation)
-\tlocal city = Players[ePlayer]:GetCityByID(iCity)
+		code: `GameEvents.SetPopulation.Add(function(iPlotX, iPlotY, iOldValue, iNewValue)
+\tlocal plot = Map.GetPlot(iPlotX, iPlotY)
+\tlocal city = plot and plot:GetPlotCity()
 \tif not city then
 \t\treturn
 \tend
 
-\tcity:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_BIG_CITY_BONUS, iNewPopulation >= 10 and 1 or 0)
+\tcity:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_BIG_CITY_BONUS, iNewValue >= 10 and 1 or 0)
 end)`,
 	},
 	"game-events:CityConvertsReligion": {
 		summary: "Update a religion sensitive unique effect immediately when a city changes majority religion.",
-		code: `GameEvents.CityConvertsReligion.Add(function(ePlayer, iCity, eReligion)
-\tlocal city = Players[ePlayer]:GetCityByID(iCity)
+		code: `GameEvents.CityConvertsReligion.Add(function(ePlayer, eReligion, iPlotX, iPlotY)
+\tlocal plot = Map.GetPlot(iPlotX, iPlotY)
+\tlocal city = plot and plot:GetPlotCity()
 \tif not city then
 \t\treturn
 \tend
@@ -498,8 +499,8 @@ end)`,
 	},
 	"game-events:CanHaveUpgrade": {
 		summary: "Control upgrade paths when a unique unit should preserve or block a branch.",
-		code: `GameEvents.CanHaveUpgrade.Add(function(ePlayer, iUnit, eUpgradeUnit)
-\tif eUpgradeUnit ~= GameInfoTypes.UNIT_RIFLEMAN then
+		code: `GameEvents.CanHaveUpgrade.Add(function(ePlayer, iUnit, eUnitClass, eUnit)
+\tif eUnit ~= GameInfoTypes.UNIT_RIFLEMAN then
 \t\treturn true
 \tend
 
@@ -620,7 +621,7 @@ end)`,
 	"game-events:TeamTechResearched": {
 		summary: "Award a one-time bonus when a team finishes a key technology.",
 		code: `GameEvents.TeamTechResearched.Add(function(eTeam, eTech, eChange)
-\tif eTech ~= GameInfoTypes.TECH_WRITING then
+\tif eChange <= 0 or eTech ~= GameInfoTypes.TECH_WRITING then
 \t\treturn
 \tend
 
@@ -636,16 +637,9 @@ end)`,
 end)`,
 	},
 	"game-events:CanDeclareWar": {
-		summary: "Prevent war declarations while your custom diplomatic condition is active.",
-		code: `GameEvents.CanDeclareWar.Add(function(eFromPlayer, eToPlayer)
-\tlocal fromPlayer = Players[eFromPlayer]
-\tlocal toPlayer = Players[eToPlayer]
-
-\tif fromPlayer:IsDoF(eToPlayer) and toPlayer:IsMinorCiv() then
-\t\treturn false
-\tend
-
-\treturn true
+		summary: "Protect city-states from declarations of war for the first 30 turns.",
+		code: `GameEvents.CanDeclareWar.Add(function(eFromTeam, eToTeam)
+\treturn Game.GetGameTurn() >= 30 or not Teams[eToTeam]:IsMinorCiv()
 end)`,
 	},
 	"game-events:DeclareWar": {

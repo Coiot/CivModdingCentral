@@ -13,20 +13,43 @@ test("RGBA8 preserves non-block-sized screens and icon sheets", () => {
 	}
 });
 
-async function convert(width, height, fields) {
+async function postPng(png, fields) {
 	const form = new FormData();
-	form.append("file", new Blob([PNG.sync.write(new PNG({ width, height }))]), "source.png");
+	form.append("file", new Blob([png]), "source.png");
 	for (const [key, value] of Object.entries(fields)) form.append(key, value);
 	const body = new Response(form);
-	const result = await handler({
+	return handler({
 		httpMethod: "POST", headers: Object.fromEntries(body.headers), isBase64Encoded: true,
 		body: Buffer.from(await body.arrayBuffer()).toString("base64"),
 	});
+}
+
+async function convert(width, height, fields) {
+	const result = await postPng(PNG.sync.write(new PNG({ width, height })), fields);
 	assert.equal(result.statusCode, 200, result.statusCode !== 200 ? result.body : "");
 	const dds = Buffer.from(result.body, "base64");
 	assert.equal(dds.toString("ascii", 0, 4), "DDS ");
 	return [dds.readUInt32LE(16), dds.readUInt32LE(12)];
 }
+
+test("16-bit artwork encodes identically to equivalent 8-bit RGBA", async () => {
+	const width = 5, height = 3;
+	const rgba = Uint8Array.from({ length: width * height * 4 }, (_, i) => (i * 71) % 256);
+	const encode = async (data, bitDepth) => {
+		const result = await postPng(PNG.sync.write({ width, height, data }, { bitDepth }), {
+			assetType: "unit", encoderBackend: "dxtjs", compressionFormat: "DXT3",
+		});
+		assert.equal(result.statusCode, 200, result.statusCode !== 200 ? result.body : "");
+		return result.body;
+	};
+	assert.equal(await encode(Uint16Array.from(rgba, value => value * 257), 16), await encode(rgba, 8));
+});
+
+test("oversized atlas requests are rejected before resizing", async () => {
+	const png = PNG.sync.write(new PNG({ width: 4, height: 4 }));
+	const result = await postPng(png, { workflow: "icon_bundle", currentIconSize: "1", gridRows: "4", gridCols: "4", selectedSizes: "4096" });
+	assert.equal(result.statusCode, 413);
+});
 
 test("block-compressed output still pads the DDS header dimensions", async () => {
 	assert.deepEqual(await convert(5, 3, { assetType: "unit", encoderBackend: "dxtjs", compressionFormat: "DXT3" }), [8, 4]);

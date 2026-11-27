@@ -499,10 +499,11 @@
 		nativeEncoderChecking = true;
 		try {
 			const response = await fetch(CONVERTER_ENDPOINT, { method: "GET" });
-			const payload = await response.json().catch(() => ({}));
+			const payload = await response.json().catch(() => null);
 			if (!response.ok) {
 				throw new Error(payload?.error || `Native encoder check failed (${response.status}).`);
 			}
+			if (typeof payload?.nativeEncoderAvailable !== "boolean") throw new Error("Converter returned an invalid encoder status.");
 			nativeEncoderCheckFailed = false;
 			nativeEncoderAvailable = Boolean(payload?.nativeEncoderAvailable);
 			nativeEncoderStatus = String(payload?.error || "");
@@ -950,8 +951,14 @@
 			});
 
 			if (!response.ok) {
-				const payload = await response.json().catch(async () => ({ error: await response.text().catch(() => "") }));
-				throw new Error(payload?.error || `Conversion failed (${response.status}).`);
+				const body = await response.text();
+				let message = "";
+				try {
+					message = JSON.parse(body)?.error;
+				} catch {
+					if (response.headers.get("content-type")?.startsWith("text/plain")) message = body.trim().slice(0, 300);
+				}
+				throw new Error(message || `Conversion failed (${response.status}).`);
 			}
 
 			const blob = await response.blob();

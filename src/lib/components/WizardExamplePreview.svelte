@@ -940,7 +940,7 @@
 		return [
 			"-- Improvement Unique",
 			"INSERT INTO",
-			"\tImprovements (Type, Description, Civilopedia, ArtDefineTag, PillageGold, CreatedByGreatPerson, SpecificCivRequired, RequiredCivilization)",
+			"\tImprovements (Type, Description, Civilopedia, ArtDefineTag, PillageGold, CreatedByGreatPerson, SpecificCivRequired, CivilizationType)",
 			"SELECT",
 			`\t'${unique.type}', '${unique.nameKey}', '${unique.pediaKey}', ArtDefineTag, PillageGold, CreatedByGreatPerson, 1, '${identity.civType}'`,
 			"FROM Improvements",
@@ -1276,7 +1276,7 @@
 
 		const atlasRowsSql = [
 			...alphaSizes.map((size) => `\t('${identity.alphaAtlas}', ${size}, '${identity.fileStem}_AlphaAtlas_${size}.dds', 1, 1)`),
-			...iconSizes.map((size) => `\t('${identity.iconAtlas}', ${size}, '${identity.fileStem}_IconAtlas_${size}.dds', ${atlasRows}, ${atlasCols})`),
+			...iconSizes.map((size) => `\t('${identity.iconAtlas}', ${size}, '${identity.fileStem}_IconAtlas_${size}.dds', ${atlasCols}, ${atlasRows})`),
 			...unitFlagSizes.map((size) => `\t('${identity.unitFlagAtlas}', ${size}, '${identity.fileStem}_UnitFlagAtlas_${size}.dds', 1, 1)`),
 			...(artIncludeUiAtlas ? uiSizes.map((size) => `\t('${identity.uiAtlas}', ${size}, '${identity.fileStem}_UIAtlas_${size}.dds', 1, 1)`) : []),
 		];

@@ -17,6 +17,8 @@ npm run build
 
 ## Reference data
 
+To refresh the optional CBRX-S5 Tech Tree Viewer dataset, run `node scripts/build-cbrx-tech-tree.mjs /path/to/CBRX-S5`. The importer checks the modset chart against the rebuilt tree fixture before writing the bundled snapshot. The site does not need access to that checkout at runtime.
+
 `npm run build:reference-data` prefers `Civ5DebugDatabase.db` when it exists under the local Civ V cache because that database includes merged DLC and expansion gameplay rows. It falls back to `Civ5CoreDatabase.db` if the debug database is unavailable.
 
 ## DDS Converter: Dedicated Server

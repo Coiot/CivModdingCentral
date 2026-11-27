@@ -7,6 +7,8 @@ import { promises as fs, constants as fsConstants } from "node:fs";
 import { spawn } from "node:child_process";
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 32 * 1024 * 1024;
+const MAX_BUNDLE_PIXELS = 64 * 1024 * 1024;
 const MAX_BUNDLE_OUTPUTS = 24;
 const ENCODER_BACKEND_DXTJS = "dxtjs";
 const ENCODER_BACKEND_NATIVE = "native";
@@ -71,15 +73,17 @@ export async function handler(event) {
 			return json(400, { error: "Missing PNG file upload." });
 		}
 
-		if (!isPngFile(form.fileBuffer)) {
+		if (!isPngFile(form.fileBuffer) || form.fileBuffer.length < 33 || form.fileBuffer.toString("ascii", 12, 16) !== "IHDR") {
 			return json(400, { error: "Only PNG files are supported." });
+		}
+		const pixels = form.fileBuffer.readUInt32BE(16) * form.fileBuffer.readUInt32BE(20);
+		if (pixels > MAX_IMAGE_PIXELS) {
+			return json(413, { error: "PNG exceeds the 32 megapixel conversion limit." });
 		}
 
 		let png;
 		try {
-			png = PNG.sync.read(form.fileBuffer, {
-				skipRescale: true,
-			});
+			png = PNG.sync.read(form.fileBuffer);
 		} catch {
 			return json(400, { error: "Unable to decode PNG data." });
 		}
@@ -175,6 +179,10 @@ async function convertIconAtlasBundle({ form, png, sourceWidth, sourceHeight, en
 	const currentIconSize = parseBoundedInt(form.fields.currentIconSize, 1, 2048, 256);
 	const gridRows = parseBoundedInt(form.fields.gridRows, 1, 64, 1);
 	const gridCols = parseBoundedInt(form.fields.gridCols, 1, 64, 1);
+	const outputPixels = selectedSizes.map(size => size * size * gridCols * gridRows);
+	if (outputPixels.some(n => n > MAX_IMAGE_PIXELS) || outputPixels.reduce((sum, n) => sum + n, 0) > MAX_BUNDLE_PIXELS) {
+		return json(413, { error: "Atlas output is too large. Reduce the grid dimensions or requested sizes." });
+	}
 	const requiredWidth = currentIconSize * gridCols;
 	const requiredHeight = currentIconSize * gridRows;
 	if (sourceWidth !== requiredWidth || sourceHeight !== requiredHeight) {
