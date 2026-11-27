@@ -1,4 +1,5 @@
 import { readFile, readdir } from "node:fs/promises";
+import { resolvePediaArtwork } from "../../src/lib/utils/fandomImages.js";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sortPediaEntries } from "../../src/lib/utils/pediaSorting.js";
@@ -105,7 +106,7 @@ async function loadEntries() {
 	const entries = [];
 	for (const file of files) {
 		const text = await readFile(resolve(PEDIA_DIR, file), "utf8");
-		entries.push(JSON.parse(text));
+		entries.push(resolvePediaArtwork(JSON.parse(text)));
 	}
 	return entries;
 }

@@ -2,6 +2,7 @@ import { MODDED_CIVS_PEDIA_FORMAT_VERSION } from "../data/moddedCivsPediaConstan
 import { getPediaInlineIconByTemplate, resolvePediaInlineIconRef } from "../data/pediaInlineIcons.js";
 import { PEDIA_COLLECTIONS } from "../data/pediaCollections.js";
 import { comparePediaEntriesByTitle } from "./pediaSorting.js";
+import { resolveFandomImageUrl, resolvePediaArtwork } from "./fandomImages.js";
 
 const FANDOM_TEMPLATE_NAMES = {
 	infobox: ["Infobox civs"],
@@ -270,7 +271,7 @@ function normalizeCollectionEntry(collection, fallbackTemplateName = "") {
 			background: cleanText(source?.colors?.background),
 			accent: cleanText(source?.colors?.accent),
 		},
-		imageURL: cleanText(source?.imageURL),
+		imageURL: resolveFandomImageUrl(cleanText(source?.imageURL)),
 		blurb: cleanText(source?.blurb),
 		links: ensureArray(source?.links)
 			.map((link) => ({
@@ -785,7 +786,7 @@ function buildFandomFileRedirectUrl(fileName, wikiUrl = "") {
 	if (!normalized || !/\.(png|jpg|jpeg|webp|gif|svg)$/i.test(normalized)) {
 		return "";
 	}
-	return `${fandomBaseUrl(wikiUrl)}/wiki/Special:Redirect/file/${encodeURIComponent(normalized)}`;
+	return resolveFandomImageUrl(`${fandomBaseUrl(wikiUrl)}/wiki/Special:Redirect/file/${encodeURIComponent(normalized)}`);
 }
 
 function extractTemplateBlock(source, templateNames) {
@@ -2719,5 +2720,5 @@ export function normalizePediaEntry(entryInput) {
 			.map((templateName) => cleanText(templateName))
 			.filter(Boolean),
 	};
-	return entry;
+	return resolvePediaArtwork(entry);
 }

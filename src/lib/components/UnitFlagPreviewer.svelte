@@ -1,4 +1,5 @@
 <script>
+	import { resolveFandomImageUrl } from "../utils/fandomImages.js";
 	const CIV_WIKI_FILE_REDIRECT_BASE = "https://civilization.fandom.com/wiki/Special:Redirect/file";
 
 	const defaults = {
@@ -136,7 +137,7 @@
 
 	function wikiFileRedirectUrl(fileName, baseUrl = CIV_WIKI_FILE_REDIRECT_BASE) {
 		const normalized = cleanText(fileName);
-		return normalized ? `${baseUrl}/${encodeURIComponent(normalized)}` : "";
+		return normalized ? resolveFandomImageUrl(`${baseUrl}/${encodeURIComponent(normalized)}`) : "";
 	}
 
 	function condensedWikiName(value) {

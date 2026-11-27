@@ -4,6 +4,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { loadEnv } from "vite";
 
+import { fetchAllPediaRows } from "../src/lib/utils/pediaPagination.js";
+import { planPediaBackup } from "./lib/pediaBackupPaths.mjs";
+
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const loadedEnv = loadEnv(process.env.NODE_ENV || "development", ROOT, "");
 const runtimeEnv = {
@@ -67,26 +70,13 @@ async function loadLocalCollections() {
 }
 
 async function fetchCloudEntries(client) {
-	const { data, error } = await client
-		.from(SUPABASE_PEDIA_ENTRIES_TABLE)
-		.select("id, slug, title, entry_state, wiki_markup, is_deleted, created_at, updated_at")
-		.order("updated_at", { ascending: false });
-
-	if (error) {
-		throw error;
-	}
-
-	return (data || []).filter((row) => !row?.is_deleted);
+	const data = await fetchAllPediaRows(client, SUPABASE_PEDIA_ENTRIES_TABLE, "id, slug, title, entry_state, wiki_markup, is_deleted, created_at, updated_at");
+	return data.filter((row) => !row?.is_deleted);
 }
 
 async function fetchCloudCollections(client) {
-	const { data, error } = await client.from(SUPABASE_PEDIA_COLLECTIONS_TABLE).select("id, title, collection_state").order("title", { ascending: true });
-
-	if (error) {
-		throw error;
-	}
-
-	return (data || []).map((row) =>
+	const data = await fetchAllPediaRows(client, SUPABASE_PEDIA_COLLECTIONS_TABLE, "id, title, collection_state");
+	return data.sort((a, b) => a.title.localeCompare(b.title)).map((row) =>
 		normalizeCollectionRecord({
 			...(row?.collection_state || {}),
 			id: cleanText(row?.id) || row?.collection_state?.id,
@@ -96,10 +86,11 @@ async function fetchCloudCollections(client) {
 }
 
 async function writeEntries(rows) {
+	const planned = await planPediaBackup(PEDIA_ENTRIES_DIR, rows);
 	await mkdir(PEDIA_ENTRIES_DIR, { recursive: true });
 	const writtenSlugs = new Set();
 
-	for (const row of rows) {
+	for (const { row, slug, jsonPath, wikiPath } of planned) {
 		const entryState = row?.entry_state && typeof row.entry_state === "object" ? row.entry_state : {};
 		const entry = {
 			...entryState,
@@ -109,13 +100,6 @@ async function writeEntries(rows) {
 				updatedAt: cleanText(entryState?.meta?.updatedAt) || cleanText(row?.updated_at),
 			},
 		};
-		const slug = cleanText(row?.slug) || cleanText(entry?.slug) || slugify(entry?.title || row?.id);
-		if (!slug) {
-			continue;
-		}
-
-		const jsonPath = resolve(PEDIA_ENTRIES_DIR, `${slug}.json`);
-		const wikiPath = resolve(PEDIA_ENTRIES_DIR, `${slug}.wiki.txt`);
 
 		await writeFile(jsonPath, `${JSON.stringify(entry, null, 2)}\n`, "utf8");
 		if (shouldWriteWiki) {

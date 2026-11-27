@@ -19,7 +19,7 @@
 	} from "../map/pins.js";
 	import { buildCbrxTslLua, buildCbrxTslSql, buildTslModInfo, findDuplicateCivs, normalizePinsForExport } from "../map/cbrx-export.js";
 	import { buildZipBlob } from "../map/zip.js";
-	import { canPushCloudPins as canPushCloudPinsUtil, hasCloudPinSyncConfig as hasCloudPinSyncConfigUtil, resolveCloudSyncAction } from "../map/sync.js";
+	import { createMapSaveQueue, canPushCloudPins as canPushCloudPinsUtil, hasCloudPinSyncConfig as hasCloudPinSyncConfigUtil, resolveCloudSyncAction } from "../map/sync.js";
 
 	let { mapItem: providedMapItem = null, maps: providedMaps = defaultMaps, selectedMapId = "", onSelectMap = null, canEdit = false, authUser = null, authAccessToken = "" } = $props();
 
@@ -287,13 +287,11 @@
 	let ynaempSavedRows = $state([]);
 	let ynaempSessionReady = $state(false);
 	let fitScaleLimit = $state(1);
-	let pinCloudSyncDirty = $state(false);
-	let pinCloudSyncBusy = $state(false);
-	let pinCloudPullBusy = $state(false);
-	let pinCloudSyncNeedsFeedback = $state(false);
-	let labelCloudSyncDirty = $state(false);
-	let labelCloudSyncBusy = $state(false);
-	let labelCloudPullBusy = $state(false);
+	const pinSaves = createMapSaveQueue();
+	const labelSaves = createMapSaveQueue();
+	const pinPulls = new Set();
+	const labelPulls = new Set();
+	let pinCloudSyncNeedsFeedback = false;
 	let cloudSyncQueued = false;
 	let cloudSyncVisibilityHandler = null;
 	let cloudSyncFocusHandler = null;
@@ -836,8 +834,8 @@
 		panelCollapsed = true;
 		notesStatus = "";
 		labelStatus = "";
-		pinCloudSyncDirty = false;
-		labelCloudSyncDirty = false;
+		pinCloudSyncNeedsFeedback = false;
+		pinStatus = "";
 		mapLabels = [];
 		mapPins = [];
 		localPins = [];
@@ -988,7 +986,7 @@
 			}
 
 			const fetchedSharedPins = Array.isArray(pinsPayload) ? pinsPayload : Array.isArray(pinsPayload?.pins) ? pinsPayload.pins : [];
-			if (fetchedSharedPins.length) {
+			if (fetchedSharedPins.length && !pinSaves.revision(mapId)) {
 				setSharedPins(fetchedSharedPins, { persist: true, refresh: true });
 			}
 
@@ -997,7 +995,7 @@
 			refreshMapLabels();
 			syncEditorsFromSelection();
 
-			await Promise.allSettled([pullCloudPins({ forceApply: true, mapId }), pullCloudLabels({ forceApply: true, mapId })]);
+			await Promise.allSettled([pullCloudPins({ mapId }), pullCloudLabels({ mapId })]);
 		} catch {
 			// Keep the initially rendered map visible even if background hydration fails.
 		}
@@ -1811,7 +1809,7 @@
 		saveStorageJson(storageKey("labels"), customMapLabelDefs);
 		refreshMapLabels();
 		if (queueSync) {
-			labelCloudSyncDirty = true;
+			labelSaves.stage(String(currentMap.id), customMapLabelDefs);
 			scheduleCloudSyncNow();
 		}
 	}
@@ -2373,7 +2371,7 @@
 			saveStorageJson(storageKey("pins-shared"), sharedPins);
 		}
 		if (options.queueSync) {
-			pinCloudSyncDirty = true;
+			pinSaves.stage(String(currentMap.id), sharedPins);
 			scheduleCloudSyncNow();
 		}
 		if (options.refresh !== false) {
@@ -2789,7 +2787,7 @@
 						filter: `map_id=eq.${mapId}`,
 					},
 					() => {
-						void pullCloudPins({ forceApply: false });
+						void pullCloudPins();
 					},
 				)
 				.subscribe();
@@ -2807,7 +2805,7 @@
 						filter: `map_id=eq.${mapId}`,
 					},
 					() => {
-						void pullCloudLabels({ forceApply: false });
+						void pullCloudLabels();
 					},
 				)
 				.subscribe();
@@ -2861,105 +2859,99 @@
 		cloudSyncFocusHandler = null;
 		stopRealtimeSubscriptions();
 		cloudSyncQueued = false;
-		pinCloudSyncBusy = false;
-		pinCloudPullBusy = false;
-		labelCloudSyncBusy = false;
-		labelCloudPullBusy = false;
 	}
 
-	async function syncPinsCloudTick() {
+	function syncPinsCloudTick() {
 		const visibilityState = typeof document !== "undefined" ? document.visibilityState : "visible";
 		const pinAction = resolveCloudSyncAction({
 			hasConfig: hasCloudPinSyncConfig(),
 			visibilityState,
-			isDirty: pinCloudSyncDirty,
+			isDirty: pinSaves.hasPending(String(currentMap?.id)),
 		});
 		if (pinAction === "push") {
-			await flushCloudPins();
+			void flushCloudPins();
 		} else if (pinAction === "pull") {
-			await pullCloudPins({ forceApply: false });
+			void pullCloudPins();
 		}
 
 		const labelAction = resolveCloudSyncAction({
 			hasConfig: hasCloudLabelSyncConfig(),
 			visibilityState,
-			isDirty: labelCloudSyncDirty,
+			isDirty: labelSaves.hasPending(String(currentMap?.id)),
 		});
 		if (labelAction === "push") {
-			await flushCloudLabels();
+			void flushCloudLabels();
 		} else if (labelAction === "pull") {
-			await pullCloudLabels({ forceApply: false });
+			void pullCloudLabels();
 		}
 	}
 
 	async function flushCloudPins() {
-		if (!pinCloudSyncDirty || pinCloudSyncBusy || !canPushCloudPins()) {
-			return;
-		}
-
-		pinCloudSyncBusy = true;
+		if (!canPushCloudPins()) return;
+		const mapId = String(currentMap.id);
+		const token = authAccessToken;
+		const email = String(authUser.email);
 		try {
-			const body = [
-				{
-					map_id: String(currentMap.id),
-					pins: sharedPins,
-					updated_by: String(authUser?.email || ""),
-				},
-			];
-			const query = new URLSearchParams();
-			query.set("on_conflict", "map_id");
-			query.set("select", "map_id,updated_at");
+			const saved = await pinSaves.flush(mapId, async (pins) => {
+				const body = [
+					{
+						map_id: mapId,
+						pins,
+						updated_by: email,
+					},
+				];
+				const query = new URLSearchParams();
+				query.set("on_conflict", "map_id");
+				query.set("select", "map_id,updated_at");
 
-			const response = await fetch(`${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_PINS_TABLE)}?${query.toString()}`, {
-				method: "POST",
-				headers: {
-					apikey: SUPABASE_ANON_KEY,
-					Authorization: `Bearer ${authAccessToken}`,
-					"Content-Type": "application/json",
-					Prefer: "resolution=merge-duplicates,return=representation",
-				},
-				body: JSON.stringify(body),
-			});
+				const response = await fetch(`${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_PINS_TABLE)}?${query.toString()}`, {
+					method: "POST",
+					headers: {
+						apikey: SUPABASE_ANON_KEY,
+						Authorization: `Bearer ${token}`,
+						"Content-Type": "application/json",
+						Prefer: "resolution=merge-duplicates,return=representation",
+					},
+					body: JSON.stringify(body),
+				});
 
-			const text = await response.text().catch(() => "");
-			if (!response.ok) {
-				throw new Error(`Unable to sync map pins (${response.status}). ${text}`);
-			}
-			let payload = [];
-			if (text) {
-				try {
-					payload = JSON.parse(text);
-				} catch {
-					throw new Error("Supabase returned an invalid response while confirming the cloud write.");
+				const text = await response.text().catch(() => "");
+				if (!response.ok) {
+					throw new Error(`Unable to sync map pins (${response.status}). ${text}`);
 				}
-			}
-			if (!Array.isArray(payload) || !payload.length) {
-				throw new Error("Cloud write was not confirmed by Supabase (no row returned). Check table RLS policies.");
-			}
-
-			pinCloudSyncDirty = false;
-			if (pinCloudSyncNeedsFeedback) {
+				let payload = [];
+				if (text) {
+					try {
+						payload = JSON.parse(text);
+					} catch {
+						throw new Error("Supabase returned an invalid response while confirming the cloud write.");
+					}
+				}
+				if (!Array.isArray(payload) || !payload.length) {
+					throw new Error("Cloud write was not confirmed by Supabase (no row returned). Check table RLS policies.");
+				}
+			});
+			if (saved && !pinSaves.hasPending(mapId) && String(currentMap?.id) === mapId && pinCloudSyncNeedsFeedback) {
 				pinStatus = "Shared pins saved to cloud.";
 				pinCloudSyncNeedsFeedback = false;
 			}
 		} catch (syncError) {
-			if (pinCloudSyncNeedsFeedback) {
+			if (String(currentMap?.id) === mapId && pinCloudSyncNeedsFeedback) {
 				pinStatus = `Shared pin sync failed. ${formatSyncErrorMessage(syncError, "Please try again.")}`;
 			}
 			console.error(syncError);
-		} finally {
-			pinCloudSyncBusy = false;
 		}
 	}
 
 	async function pullCloudPins(options = {}) {
 		const targetMapId = String(options.mapId || currentMap?.id || "").trim();
-		if (pinCloudPullBusy || !hasCloudPinSyncConfig(targetMapId)) {
+		const loadToken = mapLoadToken;
+		const revision = pinSaves.revision(targetMapId);
+		if (pinPulls.has(loadToken) || pinSaves.hasPending(targetMapId) || !hasCloudPinSyncConfig(targetMapId)) {
 			return;
 		}
 
-		const forceApply = Boolean(options.forceApply);
-		pinCloudPullBusy = true;
+		pinPulls.add(loadToken);
 		try {
 			const query = new URLSearchParams();
 			query.set("select", "map_id,pins,updated_at");
@@ -2987,10 +2979,7 @@
 			if (!row || !Array.isArray(row.pins)) {
 				return;
 			}
-			if (!forceApply && pinCloudSyncDirty) {
-				return;
-			}
-			if (String(currentMap?.id || "").trim() !== targetMapId) {
+			if (pinSaves.revision(targetMapId) !== revision || !isActiveMapLoad(targetMapId, loadToken)) {
 				return;
 			}
 
@@ -3003,59 +2992,57 @@
 		} catch (pullError) {
 			console.error(pullError);
 		} finally {
-			pinCloudPullBusy = false;
+			pinPulls.delete(loadToken);
 		}
 	}
 
 	async function flushCloudLabels() {
-		if (!labelCloudSyncDirty || labelCloudSyncBusy || !canPushCloudLabels()) {
-			return;
-		}
-
-		labelCloudSyncBusy = true;
+		if (!canPushCloudLabels()) return;
+		const mapId = String(currentMap.id);
+		const token = authAccessToken;
+		const email = String(authUser.email);
 		try {
-			const body = [
-				{
-					map_id: String(currentMap.id),
-					labels: customMapLabelDefs,
-					updated_by: String(authUser?.email || ""),
-				},
-			];
-			const query = new URLSearchParams();
-			query.set("on_conflict", "map_id");
+			await labelSaves.flush(mapId, async (labels) => {
+				const body = [
+					{
+						map_id: mapId,
+						labels,
+						updated_by: email,
+					},
+				];
+				const query = new URLSearchParams();
+				query.set("on_conflict", "map_id");
 
-			const response = await fetch(`${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_LABELS_TABLE)}?${query.toString()}`, {
-				method: "POST",
-				headers: {
-					apikey: SUPABASE_ANON_KEY,
-					Authorization: `Bearer ${authAccessToken}`,
-					"Content-Type": "application/json",
-					Prefer: "resolution=merge-duplicates,return=minimal",
-				},
-				body: JSON.stringify(body),
+				const response = await fetch(`${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_LABELS_TABLE)}?${query.toString()}`, {
+					method: "POST",
+					headers: {
+						apikey: SUPABASE_ANON_KEY,
+						Authorization: `Bearer ${token}`,
+						"Content-Type": "application/json",
+						Prefer: "resolution=merge-duplicates,return=minimal",
+					},
+					body: JSON.stringify(body),
+				});
+
+				if (!response.ok) {
+					const text = await response.text().catch(() => "");
+					throw new Error(`Unable to sync map labels (${response.status}). ${text}`);
+				}
 			});
-
-			if (!response.ok) {
-				const text = await response.text().catch(() => "");
-				throw new Error(`Unable to sync map labels (${response.status}). ${text}`);
-			}
-
-			labelCloudSyncDirty = false;
 		} catch (syncError) {
 			console.error(syncError);
-		} finally {
-			labelCloudSyncBusy = false;
 		}
 	}
 
 	async function pullCloudLabels(options = {}) {
 		const targetMapId = String(options.mapId || currentMap?.id || "").trim();
-		if (labelCloudPullBusy || !hasCloudLabelSyncConfig(targetMapId)) {
+		const loadToken = mapLoadToken;
+		const revision = labelSaves.revision(targetMapId);
+		if (labelPulls.has(loadToken) || labelSaves.hasPending(targetMapId) || !hasCloudLabelSyncConfig(targetMapId)) {
 			return;
 		}
 
-		const forceApply = Boolean(options.forceApply);
-		labelCloudPullBusy = true;
+		labelPulls.add(loadToken);
 		try {
 			const query = new URLSearchParams();
 			query.set("select", "map_id,labels,updated_at");
@@ -3083,10 +3070,7 @@
 			if (!row || !Array.isArray(row.labels)) {
 				return;
 			}
-			if (!forceApply && labelCloudSyncDirty) {
-				return;
-			}
-			if (String(currentMap?.id || "").trim() !== targetMapId) {
+			if (labelSaves.revision(targetMapId) !== revision || !isActiveMapLoad(targetMapId, loadToken)) {
 				return;
 			}
 
@@ -3102,7 +3086,7 @@
 		} catch (pullError) {
 			console.error(pullError);
 		} finally {
-			labelCloudPullBusy = false;
+			labelPulls.delete(loadToken);
 		}
 	}
 

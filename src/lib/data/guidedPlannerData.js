@@ -110,7 +110,7 @@ export const siteResourceGroups = [
 				href: "/guided-planner",
 				status: "Live",
 				description:
-					"Civ mod planner with progression tracking across one or many projects. Includes a step-by-step guide for every part of the process and comes linked to tools, references, and tutorials.",
+					"Step-by-step civ modding checklist with browser-local progress and links to tools, references, and tutorials.",
 				kind: "Tool",
 			},
 

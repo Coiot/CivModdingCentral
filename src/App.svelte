@@ -902,7 +902,7 @@
 				{:else if currentPath === "/template-generators"}
 					<TemplateGenerators />
 				{:else if currentPath === "/guided-planner"}
-					<GuidedPlanner {authUser} authAccessToken={authSession.accessToken} authEnabled={AUTH_ENABLED} />
+					<GuidedPlanner />
 				{:else if currentPath === "/unit-flag-previewer"}
 					<UnitFlagPreviewer />
 				{:else if currentPath === "/mod-doctor"}

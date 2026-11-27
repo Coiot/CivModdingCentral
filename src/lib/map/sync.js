@@ -18,3 +18,31 @@ export function resolveCloudSyncAction({ hasConfig, visibilityState, isDirty }) 
 	}
 	return "pull";
 }
+
+export function createMapSaveQueue() {
+	const revisions = new Map();
+	const pending = new Map();
+	const writing = new Set();
+	return {
+		revision: (mapId) => revisions.get(mapId) || 0,
+		hasPending: (mapId) => pending.has(mapId),
+		stage(mapId, value) {
+			revisions.set(mapId, (revisions.get(mapId) || 0) + 1);
+			pending.set(mapId, value);
+		},
+		async flush(mapId, write) {
+			if (writing.has(mapId) || !pending.has(mapId)) return false;
+			writing.add(mapId);
+			try {
+				while (pending.has(mapId)) {
+					const revision = revisions.get(mapId);
+					await write(pending.get(mapId));
+					if (revisions.get(mapId) === revision) pending.delete(mapId);
+				}
+				return true;
+			} finally {
+				writing.delete(mapId);
+			}
+		},
+	};
+}

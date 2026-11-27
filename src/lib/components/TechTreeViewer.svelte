@@ -9,6 +9,7 @@
 		previewItems: 10,
 	};
 	const MOBILE_ERA_FLOW_MEDIA = "(max-width: 760px)";
+	import { resolveFandomImageUrl } from "../utils/fandomImages.js";
 	const CVC_WIKI_FILE_REDIRECT_BASE = "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file";
 	const CIV_WIKI_FILE_REDIRECT_BASE = "https://civilization.fandom.com/wiki/Special:Redirect/file";
 	const EE_IMAGE_ALIASES = {
@@ -147,7 +148,7 @@
 
 	function wikiFileRedirectUrl(fileName, baseUrl = CIV_WIKI_FILE_REDIRECT_BASE) {
 		const normalized = String(fileName || "").trim();
-		return normalized ? `${baseUrl}/${encodeURIComponent(normalized)}` : "";
+		return normalized ? resolveFandomImageUrl(`${baseUrl}/${encodeURIComponent(normalized)}`) : "";
 	}
 
 	function condensedWikiName(value) {

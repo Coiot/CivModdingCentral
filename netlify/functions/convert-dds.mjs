@@ -118,13 +118,13 @@ export async function handler(event) {
 		}
 		const generateMipmaps = isSvWorkflow || parseBooleanFlag(form.fields.generateMipmaps, false);
 
-		const padded = padRgbaToDxtBlocks(png.data, sourceWidth, sourceHeight);
+		const prepared = prepareDdsPixels(png, chosenFormat);
 		let ddsResult;
 		try {
 			ddsResult = await encodeDdsWithBackend({
-				rgbaData: padded.data,
-				width: padded.width,
-				height: padded.height,
+				rgbaData: prepared.data,
+				width: prepared.width,
+				height: prepared.height,
 				format: chosenFormat,
 				backend: encoderBackend,
 				dxtFlags: dxt.flags[chosenFormat],
@@ -146,8 +146,8 @@ export async function handler(event) {
 				"Cache-Control": "no-store",
 				"X-Source-Width": String(sourceWidth),
 				"X-Source-Height": String(sourceHeight),
-				"X-Output-Width": String(padded.width),
-				"X-Output-Height": String(padded.height),
+				"X-Output-Width": String(prepared.width),
+				"X-Output-Height": String(prepared.height),
 				"X-Compression-Format": chosenFormat,
 				"X-Encoder-Backend": ddsResult.backendUsed,
 				"X-Native-Quality": ddsResult.backendUsed === ENCODER_BACKEND_NATIVE ? String(nativeQuality) : "",
@@ -242,7 +242,7 @@ async function convertIconAtlasBundle({ form, png, sourceWidth, sourceHeight, en
 			applyGradientDitherRgba(atlas.data, atlas.width, atlas.height, ditherAmount);
 		}
 
-		const prepared = padRgbaToDxtBlocks(atlas.data, atlas.width, atlas.height);
+		const prepared = prepareDdsPixels(atlas, outputFormat);
 		const compressionFlags = composeCompressionFlags(requestedFormat, {
 			encoderMode,
 			colorMetric,
@@ -818,7 +818,8 @@ function isPngFile(buffer) {
 	return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 && buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a;
 }
 
-function padRgbaToDxtBlocks(rgbaData, width, height) {
+export function prepareDdsPixels({ data: rgbaData, width, height }, format) {
+	if (format === "RGBA8") return { data: rgbaData, width, height };
 	const paddedWidth = Math.ceil(width / 4) * 4;
 	const paddedHeight = Math.ceil(height / 4) * 4;
 	if (paddedWidth === width && paddedHeight === height) {

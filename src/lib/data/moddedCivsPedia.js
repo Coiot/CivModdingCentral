@@ -1,12 +1,13 @@
 import { MODDED_CIVS_PEDIA_FORMAT_VERSION } from "./moddedCivsPediaConstants.js";
 import { sortPediaEntries } from "../utils/pediaSorting.js";
+import { resolvePediaArtwork } from "../utils/fandomImages.js";
 
 const BUILTIN_PEDIA_MODULES = import.meta.glob("./modded-civs-pedia/*.json", {
 	eager: true,
 	import: "default",
 });
 
-export const BUILTIN_MODDED_CIVS = Object.values(BUILTIN_PEDIA_MODULES);
+export const BUILTIN_MODDED_CIVS = Object.values(BUILTIN_PEDIA_MODULES).map(resolvePediaArtwork);
 
 export const MOD_SUPPORT_LABELS = {
 	aa: "Additional Achievements",

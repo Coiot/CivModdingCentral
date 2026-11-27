@@ -1,5 +1,6 @@
 <script>
 	import { onDestroy, onMount, tick } from "svelte";
+	import { resizeSharpCanvas } from "../civIconRendering.js";
 	import { parseHexInput as parseHexInputUtil, sanitizeHexColor as sanitizeHexColorUtil } from "../map/pins.js";
 	import { syncCivIconPreferences } from "../stores/toolPreferences.js";
 
@@ -12,14 +13,8 @@
 	const RENDER_SIZE = OUTPUT_SIZE * RENDER_SCALE;
 	const RENDER_CENTER = CENTER * RENDER_SCALE;
 	const RENDER_INNER_RADIUS = INNER_RADIUS * RENDER_SCALE;
-	const SWIATLO_SCALE = 1.0025;
-	const SWIATLO_OFFSET_X = 0.65;
-	const SWIATLO_OFFSET_Y = -0.25;
-	const SWIATLO_PIXEL_SNAP = true;
-	const SWIATLO_SHARPEN_CONTRAST = 1.1;
 	const FIT_GUARD_PX = 15;
 	const FIT_DIAMETER = Math.max(1, INNER_DIAMETER - FIT_GUARD_PX * 2);
-	const CIRCLE_EDGE_AA_PX = 1;
 	const ALPHA_BOUNDS_MIN_ALPHA = 8;
 	const STABLE_FILTER_STEP_PX = 1;
 	const STABLE_OFFSET_STEP_PX = 1;
@@ -33,16 +28,6 @@
 	const INTERACTION_SETTLE_MS = 180;
 	const STATE_PERSIST_DEBOUNCE_MS = 220;
 	const RENDER_PERF_HISTORY_LIMIT = 12;
-	const REDUCED_BEVEL_HIGHLIGHT_OPACITY_MULTIPLIER = 0.5;
-	const SAFARI_CORE_SHADOW_OPACITY_MULTIPLIER = 1.75;
-	const SAFARI_CORE_SHADOW_DISTANCE_MULTIPLIER = 0.7;
-	const SAFARI_SHADOW_OPACITY_MULTIPLIER = 1.5;
-	const SAFARI_SHADOW_BLUR_MULTIPLIER = 5;
-	const SAFARI_SHADOW_DISTANCE_MULTIPLIER = 1.2;
-	const SAFARI_FALLOFF_SHADOW_DISTANCE_MULTIPLIER = 1.5;
-	const SAFARI_SHADOW_FALLOFF_OPACITY_MULTIPLIER = 1.95;
-	const SAFARI_SHADOW_FALLOFF_BLUR_MULTIPLIER = 3;
-	const SAFARI_SHADOW_PUNCHOUT_BLUR_MULTIPLIER = 0.55;
 	const SETTINGS_STORAGE_KEY = "cmc:civ-icon-maker:settings:v2";
 	const SOURCE_STORAGE_KEY = "cmc:civ-icon-maker:source:v2";
 	const LEGACY_STORAGE_KEY = "cmc:civ-icon-maker:v1";
@@ -68,10 +53,9 @@
 			angleDeg: 285,
 			highlight: {
 				color: "#ffffff",
-				opacity: 0.925,
+				opacity: 0.4625,
 				distance: 0.9,
 				samples: 16,
-				soften: 0.5,
 				blendMode: "source-over",
 			},
 			shadow: {
@@ -83,7 +67,6 @@
 			},
 		},
 	};
-	const ICON_EDGE_SOFTEN_PX = 1;
 	const SWIATLO_LAYER_DEFS = [
 		{ id: "blik", label: "Top Glint", file: "blik.png", blendMode: "source-over", opacity: 1 },
 		{ id: "overlay_flash_3", label: "Arc Highlight", file: "overlay flash 3.png", blendMode: "screen", opacity: 1 },
@@ -183,7 +166,6 @@
 	let tintedColorCache = new Map();
 	let scaledTintCache = new Map();
 	let swiatloImageCache = new Map();
-	let swiatloProcessedCache = new Map();
 	let swiatloAssetsVersion = $state(0);
 
 	let sourceName = $state("");
@@ -195,7 +177,6 @@
 
 	let previewCanvasEl = $state();
 	let compareCanvasEl = $state();
-	let outputCanvasEl = $state();
 
 	let isDragOver = $state(false);
 	let isDragging = $state(false);
@@ -211,9 +192,10 @@
 	let iconOffsetX = $state(0);
 	let iconOffsetY = $state(0);
 	let iconScale = $state(1);
-	let minScale = $state(0.05);
+	let minScale = $state(0.005);
 	let maxScale = $state(2);
 	let swiatloEnabled = $state(true);
+	let presentedCache = new Map();
 	let swiatloPresetId = $state(DEFAULT_SWIATLO_PRESET_ID);
 	let swiatloActiveLayerId = $state(DEFAULT_SWIATLO_ACTIVE_LAYER_ID);
 	let swiatloLayerVisibility = $state(normalizeSwiatloVisibility({}, DEFAULT_SWIATLO_PRESET_ID));
@@ -235,7 +217,7 @@
 	let historyEntries = $state([]);
 	let redoEntries = $state([]);
 	let historyBaselineSignature = "";
-	let historyBaselineSnapshot = null;
+	let historyBaselineSnapshot = $state.raw(null);
 	let historySuspended = false;
 	let primaryColorPickerDebounceId = 0;
 	let iconColorPickerDebounceId = 0;
@@ -243,15 +225,12 @@
 	let persistStateTimeoutId = 0;
 	let historyCommitTimeoutId = 0;
 	let renderFrameId = 0;
-	let pendingRenderOutput = false;
 	let pendingRenderCompare = false;
 	let pendingFastPreview = false;
 	let interactivePreviewMode = $state(false);
 	let renderBusy = $state(false);
 	let renderBusyLabel = $state("");
 	let exportBusy = $state(false);
-	let usesReducedBevelHighlightOpacity = false;
-	let isSafariShadowProfile = $state(false);
 	let comparePreviewSignature = "";
 	let comparePreviewSourceCanvas = null;
 	let compositeRenderSignature = "";
@@ -269,8 +248,9 @@
 	const iconColorDisplay = $derived(formatColorDisplay(iconColor, DEFAULT_ICON_COLOR));
 	const colorLegibilityWarning = $derived(buildColorLegibilityWarning(primaryColor, iconColor));
 	const canUndo = $derived(historyEntries.length > 0);
+	const historySteps = $derived(historyBaselineSnapshot ? [...historyEntries, historyBaselineSnapshot, ...redoEntries.slice().reverse()] : []);
 	const canRedo = $derived(redoEntries.length > 0);
-	const activityMessage = $derived(exportBusy ? "Exporting PNG..." : renderBusy ? renderBusyLabel || "Loading effects..." : "");
+	const activityMessage = $derived(exportBusy ? "Exporting tile..." : renderBusy ? renderBusyLabel || "Loading effects..." : "");
 	const latestRenderPerfSample = $derived(renderPerfSamples[renderPerfSamples.length - 1] || null);
 	const latestRenderPerfStageRows = $derived.by(() => (latestRenderPerfSample ? buildRenderPerfStageRows(latestRenderPerfSample) : []));
 	const latestRenderPerfOverlayRows = $derived.by(() => (latestRenderPerfSample ? buildRenderPerfOverlayRows(latestRenderPerfSample) : []));
@@ -312,7 +292,6 @@
 		interactivePreviewMode;
 		const previewOnly = isDragging || interactivePreviewMode;
 		scheduleCanvasRender({
-			includeOutput: false,
 			includeCompare: !previewOnly,
 			fastPreview: previewOnly,
 			label: isDragging ? "Updating position..." : previewOnly ? "Applying changes..." : "Loading effects...",
@@ -387,9 +366,6 @@
 	});
 
 	onMount(() => {
-		const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
-		usesReducedBevelHighlightOpacity = /firefox|chrom(e|ium)|edg|opr/i.test(userAgent);
-		isSafariShadowProfile = /safari/i.test(userAgent) && !/firefox|chrom(e|ium)|edg|opr/i.test(userAgent);
 		void restorePersistedState();
 		primeSwiatloAssets();
 	});
@@ -621,26 +597,37 @@
 		statusMessage = message;
 	}
 
-	function undoChange() {
-		if (!historyEntries.length) {
-			return;
-		}
-		const previous = historyEntries[historyEntries.length - 1];
-		const current = createEditorSnapshot();
-		historyEntries = historyEntries.slice(0, -1);
-		redoEntries = [...redoEntries, current].slice(-5);
-		applyEditorSnapshot(previous, "Undid last change.");
+	function selectHistoryStep(index) {
+		const steps = historySteps;
+		if (!steps[index] || index === historyEntries.length) return;
+		historyEntries = steps.slice(0, index);
+		redoEntries = steps.slice(index + 1).reverse();
+		applyEditorSnapshot(steps[index], "Restored edit.");
 	}
 
-	function redoChange() {
-		if (!redoEntries.length) {
-			return;
+	function describeEdit(step, previous) {
+		if (!previous) return [{ text: "Starting point" }];
+		const changes = [];
+		for (const [field, label] of [["primaryColor", "Background"], ["iconColor", "Symbol"]]) {
+			if (step[field] !== previous[field]) changes.push({ text: label + " " + step[field].toUpperCase(), color: step[field] });
 		}
-		const next = redoEntries[redoEntries.length - 1];
-		const current = createEditorSnapshot();
-		redoEntries = redoEntries.slice(0, -1);
-		historyEntries = [...historyEntries, current].slice(-5);
-		applyEditorSnapshot(next, "Redid change.");
+		for (const [field, label] of [["iconOffsetX", "X"], ["iconOffsetY", "Y"]]) {
+			if (step[field] !== previous[field]) changes.push({ text: label + " " + Number(step[field].toFixed(2)) });
+		}
+		if (step.iconScale !== previous.iconScale) changes.push({ text: "Scale " + Number((step.iconScale * 100).toFixed(2)) + "%" });
+		if (step.swiatloEnabled !== previous.swiatloEnabled) changes.push({ text: step.swiatloEnabled ? "Lighting on" : "Lighting off" });
+		if (step.swiatloPresetId !== previous.swiatloPresetId) {
+			changes.push({ text: "Preset: " + resolveSwiatloPreset(step.swiatloPresetId).label });
+		} else {
+			for (const { id, label } of SWIATLO_LAYER_DEFS) {
+				if (step.swiatloLayerVisibility[id] !== previous.swiatloLayerVisibility[id]) changes.push({ text: label + (step.swiatloLayerVisibility[id] ? " on" : " off") });
+			}
+			if (step.swiatloActiveLayerId !== previous.swiatloActiveLayerId && !changes.length) {
+				const active = SWIATLO_LAYER_DEFS.find(layer => layer.id === step.swiatloActiveLayerId);
+				changes.push({ text: "Selected: " + active.label });
+			}
+		}
+		return changes;
 	}
 
 	function captureCompareReference() {
@@ -958,9 +945,6 @@
 	}
 
 	function ensureCircleEdgeMaskCanvas() {
-		if (CIRCLE_EDGE_AA_PX <= 0) {
-			return null;
-		}
 		if (circleEdgeMaskCanvas && circleEdgeMaskCanvas.width === RENDER_SIZE && circleEdgeMaskCanvas.height === RENDER_SIZE) {
 			return circleEdgeMaskCanvas;
 		}
@@ -971,7 +955,7 @@
 		if (!maskCtx) {
 			return null;
 		}
-		const feather = Math.max(0, CIRCLE_EDGE_AA_PX * RENDER_SCALE);
+		const feather = 0.5;
 		const innerRadius = Math.max(0, RENDER_INNER_RADIUS - feather);
 		const outerRadius = RENDER_INNER_RADIUS + feather;
 		const radiusSpan = Math.max(0.0001, outerRadius - innerRadius);
@@ -1019,52 +1003,6 @@
 		return `/light/${encodeURIComponent(filename)}`;
 	}
 
-	function applyContrastToRgbaBuffer(data, contrast) {
-		if (Math.abs(contrast - 1) < 0.0001) {
-			return;
-		}
-		for (let index = 0; index < data.length; index += 4) {
-			const nextRed = ((data[index] / 255 - 0.5) * contrast + 0.5) * 255;
-			const nextGreen = ((data[index + 1] / 255 - 0.5) * contrast + 0.5) * 255;
-			const nextBlue = ((data[index + 2] / 255 - 0.5) * contrast + 0.5) * 255;
-			data[index] = clamp(Math.round(nextRed), 0, 255);
-			data[index + 1] = clamp(Math.round(nextGreen), 0, 255);
-			data[index + 2] = clamp(Math.round(nextBlue), 0, 255);
-		}
-	}
-
-	function getSwiatloRenderableSource(layer, image) {
-		const parsedContrast = Number(SWIATLO_SHARPEN_CONTRAST);
-		const contrast = Number.isFinite(parsedContrast) ? Math.max(0, parsedContrast) : 1;
-		if (Math.abs(contrast - 1) < 0.0001) {
-			return image;
-		}
-		const cached = swiatloProcessedCache.get(layer.id);
-		if (cached && cached.width === image.naturalWidth && cached.height === image.naturalHeight && cached.contrast === contrast) {
-			return cached.canvas;
-		}
-		const canvas = document.createElement("canvas");
-		canvas.width = image.naturalWidth;
-		canvas.height = image.naturalHeight;
-		const ctx = getCanvas2dContext(canvas, { willReadFrequently: true });
-		if (!ctx) {
-			return image;
-		}
-		configureImageSmoothing(ctx);
-		ctx.clearRect(0, 0, canvas.width, canvas.height);
-		ctx.drawImage(image, 0, 0);
-		const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-		applyContrastToRgbaBuffer(imageData.data, contrast);
-		ctx.putImageData(imageData, 0, 0);
-		swiatloProcessedCache.set(layer.id, {
-			canvas,
-			width: image.naturalWidth,
-			height: image.naturalHeight,
-			contrast,
-		});
-		return canvas;
-	}
-
 	function getSwiatloImage(layer) {
 		const cached = swiatloImageCache.get(layer.id);
 		if (cached) {
@@ -1073,7 +1011,6 @@
 		const image = new Image();
 		image.decoding = "async";
 		image.onload = () => {
-			swiatloProcessedCache.delete(layer.id);
 			swiatloAssetsVersion += 1;
 		};
 		image.src = swiatloAssetPath(layer.file);
@@ -1084,6 +1021,25 @@
 	function primeSwiatloAssets() {
 		for (const layer of SWIATLO_LAYER_DEFS) {
 			getSwiatloImage(layer);
+		}
+	}
+
+	async function ensureExportLighting() {
+		if (!swiatloEnabled) return;
+		const pending = [];
+		for (const layer of SWIATLO_LAYER_DEFS) {
+			if (!swiatloLayerVisibility[layer.id]) continue;
+			const image = getSwiatloImage(layer);
+			if (image.complete && image.naturalWidth) continue;
+			pending.push(image.decode().catch(() => {
+				// Allow the next export to retry this layer after a transient failure.
+				swiatloImageCache.delete(layer.id);
+				throw new Error(`Could not load the "${layer.label}" lighting layer. Try exporting again.`);
+			}));
+		}
+		if (pending.length) {
+			await Promise.all(pending);
+			compositeRenderSignature = "";
 		}
 	}
 
@@ -1349,7 +1305,6 @@
 	}
 
 	function scheduleCanvasRender(options = {}) {
-		pendingRenderOutput = pendingRenderOutput || options.includeOutput !== false;
 		pendingRenderCompare = pendingRenderCompare || options.includeCompare !== false;
 		pendingFastPreview = options.fastPreview === true;
 		renderBusy = true;
@@ -1360,14 +1315,12 @@
 		renderFrameId = requestAnimationFrame(() => {
 			renderFrameId = requestAnimationFrame(() => {
 				renderFrameId = 0;
-				const includeOutput = pendingRenderOutput;
 				const includeCompare = pendingRenderCompare;
 				const fastPreview = pendingFastPreview;
-				pendingRenderOutput = false;
 				pendingRenderCompare = false;
 				pendingFastPreview = false;
 				try {
-					renderCanvases({ includeOutput, includeCompare, fastPreview });
+					renderCanvases({ includeCompare, fastPreview });
 				} finally {
 					renderBusy = false;
 					renderBusyLabel = "";
@@ -1400,45 +1353,12 @@
 		}, INTERACTION_SETTLE_MS);
 	}
 
-	function cancelScheduledCanvasRender() {
-		if (renderFrameId) {
-			cancelAnimationFrame(renderFrameId);
-			renderFrameId = 0;
-		}
-		pendingRenderOutput = false;
-		pendingRenderCompare = false;
-		pendingFastPreview = false;
-		renderBusy = false;
-		renderBusyLabel = "";
-	}
-
-	function flushRender(options = {}) {
-		clearInteractionPreviewTimeout();
-		interactivePreviewMode = false;
-		cancelScheduledCanvasRender();
-		renderBusy = true;
-		renderBusyLabel = options.label || (options.includeOutput === true ? "Preparing export..." : "Loading effects...");
-		try {
-			renderCanvases({
-				includeOutput: options.includeOutput === true,
-				includeCompare: options.includeCompare ?? compareEnabled,
-				fastPreview: false,
-			});
-		} finally {
-			renderBusy = false;
-			renderBusyLabel = "";
-		}
-	}
-
 	function renderCanvases(options = {}) {
 		const currentState = createEditorSnapshot();
 		if (options.fastPreview) {
 			drawFastPreview(previewCanvasEl, true, PREVIEW_SIZE, currentState);
 		} else {
 			drawComposite(previewCanvasEl, true, PREVIEW_SIZE, currentState, "preview");
-		}
-		if (options.includeOutput !== false) {
-			drawComposite(outputCanvasEl, false, OUTPUT_SIZE, currentState, "output");
 		}
 		if (options.includeCompare !== false && compareEnabled && compareCanvasEl && compareReference) {
 			const nextCompareSignature = JSON.stringify(resolveRenderSnapshot(compareReference));
@@ -1577,25 +1497,17 @@
 		}
 
 		const settings = ICON_EFFECT_SETTINGS.outerShadow;
-		const shadowCoreOpacityMultiplier = isSafariShadowProfile ? SAFARI_CORE_SHADOW_OPACITY_MULTIPLIER : 1;
-		const shadowCoreDistanceMultiplier = isSafariShadowProfile ? SAFARI_CORE_SHADOW_DISTANCE_MULTIPLIER : 1;
-		const shadowFalloffDistanceMultiplier = isSafariShadowProfile ? SAFARI_FALLOFF_SHADOW_DISTANCE_MULTIPLIER : 1;
-		const shadowOpacityMultiplier = isSafariShadowProfile ? SAFARI_SHADOW_OPACITY_MULTIPLIER : 1;
-		const shadowBlurMultiplier = isSafariShadowProfile ? SAFARI_SHADOW_BLUR_MULTIPLIER : 1;
-		const shadowDistanceMultiplier = isSafariShadowProfile ? SAFARI_SHADOW_DISTANCE_MULTIPLIER : 1;
-		const shadowFalloffOpacityMultiplier = isSafariShadowProfile ? SAFARI_SHADOW_FALLOFF_OPACITY_MULTIPLIER : 1;
-		const shadowFalloffBlurMultiplier = isSafariShadowProfile ? SAFARI_SHADOW_FALLOFF_BLUR_MULTIPLIER : 1;
-		const shadowPunchoutBlurMultiplier = isSafariShadowProfile ? SAFARI_SHADOW_PUNCHOUT_BLUR_MULTIPLIER : 1;
+		const useCanvasShadow = !("filter" in CanvasRenderingContext2D.prototype);
 		const vector = angleToVector(settings.angleDeg);
-		const offsetX = toStableOffsetPx(vector.x * settings.distance * shadowCoreDistanceMultiplier * RENDER_SCALE);
-		const offsetY = toStableOffsetPx(vector.y * settings.distance * shadowCoreDistanceMultiplier * RENDER_SCALE);
-		const baseBlur = toStableBlurPx(settings.blur * shadowBlurMultiplier * RENDER_SCALE);
-		const coreOpacity = clamp((settings.coreOpacity ?? 1) * settings.opacity * shadowOpacityMultiplier * shadowCoreOpacityMultiplier, 0, 1);
+		const offsetX = toStableOffsetPx(vector.x * settings.distance * RENDER_SCALE);
+		const offsetY = toStableOffsetPx(vector.y * settings.distance * RENDER_SCALE);
+		const baseBlur = toStableBlurPx(settings.blur * RENDER_SCALE);
+		const coreOpacity = clamp((settings.coreOpacity ?? 1) * settings.opacity, 0, 1);
 		const coreBlur = toStableBlurPx(baseBlur * (settings.coreBlurMultiplier ?? 1));
-		const falloffOpacity = clamp((settings.falloffOpacity ?? 0.4) * settings.opacity * shadowOpacityMultiplier * shadowFalloffOpacityMultiplier, 0, 1);
-		const falloffBlur = toStableBlurPx(baseBlur * (settings.falloffBlurMultiplier ?? 2) * shadowFalloffBlurMultiplier);
-		const falloffDistance = (settings.falloffDistanceMultiplier ?? 1) * shadowDistanceMultiplier * shadowFalloffDistanceMultiplier;
-		const punchoutBlur = toStableBlurPx(Math.max(1, baseBlur * 0.8 * shadowPunchoutBlurMultiplier));
+		const falloffOpacity = clamp((settings.falloffOpacity ?? 0.4) * settings.opacity, 0, 1);
+		const falloffBlur = toStableBlurPx(baseBlur * (settings.falloffBlurMultiplier ?? 2));
+		const falloffDistance = settings.falloffDistanceMultiplier ?? 1;
+		const punchoutBlur = toStableBlurPx(Math.max(1, baseBlur * 0.8));
 		const falloffOffsetX = toStableOffsetPx(offsetX * falloffDistance);
 		const falloffOffsetY = toStableOffsetPx(offsetY * falloffDistance);
 
@@ -1613,7 +1525,7 @@
 				return;
 			}
 			shadowCtx.clearRect(0, 0, RENDER_SIZE, RENDER_SIZE);
-			if (isSafariShadowProfile) {
+			if (useCanvasShadow) {
 				shadowCtx.save();
 				shadowCtx.globalAlpha = alpha;
 				shadowCtx.filter = "none";
@@ -1632,7 +1544,7 @@
 			}
 			shadowCtx.save();
 			shadowCtx.globalCompositeOperation = "destination-out";
-			shadowCtx.filter = isSafariShadowProfile ? "none" : blurFilter(punchoutBlur);
+			shadowCtx.filter = useCanvasShadow ? "none" : blurFilter(punchoutBlur);
 			shadowCtx.drawImage(maskCanvas, 0, 0);
 			shadowCtx.restore();
 
@@ -1761,29 +1673,11 @@
 			angleDeg: bevel.angleDeg,
 			distance: bevel.highlight?.distance,
 			samples: bevel.highlight?.samples,
-			soften: bevel.highlight?.soften,
 			color: bevel.highlight?.color,
-			opacity: (bevel.highlight?.opacity ?? 0) * (usesReducedBevelHighlightOpacity ? REDUCED_BEVEL_HIGHLIGHT_OPACITY_MULTIPLIER : 1),
+			opacity: bevel.highlight?.opacity,
 			blendMode: bevel.highlight?.blendMode,
 			invertDirection: true,
 		});
-	}
-
-	function drawIconBase(ctx, tintCanvas, drawX, drawY, drawWidth, drawHeight) {
-		if (!tintCanvas) {
-			return;
-		}
-		const blurPx = toStableBlurPx(ICON_EDGE_SOFTEN_PX * RENDER_SCALE);
-		if (blurPx <= 0) {
-			ctx.drawImage(tintCanvas, drawX, drawY, drawWidth, drawHeight);
-			return;
-		}
-		ctx.save();
-		configureImageSmoothing(ctx);
-		ctx.filter = blurFilter(blurPx);
-		ctx.drawImage(tintCanvas, drawX, drawY, drawWidth, drawHeight);
-		ctx.filter = "none";
-		ctx.restore();
 	}
 
 	function drawSwiatloLayer(ctx, layer) {
@@ -1791,18 +1685,9 @@
 		if (!image.complete || !image.naturalWidth || !image.naturalHeight) {
 			return;
 		}
-		const source = getSwiatloRenderableSource(layer, image);
-		let drawSize = RENDER_SIZE * SWIATLO_SCALE;
-		let drawX = (RENDER_SIZE - drawSize) * 0.5 + SWIATLO_OFFSET_X * RENDER_SCALE;
-		let drawY = (RENDER_SIZE - drawSize) * 0.5 + SWIATLO_OFFSET_Y * RENDER_SCALE;
-		if (SWIATLO_PIXEL_SNAP) {
-			drawSize = Math.round(drawSize);
-			drawX = Math.round(drawX);
-			drawY = Math.round(drawY);
-		}
 		ctx.save();
 		configureImageSmoothing(ctx);
-		ctx.drawImage(source, drawX, drawY, drawSize, drawSize);
+		ctx.drawImage(image, 0, 0, RENDER_SIZE, RENDER_SIZE);
 		ctx.restore();
 	}
 
@@ -1848,6 +1733,7 @@
 
 	function resolveRenderSnapshot(snapshot = createEditorSnapshot()) {
 		return {
+
 			primaryColor: sanitizeHexColor(snapshot?.primaryColor, primaryColor),
 			iconColor: sanitizeHexColor(snapshot?.iconColor, iconColor),
 			iconOffsetX: clampOffset(snapshot?.iconOffsetX, iconOffsetX),
@@ -1954,6 +1840,7 @@
 		};
 
 		if (!canReuseComposite) {
+			presentedCache.clear();
 			configureImageSmoothing(renderCtx);
 			renderCtx.globalAlpha = 1;
 			renderCtx.globalCompositeOperation = "source-over";
@@ -1976,7 +1863,7 @@
 					drawIconOuterShadow(renderCtx, iconRaster.canvas, iconRaster.x, iconRaster.y, iconRaster.width, iconRaster.height);
 				});
 				measureStage("iconBase", () => {
-					drawIconBase(renderCtx, iconRaster.canvas, iconRaster.x, iconRaster.y, iconRaster.width, iconRaster.height);
+					renderCtx.drawImage(iconRaster.canvas, iconRaster.x, iconRaster.y, iconRaster.width, iconRaster.height);
 				});
 				measureStage("bevel", () => {
 					drawIconBevelEffects(renderCtx, iconRaster.canvas, iconRaster.x, iconRaster.y, iconRaster.width, iconRaster.height);
@@ -2002,7 +1889,8 @@
 		targetCtx.filter = "none";
 		measureStage("present", () => {
 			targetCtx.clearRect(0, 0, size, size);
-			targetCtx.drawImage(renderTarget, 0, 0, size, size);
+			if (!presentedCache.has(size)) presentedCache.set(size, resizeSharpCanvas(renderTarget, size));
+			targetCtx.drawImage(presentedCache.get(size), 0, 0);
 		});
 
 		if (includeGuides) {
@@ -2499,18 +2387,16 @@
 		if (exportBusy) {
 			return;
 		}
-		if (!outputCanvasEl) {
-			errorMessage = "Preview is not ready.";
-			return;
-		}
 		exportBusy = true;
 		errorMessage = "";
 		await tick();
 		await waitForPaint();
 		try {
-			flushRender({ includeOutput: true, includeCompare: false, label: "Preparing export..." });
+			await ensureExportLighting();
+			const outputCanvas = document.createElement("canvas");
+			drawComposite(outputCanvas, false, OUTPUT_SIZE, createEditorSnapshot(), "output");
 			const blob = await new Promise((resolve, reject) => {
-				outputCanvasEl.toBlob((nextBlob) => {
+				outputCanvas.toBlob((nextBlob) => {
 					if (!nextBlob) {
 						reject(new Error("PNG export failed."));
 						return;
@@ -2521,13 +2407,13 @@
 			const url = URL.createObjectURL(blob);
 			const anchor = document.createElement("a");
 			anchor.href = url;
-			anchor.download = outputName;
+			anchor.download = outputName.replace(/\.png$/i, `_icon_${OUTPUT_SIZE}.png`);
 			anchor.click();
 			setTimeout(() => URL.revokeObjectURL(url), 0);
 			resetMessages();
-			statusMessage = `Exported ${outputName}.`;
+			statusMessage = `Exported ${anchor.download}.`;
 		} catch (error) {
-			errorMessage = error?.message || "PNG export failed.";
+			errorMessage = error?.message || "Tile export failed.";
 		} finally {
 			exportBusy = false;
 		}
@@ -2566,7 +2452,7 @@
 			{/if}
 		</section>
 	{:else}
-		<section class="civ-icon-workspace">
+		<section class="civ-icon-workspace" inert={exportBusy}>
 			<div class="civ-icon-preview-column">
 				<h1 class="civ-icon-title">Civ Icon Maker</h1>
 				<p class="civ-icon-copy">
@@ -2574,7 +2460,7 @@
 				</p>
 
 				<div class="civ-icon-preview-wrap relative">
-					<p class="civ-icon-preview-note" role="note">Web Preview is approximate styling. Download PNG for accurate post-processing.</p>
+
 					{#if activityMessage}
 						<div class="civ-icon-activity-overlay" role="status" aria-live="polite">
 							<p class="civ-icon-activity">
@@ -2609,12 +2495,25 @@
 
 				<p class="civ-icon-copy">Drag to move icon. Arrow keys nudge by 1px, Shift+Arrow nudges by 10px.</p>
 
-				<div class="civ-icon-action-row inline half flex-wrap">
-					<button type="button" class="civ-icon-button civ-icon-button-subtle" onclick={undoChange} disabled={!canUndo}>Undo</button>
-					<button type="button" class="civ-icon-button civ-icon-button-subtle" onclick={redoChange} disabled={!canRedo}>Redo</button>
+				<div class="civ-icon-history-head">
+					<h2 class="civ-icon-subtitle">Recent edits</h2>
+					<button type="button" class="civ-icon-button civ-icon-button-subtle" onclick={() => selectHistoryStep(historyEntries.length - 1)} disabled={!canUndo}>Undo</button>
+					<button type="button" class="civ-icon-button civ-icon-button-subtle" onclick={() => selectHistoryStep(historyEntries.length + 1)} disabled={!canRedo}>Redo</button>
 				</div>
 
-				<p class="civ-icon-copy">Undo stores up to 5 recent edits.</p>
+				<div class="civ-icon-history" role="group" aria-label="Recent edits">
+					{#each historySteps as step, i}
+						<button type="button" class="civ-icon-history-step" aria-current={i === historyEntries.length ? "step" : undefined} onclick={() => selectHistoryStep(i)}>
+							{#each describeEdit(step, historySteps[i - 1]) as change}
+								<span class="civ-icon-history-change">
+									{#if change.color}<i style:background={change.color} aria-hidden="true"></i>{/if}
+									{change.text}
+								</span>
+							{/each}
+							{#if i === historyEntries.length}<strong>Current</strong>{/if}
+						</button>
+					{/each}
+				</div>
 			</div>
 
 			<aside class="civ-icon-controls-panel" aria-label="Icon controls">
@@ -2833,9 +2732,8 @@
 
 				<div class="civ-icon-actions stack half">
 					<div class="civ-icon-action-row inline half flex-wrap">
-						<button type="button" class="civ-icon-button civ-icon-button-primary" onclick={downloadPng} disabled={exportBusy}>
-							{exportBusy ? "Exporting..." : "Download"}
-						</button>
+						<button type="button" class="civ-icon-button civ-icon-button-primary" onclick={downloadPng} disabled={exportBusy}>Download PNG</button>
+
 						<button type="button" class="civ-icon-button civ-icon-button-ghost" onclick={resetToUpload}>Upload New</button>
 						<button type="button" class="civ-icon-button civ-icon-button-danger" onclick={resetAll}>Reset Settings</button>
 					</div>
@@ -2849,7 +2747,6 @@
 				{/if}
 			</aside>
 
-			<canvas class="civ-icon-output-hidden" bind:this={outputCanvasEl} aria-hidden="true"></canvas>
 		</section>
 
 		<section class="civ-icon-suggestions stack">
@@ -3036,20 +2933,6 @@
 		padding: 1rem;
 	}
 
-	.civ-icon-preview-note {
-		color: color-mix(in oklch, white 88%, var(--ink));
-		font-size: 0.72rem;
-		font-weight: 600;
-		line-height: 1.2;
-		letter-spacing: 0.01em;
-		background: color-mix(in oklch, var(--panel-bg) 62%, black 38%);
-		box-shadow: 0 1px 2px color-mix(in oklch, black 30%, transparent);
-		border: 1px solid color-mix(in oklch, white 16%, var(--panel-border));
-		border-radius: 999px;
-		padding-block: 0.24rem;
-		padding-inline: 0.62rem;
-		margin: 0;
-	}
 
 	.civ-icon-activity-overlay {
 		position: absolute;
@@ -3176,6 +3059,50 @@
 
 	.civ-icon-button-subtle {
 		background: color-mix(in srgb, var(--civ-icon-accent-panel) 26%, var(--control-bg));
+	}
+
+	.civ-icon-history-head {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.civ-icon-history-head h2 { margin: 0 0.5rem 0 0; }
+	.civ-icon-history-head button { padding: 0.25rem 0.55rem; }
+
+	.civ-icon-history {
+		display: grid;
+		justify-items: start;
+		gap: 2px;
+		border-inline-start: 2px solid var(--panel-border);
+		padding-inline-start: 0.45rem;
+	}
+	.civ-icon-history-step {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.65rem;
+		padding: 0.3rem 0.5rem;
+		color: var(--ink);
+		font: inherit;
+		font-size: 0.86rem;
+		text-align: start;
+		background: transparent;
+		border: 1px solid transparent;
+		border-radius: 4px;
+		cursor: pointer;
+	}
+	.civ-icon-history-step[aria-current] { background: var(--control-bg); }
+	.civ-icon-history-step:is(:hover, :focus-visible) { border-color: var(--civ-icon-accent-border); }
+	.civ-icon-history-change { display: inline-flex; align-items: center; gap: 0.35rem; }
+	.civ-icon-history-change i {
+		inline-size: 0.85rem;
+		block-size: 0.85rem;
+		border: 1px solid var(--panel-border);
+		border-radius: 50%;
+	}
+	.civ-icon-history-step strong {
+		font-size: 0.72rem;
+		color: var(--muted-ink);
 	}
 
 	.civ-icon-controls-panel {
@@ -3430,10 +3357,6 @@
 	.civ-icon-button-danger {
 		background: color-mix(in oklch, oklch(0.7 0.14 25) 14%, var(--control-bg));
 		border-color: color-mix(in oklch, oklch(0.68 0.16 25) 36%, var(--panel-border));
-	}
-
-	.civ-icon-output-hidden {
-		display: none;
 	}
 
 	.civ-icon-suggestions {

@@ -1,3 +1,4 @@
+import { fetchAllPediaRows } from "./pediaPagination.js";
 import { normalizePediaEntry, slugifyPediaValue } from "./moddedCivsPedia.js";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
@@ -127,14 +128,8 @@ export async function getPediaCloudClient(accessToken = "") {
 
 export async function loadPediaEntriesFromCloud(accessToken = "") {
 	const client = await getPediaCloudClient(accessToken);
-	const { data, error } = await client
-		.from(SUPABASE_PEDIA_ENTRIES_TABLE)
-		.select("id, slug, title, summary, entry_state, wiki_markup, is_deleted, created_by_email, updated_by_email, created_at, updated_at")
-		.order("updated_at", { ascending: false });
-
-	if (error) {
-		throw error;
-	}
+	const data = await fetchAllPediaRows(client, SUPABASE_PEDIA_ENTRIES_TABLE, "id, slug, title, summary, entry_state, wiki_markup, is_deleted, created_by_email, updated_by_email, created_at, updated_at");
+	data.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
 
 	const entries = [];
 	const deletedEntryIds = [];
@@ -158,28 +153,16 @@ export async function loadPediaEntriesFromCloud(accessToken = "") {
 
 export async function loadPediaCollectionsFromCloud(accessToken = "") {
 	const client = await getPediaCloudClient(accessToken);
-	const { data, error } = await client
-		.from(SUPABASE_PEDIA_COLLECTIONS_TABLE)
-		.select("id, title, collection_state, created_by_email, updated_by_email, created_at, updated_at")
-		.order("title", { ascending: true });
-
-	if (error) {
-		throw error;
-	}
+	const data = await fetchAllPediaRows(client, SUPABASE_PEDIA_COLLECTIONS_TABLE, "id, title, collection_state, created_by_email, updated_by_email, created_at, updated_at");
+	data.sort((a, b) => a.title.localeCompare(b.title));
 
 	return (data || []).map((row) => collectionFromCloudRow(row));
 }
 
 export async function loadPediaAuthorProfilesFromCloud(accessToken = "") {
 	const client = await getPediaCloudClient(accessToken);
-	const { data, error } = await client
-		.from(SUPABASE_PEDIA_AUTHOR_PROFILES_TABLE)
-		.select("id, name, profile_state, created_by_email, updated_by_email, created_at, updated_at")
-		.order("name", { ascending: true });
-
-	if (error) {
-		throw error;
-	}
+	const data = await fetchAllPediaRows(client, SUPABASE_PEDIA_AUTHOR_PROFILES_TABLE, "id, name, profile_state, created_by_email, updated_by_email, created_at, updated_at");
+	data.sort((a, b) => a.name.localeCompare(b.name));
 
 	return (data || []).map((row) => authorProfileFromCloudRow(row));
 }

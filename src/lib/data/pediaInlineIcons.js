@@ -1,3 +1,5 @@
+import { resolveFandomImageUrl } from "../utils/fandomImages.js";
+
 const FANDOM_BASE_URL = "https://civilization-v-customisation.fandom.com";
 
 function cleanValue(value) {
@@ -11,7 +13,7 @@ function templateUrl(template) {
 
 function fileRedirectUrl(fileName) {
 	const normalized = cleanValue(fileName);
-	return normalized ? `${FANDOM_BASE_URL}/wiki/Special:Redirect/file/${encodeURIComponent(normalized)}` : "";
+	return normalized ? resolveFandomImageUrl(`${FANDOM_BASE_URL}/wiki/Special:Redirect/file/${encodeURIComponent(normalized)}`) : "";
 }
 
 function normalizeTemplateName(value) {
@@ -282,8 +284,8 @@ export function resolvePediaInlineIconRef(ref) {
 		label,
 		template,
 		href: cleanValue(ref?.href) || templateUrl(template),
-		imageUrl: cleanValue(ref?.imageUrl),
-		imageUrls: uniqueValues([ref?.imageUrl, ...(Array.isArray(ref?.imageUrls) ? ref.imageUrls : [])]),
+		imageUrl: resolveFandomImageUrl(cleanValue(ref?.imageUrl)),
+		imageUrls: uniqueValues([ref?.imageUrl, ...(Array.isArray(ref?.imageUrls) ? ref.imageUrls : [])].map(resolveFandomImageUrl)),
 	};
 }
 

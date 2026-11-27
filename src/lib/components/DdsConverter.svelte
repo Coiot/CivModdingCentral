@@ -830,6 +830,7 @@
 	}
 
 	async function convertToDds() {
+		if (busy) return;
 		if (!selectedFile) {
 			errorMessage = "Choose a PNG file first.";
 			return;
@@ -886,7 +887,6 @@
 				form.append("gridRows", String(iconSheetRows));
 				form.append("gridCols", String(iconSheetCols));
 				form.append("resizeSheet", "1");
-				form.append("padToMultipleOf4", "1");
 				form.append("exportName", sanitizeExportBase(atlasExportName));
 				form.append("atlasType", "icon");
 				form.append("atlasToken", atlasSqlToken);
@@ -908,7 +908,6 @@
 				form.append("gridRows", String(atlasRows));
 				form.append("gridCols", String(atlasCols));
 				form.append("resizeSheet", "1");
-				form.append("padToMultipleOf4", "1");
 				form.append("nativeOutputMode", activeNativeOutputMode);
 				form.append("nativeQuality", String(ICON_BUNDLE_ENCODER_PRESET.nativeQuality));
 				form.append("resampleMode", ICON_BUNDLE_ENCODER_PRESET.resampleMode);
@@ -928,6 +927,23 @@
 				form.append("filePrefix", atlasFilePrefix);
 			}
 
+			const isBundle = workflowForRequest === "icon_bundle";
+			const presetLabel = form.get("preset");
+			const format = form.get("compressionFormat");
+			const fallbackName = buildFallbackName(selectedFile.name, format, isBundle);
+			const unitFlag = isAtlasBundleWorkflow && activeBundleAtlasType === "unit_flag";
+			const strategicType = unitFlag ? strategicViewTypeInput.trim() : "";
+			const sqlRows = activeWorkflowSizes.map((size, index) => ({
+				atlas: atlasSqlName,
+				iconSize: size,
+				filename: atlasPreviewFileNames[index],
+				iconsPerRow: Number(form.get("gridCols") || 1),
+				iconsPerColumn: Number(form.get("gridRows") || 1),
+				strategicViewType: strategicType,
+				strategicTileType: unitFlag ? String(strategicTileTypeInput || "Unit").trim() : "",
+				strategicAsset: strategicType ? buildAtlasDdsFilename({ filePrefix: atlasFilePrefix, fileSuffix: BUNDLE_ATLAS_TYPES.unit_flag.fileSuffix, size: 128 }) : "",
+			}));
+
 			const response = await fetch(CONVERTER_ENDPOINT, {
 				method: "POST",
 				body: form,
@@ -940,8 +956,7 @@
 
 			const blob = await response.blob();
 			const contentDisposition = response.headers.get("content-disposition") || "";
-			const isBundleWorkflow = isAtlasBundleWorkflow || workflow === "icon_sheet";
-			const suggestedName = parseDownloadName(contentDisposition) || buildFallbackName(selectedFile.name, activeCompression, isBundleWorkflow);
+			const suggestedName = parseDownloadName(contentDisposition) || fallbackName;
 
 			revokeDownloadUrl();
 			downloadUrl = URL.createObjectURL(blob);
@@ -952,7 +967,7 @@
 				sourceHeight: response.headers.get("x-source-height") || "",
 				outputWidth: response.headers.get("x-output-width") || "",
 				outputHeight: response.headers.get("x-output-height") || "",
-				format: response.headers.get("x-compression-format") || activeCompression,
+				format: response.headers.get("x-compression-format") || format,
 				sizeBytes: blob.size,
 				bundleCount: response.headers.get("x-bundle-count") || "",
 				resampleMode: response.headers.get("x-resample-mode") || "",
@@ -969,69 +984,10 @@
 				mipmapEnabled: response.headers.get("x-mipmap-enabled") || "",
 			};
 
-			if (isAtlasBundleWorkflow) {
-				const strategicAsset = buildAtlasDdsFilename({
-					filePrefix: atlasFilePrefix,
-					fileSuffix: BUNDLE_ATLAS_TYPES.unit_flag.fileSuffix,
-					size: 128,
-				});
-				mergeSqlHistory(
-					atlasSelectedSizes.map((size) => ({
-						atlas: atlasSqlName,
-						iconSize: size,
-						filename: buildAtlasDdsFilename({
-							filePrefix: atlasFilePrefix,
-							fileSuffix: activeAtlasTypeConfig.fileSuffix,
-							size,
-						}),
-						iconsPerRow: atlasCols,
-						iconsPerColumn: atlasRows,
-						strategicViewType: activeBundleAtlasType === "unit_flag" ? String(strategicViewTypeInput || "").trim() : "",
-						strategicTileType: activeBundleAtlasType === "unit_flag" ? String(strategicTileTypeInput || "Unit").trim() : "",
-						strategicAsset: activeBundleAtlasType === "unit_flag" && strategicViewTypeInput ? strategicAsset : "",
-					})),
-				);
-				successMessage = `Bundle generated with ${conversionMeta.bundleCount || atlasSelectedSizes.length} DDS sheets.`;
-			} else if (workflow === "icon_sheet") {
-				mergeSqlHistory(
-					iconSizeOptions.map((size) => ({
-						atlas: atlasSqlName,
-						iconSize: size,
-						filename: buildAtlasDdsFilename({
-							filePrefix: atlasFilePrefix,
-							fileSuffix: BUNDLE_ATLAS_TYPES.icon.fileSuffix,
-							size,
-						}),
-						iconsPerRow: iconSheetCols,
-						iconsPerColumn: iconSheetRows,
-						strategicViewType: "",
-						strategicTileType: "",
-						strategicAsset: "",
-					})),
-				);
-				successMessage = `Bundle generated with ${conversionMeta.bundleCount || iconSizeOptions.length} DDS sheets.`;
-			} else if (workflow === "sv") {
-				const svSize = Number(activeSvPreset?.size || 256);
-				mergeSqlHistory([
-					{
-						atlas: atlasSqlName,
-						iconSize: svSize,
-						filename: buildAtlasDdsFilename({
-							filePrefix: atlasFilePrefix,
-							fileSuffix: activeSvNamingConfig.fileSuffix,
-							size: svSize,
-						}),
-						iconsPerRow: 1,
-						iconsPerColumn: 1,
-						strategicViewType: "",
-						strategicTileType: "",
-						strategicAsset: "",
-					},
-				]);
-				successMessage = `${activePresetSummary()} converted successfully.`;
-			} else {
-				successMessage = `${activePresetSummary()} converted successfully.`;
-			}
+			if (sqlRows.length) mergeSqlHistory(sqlRows);
+			successMessage = isBundle
+				? `Bundle generated with ${conversionMeta.bundleCount || sqlRows.length} DDS sheets.`
+				: `${presetLabel} converted successfully.`;
 		} catch (error) {
 			errorMessage = error?.message || "Unable to convert PNG to DDS.";
 		} finally {
@@ -1389,8 +1345,8 @@
 					{#if conversionMeta.mipmapEnabled}
 						<span>MipMaps: {conversionMeta.mipmapEnabled === "1" ? "enabled" : "disabled"}</span>
 					{/if}
-					{#if expectedDimensions && conversionMeta.outputWidth && conversionMeta.outputHeight && (Number(conversionMeta.outputWidth) > Number(expectedDimensions.width || 0) || Number(conversionMeta.outputHeight) > Number(expectedDimensions.height || 0))}
-						<span>Sheet dimensions were upscaled to a multiple of 4.</span>
+					{#if conversionMeta.sourceWidth && conversionMeta.sourceHeight && (Number(conversionMeta.outputWidth) > Number(conversionMeta.sourceWidth) || Number(conversionMeta.outputHeight) > Number(conversionMeta.sourceHeight))}
+						<span>Output dimensions were padded to a multiple of 4.</span>
 					{/if}
 					<span>Size: {formatBytes(conversionMeta.sizeBytes)}</span>
 				</div>
