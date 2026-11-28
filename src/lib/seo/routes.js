@@ -79,7 +79,7 @@ const ROUTE_SEO = {
 	},
 	"/guided-planner": {
 		title: "Guided Planner for Civilization V Civ Mods and Release Workflow | Civ Modding Central",
-		description: "Build a full Civilization V civ mod like a campaign instead of a flat checklist, with grouped lanes for design, gameplay, art, text, packaging, and workshop release.",
+		description: "Plan a Civilization V mod at your own pace. Choose a lane for design, gameplay, writing, art, or release, and track your progress with task guides and references.",
 		keywords: "Civilization V guided planner, Civ 5 civ mod checklist, civ mod planner, Civ 5 mod workflow, Civilization V mod release planning, civ mod campaign workflow",
 		pageType: "CollectionPage",
 	},
@@ -496,7 +496,8 @@ export function normalizeSeoPath(value) {
 		return "/";
 	}
 
-	return withoutQuery.replace(/\/+$/, "") || "/";
+	const path = withoutQuery.replace(/\/+$/, "") || "/";
+	return path === "/guided-planner-preview" ? "/guided-planner" : path;
 }
 
 export function getRouteSeo(pathname) {

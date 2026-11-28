@@ -10,6 +10,11 @@
   included_files = ["node_modules/7zip-bin/**"]
 
 [[redirects]]
+  from = "/guided-planner-preview"
+  to = "/guided-planner"
+  status = 301
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

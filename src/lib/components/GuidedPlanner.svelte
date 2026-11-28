@@ -1,9 +1,17 @@
 <script>
-	import { onMount } from "svelte";
+	import { onMount, tick } from "svelte";
 	import { plannerDeliverables, plannerTracks, siteResourceGroups, siteResourcesById, tutorialById } from "../data/guidedPlannerData.js";
 	import SiteResourceDirectory from "./SiteResourceDirectory.svelte";
 
 	const PLANNER_PROGRESS_STORAGE_KEY = "cmc-guided-planner-progress-v3";
+	const PREVIEW_PROGRESS_STORAGE_KEY = "cmc-guided-planner-preview-v1";
+	const LANE_PROGRESS_STORAGE_KEY = "cmc-guided-planner-progress-v4";
+	let { laneFirst = true, onNavigate } = $props();
+	let view = $state("intro");
+	let introHeading = $state();
+	let lastTask = $state("");
+	let workbench = $state();
+	const recent = $derived(plannerDeliverables.find((item) => item.id === lastTask));
 	const defaultTrackId = plannerTracks[0]?.id || "";
 	const defaultDeliverableId = plannerTracks[0]?.deliverableIds[0] || "";
 	const legacyDeliverableIdMap = {
@@ -58,6 +66,46 @@
 	const overallCompletionPercent = $derived(plannerDeliverables.length ? (completedDeliverableIds.length / plannerDeliverables.length) * 100 : 0);
 
 	onMount(() => {
+		if (laneFirst) {
+			const saved = readStorageJson(LANE_PROGRESS_STORAGE_KEY) ?? migrateLaneProgress();
+			if (Array.isArray(saved?.completed)) completedDeliverableIds = [...new Set(saved.completed.filter((id) => validDeliverableIds.has(id)))];
+			if (validDeliverableIds.has(saved?.lastTask)) lastTask = saved.lastTask;
+			progressHydrated = true;
+			const plannerPath = window.location.pathname;
+			let previousHref;
+			function readRoute(moveFocus) {
+				const url = new URL(window.location.href);
+				if (url.pathname !== plannerPath || url.href === previousHref) return;
+				const [oldLane, oldTask] = url.hash.slice(1).split("/");
+				const legacy = !["view", "lane", "task"].some((key) => url.searchParams.has(key))
+					&& (["intro", "lanes"].includes(oldLane) || plannerTracks.some((item) => item.id === oldLane));
+				const lane = legacy ? oldLane : url.searchParams.get("lane");
+				const task = legacy ? oldTask : url.searchParams.get("task");
+				const track = plannerTracks.find((item) => item.id === lane);
+				view = track ? (track.deliverableIds.includes(task) ? "task" : "lane") : (lane && lane !== "intro") || url.searchParams.get("view") === "lanes" ? "lanes" : "intro";
+				if (legacy) {
+					window.history.replaceState(window.history.state, "", plannerHref(track?.id ?? view, view === "task" ? task : ""));
+				}
+				previousHref = window.location.href;
+				if (track) {
+					activeTrackId = track.id;
+					activeDeliverableId = view === "task" ? task : track.deliverableIds.includes(lastTask) ? lastTask : track.deliverableIds[0];
+					if (view === "task") lastTask = task;
+				}
+				if (moveFocus) void tick().then(() => {
+					(view === "intro" ? introHeading : workbench?.querySelector("h2"))?.focus({ preventScroll: true });
+					window.scrollTo(0, 0);
+				});
+			}
+			const onNavigate = () => readRoute(true);
+			readRoute(false);
+			window.addEventListener("hashchange", onNavigate);
+			window.addEventListener("popstate", onNavigate);
+			return () => {
+				window.removeEventListener("hashchange", onNavigate);
+				window.removeEventListener("popstate", onNavigate);
+			};
+		}
 		const savedProgress = readStorageJson(PLANNER_PROGRESS_STORAGE_KEY) ?? readPreviousPlannerProgress();
 		const savedTrack = plannerTracks.find((track) => track.id === savedProgress?.activeTrackId);
 		const savedDeliverable = legacyDeliverableIdMap[savedProgress?.activeDeliverableId] || savedProgress?.activeDeliverableId;
@@ -76,9 +124,9 @@
 			return;
 		}
 
-		const progress = { activeTrackId, activeDeliverableId, completedDeliverableIds };
+		const progress = laneFirst ? { completed: completedDeliverableIds, lastTask } : { activeTrackId, activeDeliverableId, completedDeliverableIds };
 		try {
-			window.localStorage.setItem(PLANNER_PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+			window.localStorage.setItem(laneFirst ? LANE_PROGRESS_STORAGE_KEY : PLANNER_PROGRESS_STORAGE_KEY, JSON.stringify(progress));
 		} catch {
 			// The checklist can still be used when browser storage is unavailable.
 		}
@@ -90,6 +138,16 @@
 		} catch {
 			return null;
 		}
+	}
+
+	function migrateLaneProgress() {
+		const preview = readStorageJson(PREVIEW_PROGRESS_STORAGE_KEY);
+		const original = readStorageJson(PLANNER_PROGRESS_STORAGE_KEY) ?? readPreviousPlannerProgress();
+		const completed = Array.isArray(original?.completedDeliverableIds) ? original.completedDeliverableIds : [];
+		return {
+			completed: [...completed.map((id) => legacyDeliverableIdMap[id] || id), ...(Array.isArray(preview?.completed) ? preview.completed : [])],
+			lastTask: validDeliverableIds.has(preview?.lastTask) ? preview.lastTask : legacyDeliverableIdMap[original?.activeDeliverableId] || original?.activeDeliverableId,
+		};
 	}
 
 	function readPreviousPlannerProgress() {
@@ -106,9 +164,22 @@
 		return { completedDeliverableIds: readStorageJson("cmc-guided-planner-progress-v1") };
 	}
 
+	function plannerHref(destination, task) {
+		const url = new URL(window.location.href);
+		for (const key of ["view", "lane", "task"]) url.searchParams.delete(key);
+		if (destination === "lanes") url.searchParams.set("view", "lanes");
+		else if (destination !== "intro") url.searchParams.set("lane", destination);
+		if (task) url.searchParams.set("task", task);
+		return url.pathname + url.search;
+	}
+
 	function selectTrack(trackId) {
 		const nextTrack = plannerTracks.find((track) => track.id === trackId);
 		if (!nextTrack) {
+			return;
+		}
+		if (laneFirst) {
+			onNavigate(plannerHref(nextTrack.id));
 			return;
 		}
 
@@ -119,6 +190,10 @@
 	function selectDeliverable(deliverableId) {
 		const nextDeliverable = plannerDeliverables.find((item) => item.id === deliverableId);
 		if (!nextDeliverable) {
+			return;
+		}
+		if (laneFirst) {
+			onNavigate(plannerHref(nextDeliverable.track, nextDeliverable.id));
 			return;
 		}
 
@@ -140,7 +215,7 @@
 	}
 
 	function handleWindowKeyDown(event) {
-		if (isTypingTarget(event.target)) {
+		if (isTypingTarget(event.target) || (laneFirst && view !== "task")) {
 			return;
 		}
 
@@ -397,34 +472,45 @@
 
 <svelte:window onkeydown={handleWindowKeyDown} />
 
-<section class="planner-page">
+{#snippet laneCards()}
+	<div class="planner-hero-route">
+		{#each plannerTracks as track, index (track.id)}
+			<svelte:element this={laneFirst ? "a" : "article"} href={laneFirst ? plannerHref(track.id) : undefined} class={["planner-hero-route-card", trackAccentClass(track.id), activeTrack?.id === track.id && "is-active", isTrackComplete(track.id) && "is-complete"]}>
+				<div class="planner-hero-route-top">
+					<span class="planner-hero-route-index">{index + 1}</span>
+					<strong class="planner-hero-route-label">{track.label}</strong>
+					{#if laneFirst}<span class="lane-arrow" aria-hidden="true">&rarr;</span>{/if}
+				</div>
+				<div class="planner-hero-route-meter" aria-hidden="true">
+					<span style={`width: ${trackCompletionPercent(track.id)}%`}></span>
+				</div>
+			</svelte:element>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet plannerGuide()}
 	<header class="hero planner-hero">
 		<div class="planner-hero-layout">
-			<div class="planner-hero-copy stack">
-				<p class="eyebrow">Guided Planner</p>
-				<h1>Build a civ mod like a campaign,<br /> not a flat checklist.</h1>
-				<p>Work in grouped lanes, follow logical step progression, and keep progress saved while you move from design through workshop release.</p>
-
-				<div class="planner-hero-map" aria-label="Planner campaign map preview">
-					<p class="planner-hero-map-caption">Campaign route preview</p>
-
-					<div class="planner-hero-route">
-						{#each plannerTracks as track, index (track.id)}
-							<article class={["planner-hero-route-card", trackAccentClass(track.id), activeTrack?.id === track.id && "is-active", isTrackComplete(track.id) && "is-complete"]}>
-								<div class="planner-hero-route-top">
-									<span class="planner-hero-route-index">{index + 1}</span>
-									<strong class="planner-hero-route-label">{track.label}</strong>
-								</div>
-								<div class="planner-hero-route-meter" aria-hidden="true">
-									<span style={`width: ${trackCompletionPercent(track.id)}%`}></span>
-								</div>
-							</article>
-						{/each}
+			<div class="planner-hero-copy" class:stack={!laneFirst}>
+				{#if laneFirst}
+					<div class="intro-title">
+						<h1 tabindex="-1" bind:this={introHeading}>Guided Planner</h1>
+						<p>For your first civ, start with Design Blueprint. You can work on art, code, or writing in any order. Check off tasks as you go.</p>
 					</div>
-				</div>
-
+					{#if recent}<a class="intro-resume" href={plannerHref(recent.track, recent.id)}>Resume: {recent.label}</a>{/if}
+				{:else}
+					<p class="eyebrow">Guided Planner</p>
+					<h1 tabindex="-1" bind:this={introHeading}>Build a civ mod like a campaign,<br /> not a flat checklist.</h1>
+					<p>Work in grouped lanes, follow logical step progression, and keep progress saved while you move from design through workshop release.</p>
+					<div class="planner-hero-map" aria-label="Planner campaign map preview">
+						<p class="planner-hero-map-caption">Campaign route preview</p>
+						{@render laneCards()}
+					</div>
+				{/if}
 			</div>
 
+			{#if !laneFirst}
 			<aside class="planner-hero-guide" aria-label="How to use the planner">
 				<p class="eyebrow">How To Use</p>
 				<h2 class="section-title">If you're new to the planner, here's how to get started</h2>
@@ -443,6 +529,7 @@
 					</li>
 				</ol>
 			</aside>
+			{/if}
 		</div>
 	</header>
 
@@ -478,11 +565,61 @@
 		</div>
 	</section>
 
-	<section class="workbench-grid">
+	{#if laneFirst}
+		<section class="intro-lanes" aria-labelledby="intro-lane-title">
+			<h2 id="intro-lane-title" class="section-title">Choose your starting lane</h2>
+			{@render laneCards()}
+		</section>
+	{/if}
+{/snippet}
+
+<section class="planner-page" class:lane-first={laneFirst}>
+	{#if laneFirst && view === "intro"}
+		{@render plannerGuide()}
+	{:else}
+	{#if laneFirst}
+		<header class="preview-heading">
+			<h1>Guided Planner</h1>
+			{#if view === "lanes"}
+				<p class="section-copy">Choose the lane you want to work on. You can switch lanes at any time.</p>
+				{#if recent}
+					<a class="deliverable-open-button" href={plannerHref(recent.track, recent.id)}>Resume: {recent.label}</a>
+				{/if}
+			{/if}
+				<nav class={["preview-nav", view !== "lanes" && trackAccentClass(activeTrackId)]} aria-label="Planner navigation">
+					<ol>
+						<li><a href={plannerHref("intro")}>Introduction</a></li>
+						<li>{#if view === "lanes"}<strong aria-current="page">All lanes</strong>{:else}<a href={plannerHref("lanes")}>All lanes</a>{/if}</li>
+						{#if view !== "lanes"}
+							<li>
+								<select aria-label="Choose lane" value={activeTrackId} onchange={(event) => selectTrack(event.currentTarget.value)}>
+									{#each plannerTracks as track (track.id)}
+										<option value={track.id}>{track.label}</option>
+									{/each}
+								</select>
+							</li>
+							<li>
+								<select aria-label="Choose task" value={view === "task" ? activeDeliverableId : ""} onchange={(event) => event.currentTarget.value ? selectDeliverable(event.currentTarget.value) : selectTrack(activeTrackId)}>
+									<option value="">All tasks</option>
+									{#each activeTrackDeliverables as item (item.id)}
+										<option value={item.id}>{item.label}</option>
+									{/each}
+								</select>
+							</li>
+						{/if}
+					</ol>
+				</nav>
+		</header>
+	{:else}
+		{@render plannerGuide()}
+	{/if}
+
+	<section class="workbench-grid" bind:this={workbench}>
+		{#if !laneFirst || view === "lanes"}
 		<aside class="track-rail" aria-label="Planner tracks">
 			<div class="section-heading">
 				<p class="eyebrow">Focus Lanes</p>
-				<h2 class="section-title">Tasks by Group</h2>
+				<h2 class="section-title" tabindex="-1">Tasks by Group</h2>
 			</div>
 
 			<div class="track-list">
@@ -511,12 +648,14 @@
 				{/each}
 			</div>
 		</aside>
+		{/if}
 
 		<div class="focus-column">
+			{#if !laneFirst || view === "lane"}
 			<section class="deliverable-strip-panel">
 				<div class="section-heading">
 					<p class="eyebrow">{activeTrack?.kicker}</p>
-					<h2 class="section-title text-box-trim">{activeTrack?.label}</h2>
+					<h2 class="section-title text-box-trim" tabindex="-1">{activeTrack?.label}</h2>
 					<p class="section-copy margin-block-start-half">{activeTrack?.risk}</p>
 				</div>
 
@@ -586,7 +725,8 @@
 				</ol>
 			</section>
 
-			{#if activeDeliverable}
+			{/if}
+			{#if activeDeliverable && (!laneFirst || view === "task")}
 				<article class="deliverable-detail">
 					<div class="deliverable-detail-head">
 						<div class="deliverable-detail-title">
@@ -595,7 +735,7 @@
 								<span class="priority-pill is-neutral">{activeDeliverable.pillar}</span>
 								<!-- <span class="priority-pill is-neutral">{formatPercent(weightPercent(activeDeliverable.weight))} share</span> -->
 							</div>
-							<h2 class="section-title">{activeDeliverable.label}</h2>
+							<h2 class="section-title" tabindex="-1">{activeDeliverable.label}</h2>
 							<p class="section-copy">{activeDeliverable.summary}</p>
 						</div>
 						<div class="deliverable-detail-actions width-full">
@@ -726,6 +866,7 @@
 		</div>
 	</section>
 
+	{#if !laneFirst || view === "lanes"}
 	<section class="planner-progress-footer" aria-label="Planner progress">
 		<div class="planner-progress-summary">
 			<h2 class="section-title">Checklist Progress</h2>
@@ -735,17 +876,96 @@
 			</div>
 		</div>
 
+		{#if !laneFirst}{@render shipReminder()}{/if}
+	</section>
+	{:else if view === "lane" && activeTrackId === "ship"}
+		{@render shipReminder()}
+	{/if}
+
+	{#snippet shipReminder()}
 		<article class="ship-reminder">
 			<p class="eyebrow">After Release</p>
 			<h3 class="section-title">Add it to the wiki</h3>
 			<p class="section-copy">Once the civ is shipped and in the workshop, add it to the wiki or mod index so players can find it and other modders can reference the finished release.</p>
 		</article>
-	</section>
+	{/snippet}
 
-	<SiteResourceDirectory groups={siteResourceGroups} />
+	{/if}
+	{#if laneFirst}
+		<details class="preview-disclosure">
+			<summary class="planner-directory-summary">Site resource directory</summary>
+			<SiteResourceDirectory groups={siteResourceGroups} />
+		</details>
+	{:else}
+		<SiteResourceDirectory groups={siteResourceGroups} />
+	{/if}
 </section>
 
 <style>
+	.lane-first {
+		inline-size: min(100%, 72rem);
+		margin-inline: auto;
+	}
+	.preview-heading {
+		display: grid;
+		gap: 0.7rem;
+	}
+	.preview-heading h1, .preview-heading p { margin: 0; }
+	.preview-heading a { justify-self: start; }
+	.preview-nav {
+		--edge: var(--hero-track-accent, var(--planner-brass));
+		background: linear-gradient(115deg, color-mix(in oklch, var(--edge) 12%, var(--planner-panel)), var(--planner-panel-muted) 65%);
+		border: 1px solid color-mix(in oklch, var(--edge) 36%, var(--planner-panel));
+		border-radius: 0.65rem;
+		box-shadow: inset 0 1px 0 color-mix(in oklch, white 9%, transparent), var(--planner-shadow);
+	}
+	.preview-nav, .preview-nav ol, .preview-nav li {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.55rem;
+	}
+	.preview-nav { border: 2px solid color-mix(in oklch, var(--edge) 74%, var(--planner-panel)); padding: 0.5rem 0.8rem; }
+	.preview-nav ol { list-style: none; padding: 0; margin: 0; }
+	.preview-nav li + li::before { content: ""; inline-size: 0.34rem; block-size: 0.34rem; border: solid var(--edge); border-width: 1px 1px 0 0; transform: rotate(45deg); }
+	.preview-nav li a { border: 1px solid transparent; background: transparent; box-shadow: none; padding: 0.4rem; color: var(--hero-track-accent-soft, var(--planner-brass)); text-decoration: none; border-radius: 0.4rem; }
+	.preview-nav li a:hover, .preview-nav li a:focus-visible { color: var(--ink); background: var(--planner-panel); border-color: var(--edge); }
+	.preview-nav select {
+		inline-size: auto; max-inline-size: 100%; color: var(--ink); background-color: var(--control-bg);
+		border: 1px solid color-mix(in oklch, var(--edge) 50%, var(--planner-panel)); border-radius: 0.45rem;
+		padding: 0.5rem 2rem 0.5rem 0.7rem; font: inherit; cursor: pointer;
+	}
+	.intro-resume {
+		padding: 0.6rem 0.95rem; border-radius: 0.5rem; font-weight: 700; text-decoration: none;
+		color: var(--ink); background: var(--planner-panel); border: 1px solid var(--planner-border-soft); text-shadow: none;
+	}
+	.intro-lanes { display: grid; gap: 0.85rem; }
+	.intro-lanes .planner-hero-route { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+	.lane-arrow { margin-inline-start: auto; color: var(--hero-track-accent-soft); }
+	.lane-first a.planner-hero-route-card { text-decoration: none; }
+	.intro-resume:hover, .lane-first a.planner-hero-route-card:hover { border-color: var(--ink); }
+	.lane-first .planner-progress-footer { padding: 1rem 1.25rem; }
+	.lane-first .planner-progress-summary .section-title { font-size: 1.15rem; }
+	.preview-nav li { min-inline-size: 0; max-inline-size: 100%; flex-wrap: nowrap; }
+	.lane-first .workbench-grid { display: block; }
+	.lane-first .focus-column { display: contents; }
+	.lane-first .track-list, .lane-first .deliverable-path {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+	}
+	.lane-first .deliverable-pill { height: 100%; align-content: start; }
+	.lane-first .instruction-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+	.preview-disclosure { min-inline-size: 0; border-block-start: 1px solid var(--planner-border); }
+	.planner-directory-summary {
+		list-style: none; display: flex; align-items: center; gap: 0.55rem; inline-size: fit-content; min-block-size: 2.75rem;
+		color: var(--muted-ink); font-size: 0.88rem; font-weight: 500; cursor: pointer;
+	}
+	.planner-directory-summary::after {
+		content: ""; flex: none; inline-size: 0.55rem; block-size: 0.55rem; margin-inline-end: 0.3rem;
+		border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+	}
+	.preview-disclosure[open] .planner-directory-summary::after { transform: rotate(225deg); }
+	.planner-directory-summary:hover { color: var(--planner-brass); }
+	.lane-first :is(a, select, summary):focus-visible { outline: 2px solid var(--hero-track-accent-soft, var(--planner-brass)); outline-offset: 2px; }
 	.planner-page {
 		display: grid;
 		gap: 1.75rem;
@@ -793,6 +1013,12 @@
 		gap: 1rem;
 		text-shadow: 1px 1px 3px #000;
 	}
+
+	.lane-first .planner-hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+	.lane-first .planner-hero-copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+	.intro-title { flex: 1 1 24rem; display: grid; gap: 0.6rem; min-inline-size: 0; }
+	.intro-title h1 { font-size: 2rem; }
+	.intro-title p { max-inline-size: 60ch; }
 
 	.planner-hero-map {
 		display: grid;
@@ -1942,7 +2168,7 @@
 			0 2px 4px color-mix(in oklch, black 40%, transparent);
 	}
 
-	.planner-hero-route-card.is-art {
+	:is(.planner-hero-route-card, .preview-nav).is-art {
 		--hero-track-accent: #8fb96a;
 		--hero-track-accent-soft: #d9edbb;
 	}
@@ -1952,32 +2178,32 @@
 		filter: saturate(0.4);
 	}
 
-	.planner-hero-route-card.is-foundation {
+	:is(.planner-hero-route-card, .preview-nav).is-foundation {
 		--hero-track-accent: #d5a45f;
 		--hero-track-accent-soft: #f2d39f;
 	}
 
-	.planner-hero-route-card.is-gameplay {
+	:is(.planner-hero-route-card, .preview-nav).is-gameplay {
 		--hero-track-accent: #c97d64;
 		--hero-track-accent-soft: #f0c5b3;
 	}
 
-	.planner-hero-route-card.is-presentation {
+	:is(.planner-hero-route-card, .preview-nav).is-presentation {
 		--hero-track-accent: #d59652;
 		--hero-track-accent-soft: #f0d1a0;
 	}
 
-	.planner-hero-route-card.is-ship {
+	:is(.planner-hero-route-card, .preview-nav).is-ship {
 		--hero-track-accent: #78a9d5;
 		--hero-track-accent-soft: #c9e3f8;
 	}
 
-	.planner-hero-route-card.is-text {
+	:is(.planner-hero-route-card, .preview-nav).is-text {
 		--hero-track-accent: #b48cd4;
 		--hero-track-accent-soft: #e6d2f6;
 	}
 
-	.planner-hero-route-card.is-text-polish {
+	:is(.planner-hero-route-card, .preview-nav).is-text-polish {
 		--hero-track-accent: #9b86c9;
 		--hero-track-accent-soft: #ddd2f3;
 	}

@@ -1416,4 +1416,22 @@
 			border-radius: 0.8rem;
 		}
 	}
+
+	@media (width <= 550px) {
+		.brand {
+			align-items: center;
+		}
+
+		.brand-title,
+		.brand-overline {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	@media (width <= 430px) {
+		.brand-overline {
+			display: none;
+		}
+	}
 </style>

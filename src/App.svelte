@@ -37,7 +37,7 @@
 	let authAccessLoading = $state(false);
 	let authAccessChecked = $state(false);
 	let authAccessDebug = $state("");
-	let currentPath = $state(typeof window !== "undefined" ? normalizePathname(window.location.pathname || "/") : "/");
+	let currentPath = $state(typeof window !== "undefined" ? currentBrowserPath() : "/");
 	let MapViewerComponent = $state(null);
 	let SchemaBrowserComponent = $state(null);
 	let LuaApiExplorerComponent = $state(null);
@@ -64,6 +64,15 @@
 
 	function normalizePathname(value) {
 		return normalizeSeoPath(value);
+	}
+
+	function currentBrowserPath() {
+		const { pathname, search, hash } = window.location;
+		const path = normalizePathname(pathname);
+		if (path === "/guided-planner" && path !== pathname) {
+			window.history.replaceState(window.history.state, "", path + search + hash);
+		}
+		return path;
 	}
 
 	function isModdedCivsPediaRoute(pathname) {
@@ -121,7 +130,7 @@
 
 		shouldFocusRouteHeading = pathChanged;
 		shouldResetScroll = pathChanged && !preserveScroll;
-		runPageTransition(() => {
+		const updateLocation = () => {
 			if (replace) {
 				window.history.replaceState({}, "", nextHref);
 			} else {
@@ -130,8 +139,10 @@
 			if (pathChanged) {
 				currentPath = normalizedPath;
 			}
-		});
-		window.dispatchEvent(new PopStateEvent("popstate"));
+			window.dispatchEvent(new PopStateEvent("popstate"));
+		};
+		if (pathChanged) runPageTransition(updateLocation);
+		else updateLocation();
 	}
 
 	async function ensureMapViewerLoaded() {
@@ -232,7 +243,7 @@
 	onMount(() => {
 		if (typeof window !== "undefined") {
 			const handlePopState = () => {
-				const nextPath = normalizePathname(window.location.pathname);
+				const nextPath = currentBrowserPath();
 				if (nextPath === currentPath) {
 					return;
 				}
@@ -902,7 +913,7 @@
 				{:else if currentPath === "/template-generators"}
 					<TemplateGenerators />
 				{:else if currentPath === "/guided-planner"}
-					<GuidedPlanner />
+					<GuidedPlanner onNavigate={jumpToHref} />
 				{:else if currentPath === "/unit-flag-previewer"}
 					<UnitFlagPreviewer />
 				{:else if currentPath === "/mod-doctor"}

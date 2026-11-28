@@ -422,7 +422,7 @@ select {
 
 details
 	> summary:not(.pedia-entry-form-summary):not(.pedia-catalog-accordion-summary):not(.pedia-author-civs-summary):not(.pedia-prose-summary):not(.pedia-unique-pedia-summary):not(
-		.pedia-list-panel-summary
+		.pedia-list-panel-summary, .planner-directory-summary
 	) {
 	list-style: none;
 	background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23f6f6f6' viewBox='0 0 16 16' stroke='%23f6f6f6' stroke-width='1'><path fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/></svg>")
@@ -434,7 +434,7 @@ details
 
 details[open]
 	> summary:not(.pedia-entry-form-summary):not(.pedia-catalog-accordion-summary):not(.pedia-author-civs-summary):not(.pedia-prose-summary):not(.pedia-unique-pedia-summary):not(
-		.pedia-list-panel-summary
+		.pedia-list-panel-summary, .planner-directory-summary
 	) {
 	background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%233c3328' viewBox='0 0 16 16' stroke='%233c3328' stroke-width='1'><path fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/></svg>");
 }
