@@ -32,7 +32,7 @@
 	const requirements = [
 		"Steam desktop client logged into the account that owns or will publish the mod.",
 		"Steam copy of Civilization V installed.",
-		"A ready .civ5mod file and preview image on your local disk.",
+		"A release .civ5mod with one root manifest, and a separate preview image. Civ V uses the manifest Name and version for the installed MODS folder; the Workshop listing title and numeric Steam item ID are separate.",
 		"For updates, the correct publishedfileid selected from <strong>My Workshop Items</strong> or the mod's workshop id in its URL.",
 	];
 

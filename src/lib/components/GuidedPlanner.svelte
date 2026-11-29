@@ -61,7 +61,6 @@
 	const activeDependencyDeliverables = $derived((activeDeliverable?.dependencies || []).map((dependencyId) => plannerDeliverables.find((item) => item.id === dependencyId)).filter(Boolean));
 	const completedDeliverableSet = $derived(new Set(completedDeliverableIds));
 	const activeTrackNextDeliverable = $derived(activeTrackDeliverables.find((item) => !completedDeliverableSet.has(item.id)) ?? activeTrackDeliverables[0] ?? null);
-	const activeInstructionBlocks = $derived(buildDeliverableInstructionBlocks(activeDeliverable));
 	const completedDeliverableCount = $derived(completedDeliverableIds.length);
 	const overallCompletionPercent = $derived(plannerDeliverables.length ? (completedDeliverableIds.length / plannerDeliverables.length) * 100 : 0);
 
@@ -419,55 +418,6 @@
 		}
 	}
 
-	function joinLabelList(items) {
-		if (!items.length) {
-			return "";
-		}
-		if (items.length === 1) {
-			return items[0];
-		}
-		if (items.length === 2) {
-			return `${items[0]} and ${items[1]}`;
-		}
-		return `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`;
-	}
-
-	function buildDeliverableInstructionBlocks(deliverable) {
-		if (!deliverable) {
-			return [];
-		}
-
-		const dependencyLabels = deliverable.dependencies.map((dependencyId) => plannerDeliverables.find((item) => item.id === dependencyId)?.label).filter(Boolean);
-		const resourceLabels = (deliverable.resourceIds || []).map((resourceId) => siteResourcesById[resourceId]?.label).filter(Boolean);
-		const tutorialLabels = (deliverable.tutorialIds || []).map((tutorialId) => tutorialById[tutorialId]?.label).filter(Boolean);
-
-		return [
-			{
-				title: "Start With",
-				copy: dependencyLabels.length ? `Ideally start with ${joinLabelList(dependencyLabels)} first, then proceed with: ${deliverable.focus}` : `${deliverable.focus}`,
-			},
-			{
-				title: "While Building",
-				copy: resourceLabels.length
-					? `Keep ${joinLabelList(resourceLabels.slice(0, 4))} open while you work so you can check game context, references, and supporting files as you go.${tutorialLabels.length ? `Tutorials for this step includes ${joinLabelList(tutorialLabels.slice(0, 3))}.` : ""}`
-					: tutorialLabels.length
-						? `Use the linked planner tools as your support, and treat ${joinLabelList(tutorialLabels.slice(0, 3))} as the future tutorial routes for this step.`
-						: "Use the linked planner toolsx as your working support while you build, test, and verify the step.",
-			},
-			{
-				title: "Do Not Move On Until",
-				copy: `${deliverable.doneLabel} Watch for this failure mode while closing the step: ${deliverable.hint}`,
-			},
-			...(deliverable.advice
-				? [
-						{
-							title: "Advice",
-							copy: deliverable.advice,
-						},
-					]
-				: []),
-		];
-	}
 </script>
 
 <svelte:window onkeydown={handleWindowKeyDown} />
@@ -520,7 +470,7 @@
 						<span>If this will be your first civ mod, start with the first lane and work in the suggested order.</span>
 					</li>
 					<li>
-						<strong>Go step-by-step or jump around</strong>
+						<strong>Follow the checklist or choose your own order</strong>
 						<span>You can either follow the checklist sequentially or jump around to prioritize tasks you are comfortable with.</span>
 					</li>
 					<li>
@@ -545,7 +495,7 @@
 				<p class="eyebrow">First Win</p>
 				<h3 class="card-title">Plan mechanics you can explain in a short sentence each.</h3>
 				<p class="card-copy">
-					A civilization with one solid unique ability, two working uniques, and clean / simple art is a better first release than an ambitious package full of half-finished systems.
+					For a first release, aim for one solid ability, two working uniques, and simple art. Save extra mechanics for a version you have time to test.
 				</p>
 			</article>
 
@@ -761,20 +711,17 @@
 						</div>
 					</div>
 
-					{#if activeInstructionBlocks.length}
+					{#if activeDeliverable.instructions.length}
 						<section class="detail-playbook" aria-label="Execution notes">
 							<div class="section-heading">
-								<p class="eyebrow">Execution</p>
 								<h3 class="section-title">How to complete this step</h3>
-								<p class="section-copy">Use this as an outline to build, verify, and complete this step.</p>
 							</div>
 
 							<div class="instruction-grid">
-								{#each activeInstructionBlocks as block, index (`${activeDeliverable.id}-${block.title}`)}
+								{#each activeDeliverable.instructions as block (block.title)}
 									<article class="instruction-card">
 										<div class="instruction-card-head">
-											<!-- <span class="instruction-step-index">0{index + 1}</span> -->
-											<h3 class="card-title text-xl">{block.title}</h3>
+											<h4 class="card-title text-xl">{block.title}</h4>
 										</div>
 										<p class="card-copy">{block.copy}</p>
 									</article>
@@ -811,7 +758,7 @@
 								<p class="eyebrow">Tutorials</p>
 								<h3 class="section-title">Walkthroughs for this stage</h3>
 								<p class="section-copy">
-									Use these walkthroughs when you need a more guided and detailed explanation of the current stage with helpful visuals and step-by-step instructions.
+									These walkthroughs show each part of the task with examples and illustrations.
 								</p>
 							</div>
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { md5HexBytes, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../src/lib/civ5mod/modinfo.js";
+import { inspectPackagePaths, md5HexBytes, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../src/lib/civ5mod/modinfo.js";
 
 test("md5HexBytes matches standard MD5 test vectors", () => {
 	const vectors = [
@@ -46,4 +46,16 @@ test("validateModinfoMd5Entries reports unresolved file references", () => {
 	const issues = validateModinfoMd5Entries(entriesByPath);
 	assert.equal(issues.length, 1);
 	assert.match(issues[0], /missing file entry/i);
+	assert.throws(() => synchronizeModinfoMd5Entries(entriesByPath), /missing file entry "Missing\/File.sql"/);
+	assert.equal(new TextDecoder().decode(entriesByPath.get("Test.modinfo").bytes), modinfoText);
+});
+
+test("package preflight rejects ambiguous manifests and warns about non-release files", () => {
+	assert.equal(inspectPackagePaths(["Mod.modinfo", "Core/init.sql"]).error, "");
+	assert.match(inspectPackagePaths(["Mod.modinfo", "Build/Copy.modinfo"]).error, /Multiple manifests/);
+	assert.match(inspectPackagePaths(["Wrapper/Mod.modinfo"]).error, /root/);
+	const review = inspectPackagePaths(["Mod.modinfo", "Build/source.py", "Workshop/preview.png", "old.civ5mod"]);
+	assert.equal(review.error, "");
+	assert.match(review.warning, /\(3\)/);
+	assert.equal(inspectPackagePaths(["Mod.modinfo", "Art/Building.dds"]).warning, "");
 });

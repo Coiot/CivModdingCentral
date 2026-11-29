@@ -125,7 +125,18 @@ export function findModinfoPaths(entriesByPath) {
 		.sort((left, right) => left.localeCompare(right));
 }
 
-export function synchronizeModinfoMd5Entries(entriesByPath) {
+export function inspectPackagePaths(paths) {
+	const manifests = paths.filter((path) => /\.modinfo$/i.test(path));
+	const rootManifest = manifests.some((path) => !path.includes("/"));
+	const suspicious = paths.filter((path) => /(?:^|\/)(?:build|release|workshop|__pycache__|\.git|node_modules)\/|\.(?:zip|7z|rar|civ5mod)$/i.test(path));
+	return {
+		rootManifest,
+		error: manifests.length > 1 ? `Multiple manifests: ${manifests.slice(0, 3).join(", ")}. Select one release folder.` : !rootManifest ? "Add a .modinfo file at the package root." : "",
+		warning: suspicious.length ? `Package includes development files or archives (${suspicious.length}): ${suspicious.slice(0, 3).join(", ")}. Use a release folder unless these are intentional.` : "",
+	};
+}
+
+export function synchronizeModinfoMd5Entries(entriesByPath, hashBytes = md5HexBytes) {
 	for (const modinfoPath of findModinfoPaths(entriesByPath)) {
 		const entry = entriesByPath.get(modinfoPath);
 		if (!entry) {
@@ -137,17 +148,15 @@ export function synchronizeModinfoMd5Entries(entriesByPath) {
 		const updatedText = text.replace(FILE_TAG_PATTERN, (fullMatch, attrsText, pathText) => {
 			const archiveRelativePath = normalizeArchivePath(decodeXmlText(pathText.trim()));
 			if (!archiveRelativePath) {
-				changed = true;
-				return "";
+				throw new Error(`${modinfoPath}: invalid <File> path "${pathText.trim()}".`);
 			}
 
 			const candidateEntry = entriesByPath.get(archiveRelativePath);
 			if (!candidateEntry) {
-				changed = true;
-				return "";
+				throw new Error(`${modinfoPath}: missing file entry "${archiveRelativePath}".`);
 			}
 
-			const actualMd5 = md5HexBytes(candidateEntry.bytes);
+			const actualMd5 = hashBytes(candidateEntry.bytes);
 			if (/\bmd5="[^"]*"/i.test(attrsText)) {
 				const nextAttrs = attrsText.replace(/\bmd5="[^"]*"/i, `md5="${actualMd5}"`);
 				if (nextAttrs !== attrsText) {
@@ -166,7 +175,7 @@ export function synchronizeModinfoMd5Entries(entriesByPath) {
 	}
 }
 
-export function validateModinfoMd5Entries(entriesByPath) {
+export function validateModinfoMd5Entries(entriesByPath, hashBytes = md5HexBytes) {
 	const issues = [];
 	const modinfoPaths = findModinfoPaths(entriesByPath);
 
@@ -204,7 +213,7 @@ export function validateModinfoMd5Entries(entriesByPath) {
 			}
 
 			const expectedMd5 = md5Match[1].trim().toUpperCase();
-			const actualMd5 = md5HexBytes(candidateEntry.bytes);
+			const actualMd5 = hashBytes(candidateEntry.bytes);
 			if (expectedMd5 !== actualMd5) {
 				issues.push(`${modinfoPath}: md5 mismatch for "${archiveRelativePath}".`);
 			}

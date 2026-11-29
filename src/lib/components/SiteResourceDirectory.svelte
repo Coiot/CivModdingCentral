@@ -3,7 +3,7 @@
 		groups = [],
 		eyebrow = "All Site Resources",
 		title = "Your full civ modding toolkit, for beginners and experts",
-		copy = "Browse the references, tools, viewers, and helpers that make this site a one-stop workspace for learning and shipping a civ mod.",
+		copy = "Browse tools and references for designing, testing, and publishing a civ mod.",
 		featuredIds = ["guided-planner", "workshop-uploader"],
 	} = $props();
 

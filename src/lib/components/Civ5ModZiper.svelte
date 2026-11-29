@@ -1,5 +1,6 @@
 <script>
 	import { onDestroy } from "svelte";
+	import { inspectPackagePaths } from "../civ5mod/modinfo.js";
 	import ToolCompanionPanel from "./ToolCompanionPanel.svelte";
 
 	let fileInputEl = $state(null);
@@ -30,14 +31,15 @@
 
 	const fileCount = $derived.by(() => sourceFiles.length);
 	const totalSourceBytes = $derived.by(() => sourceFiles.reduce((sum, file) => sum + Number(file?.size || 0), 0));
-	const rootModinfoFound = $derived.by(() => sourceFiles.map((file) => deriveArchivePath(file)).some((path) => path && !path.includes("/") && path.toLowerCase().endsWith(".modinfo")));
+	const preflight = $derived(inspectPackagePaths(sourceFiles.map(deriveArchivePath)));
+	const rootModinfoFound = $derived(preflight.rootManifest);
 	const requiredIssues = $derived.by(() => {
 		const issues = [];
 		if (!fileCount) {
 			issues.push("Select a source folder (or files) first.");
 		}
-		if (fileCount && !rootModinfoFound) {
-			issues.push("Add a .modinfo file at the package root.");
+		if (fileCount && preflight.error) {
+			issues.push(preflight.error);
 		}
 		if (!String(outputFileName || "").trim()) {
 			issues.push("Output file name is required.");
@@ -312,6 +314,9 @@
 		</div>
 
 		<div class="civ5mod-build-row inline half flex-wrap">
+			{#if fileCount && (preflight.error || preflight.warning)}
+				<p class="civ5mod-status" role="status">{preflight.error || preflight.warning}</p>
+			{/if}
 			<span class="civ5mod-tooltip-wrap relative">
 				<button type="button" class="civ5mod-btn" disabled={!canBuild} onclick={buildCiv5mod}>{buildBusy ? "Building..." : "Build .civ5mod"}</button>
 				{#if !canBuild}

@@ -1,4 +1,4 @@
-import { normalizeArchivePath, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../civ5mod/modinfo.js";
+import { inspectPackagePaths, normalizeArchivePath, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../civ5mod/modinfo.js";
 
 const SEVEN_ZIP_MODULE_URL = "https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js";
 const SEVEN_ZIP_WASM_URL = "https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.wasm";
@@ -93,8 +93,9 @@ async function readArchiveEntries(entries) {
 		const entry = entries[index];
 		const relativePath = normalizeArchivePath(entry?.path);
 		if (!relativePath) {
-			continue;
+			throw new Error(`Invalid archive path: ${entry?.path}`);
 		}
+		if (entriesByPath.has(relativePath)) throw new Error(`Duplicate archive path: ${relativePath}`);
 
 		if (index === 0 || index % 10 === 0 || index === entries.length - 1) {
 			emitStatus(`Loading files into archive workspace (${index + 1}/${entries.length})...`);
@@ -128,6 +129,8 @@ async function buildArchive({ archiveName, entries }) {
 		}
 
 		emitStatus("Synchronizing .modinfo md5 hashes...");
+		const { error } = inspectPackagePaths([...entriesByPath.keys()]);
+		if (error) throw new Error(error);
 		synchronizeModinfoMd5Entries(entriesByPath);
 
 		emitStatus("Validating .modinfo file hashes...");

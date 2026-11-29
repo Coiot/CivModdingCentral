@@ -36,6 +36,11 @@ try{
   throw Error('Missing 256px '+kind+' download');
  };
  const icon=await download('icon');assert.equal(icon.width,256);assert.equal(icon.height,256);assert.equal(icon.data[3],0);
+ // Coverage samples from the approved 256px disk. RGB is artwork dependent;
+ // the silhouette is not. Allow a single level for browser rounding.
+ for (const [x,y,alpha] of [[78,57,84],[84,53,53],[99,46,43],[104,45,183],[113,43,193]]) {
+  assert.ok(Math.abs(icon.data[(y*256+x)*4+3]-alpha)<=1, `disk coverage at ${x},${y}`);
+ }
  assert.equal(icon.data[(48*256+128)*4+3],255,'old alpha sessions must export a painted disk');
  await evaluate(`const bg=document.querySelector('.color-hex-input');bg.value='#017f20';bg.dispatchEvent(new Event('input',{bubbles:true}))`);
  await wait(`document.querySelectorAll('.civ-icon-history-step').length===2`);

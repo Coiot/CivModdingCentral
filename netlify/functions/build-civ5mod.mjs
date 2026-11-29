@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { promises as fs, constants as fsConstants } from "node:fs";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { inspectPackagePaths, normalizeArchivePath, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../../src/lib/civ5mod/modinfo.js";
 
 const MAX_TOTAL_UPLOAD_BYTES = 250 * 1024 * 1024;
 const MAX_SINGLE_ENTRY_BYTES = 100 * 1024 * 1024;
@@ -51,31 +53,40 @@ export async function handler(event) {
 		const stagedRoot = path.join(tempDir, rootFolderName);
 		await fs.mkdir(stagedRoot, { recursive: true });
 
-		let writtenCount = 0;
+		const entries = new Map();
 		for (const entry of parsed.entries) {
-			const relativePath = sanitizeRelativePath(entry.relativePath);
-			if (!relativePath) {
-				continue;
+			const relativePath = normalizeArchivePath(entry.relativePath);
+			if (!relativePath || entries.has(relativePath)) {
+				throw createHttpError(400, `Invalid or duplicate archive path: ${entry.relativePath}`);
 			}
+			entries.set(relativePath, { bytes: entry.buffer });
+		}
+		const review = inspectPackagePaths([...entries.keys()]);
+		if (review.error || (review.warning && !parsed.includeDevelopmentFiles)) {
+			throw createHttpError(400, review.error || `${review.warning} To include these files, set includeDevelopmentFiles=true.`);
+		}
+		try {
+			const hashBytes = (bytes) => createHash("md5").update(bytes).digest("hex").toUpperCase();
+			synchronizeModinfoMd5Entries(entries, hashBytes);
+			const issues = validateModinfoMd5Entries(entries, hashBytes);
+			if (issues.length) throw new Error(issues.slice(0, 6).join(" "));
+		} catch (error) {
+			throw createHttpError(400, error.message);
+		}
+		for (const [relativePath, entry] of entries) {
 			const outputPath = path.join(stagedRoot, relativePath);
 			const rel = path.relative(stagedRoot, outputPath);
 			if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
 				throw createHttpError(400, `Invalid archive path: ${entry.relativePath}`);
 			}
 			await fs.mkdir(path.dirname(outputPath), { recursive: true });
-			await fs.writeFile(outputPath, entry.buffer);
-			writtenCount += 1;
-		}
-
-		if (!writtenCount) {
-			throw createHttpError(400, "No valid files were provided for archive creation.");
+			await fs.writeFile(outputPath, entry.bytes);
 		}
 
 		const archivePath = path.join(tempDir, outputFileName);
 		await build7zArchive({
-			cwd: tempDir,
-			rootFolderName,
-			outputFileName,
+			cwd: stagedRoot,
+			outputFileName: archivePath,
 		});
 		const archiveBuffer = await fs.readFile(archivePath);
 
@@ -87,7 +98,7 @@ export async function handler(event) {
 				"Content-Disposition": `attachment; filename="${outputFileName}"`,
 				"Cache-Control": "no-store",
 				"X-Archive-Format": "7z",
-				"X-Entry-Count": String(writtenCount),
+				"X-Entry-Count": String(entries.size),
 				"X-Root-Folder": rootFolderName,
 			},
 			body: archiveBuffer.toString("base64"),
@@ -123,6 +134,7 @@ async function parseMultipartEntries(event) {
 		const entryPaths = new Map();
 		const entryFiles = new Map();
 		let outputFileName = "";
+		let includeDevelopmentFiles = false;
 		let rootFolderName = "";
 		let totalUploadBytes = 0;
 		let firstError = null;
@@ -134,6 +146,7 @@ async function parseMultipartEntries(event) {
 		};
 
 		busboy.on("field", (fieldName, value) => {
+			if (fieldName === "includeDevelopmentFiles") includeDevelopmentFiles = value === "true";
 			if (fieldName === "outputFileName") {
 				outputFileName = String(value || "");
 				return;
@@ -215,6 +228,7 @@ async function parseMultipartEntries(event) {
 				return;
 			}
 			resolve({
+				includeDevelopmentFiles,
 				outputFileName,
 				rootFolderName,
 				entries,
@@ -225,7 +239,7 @@ async function parseMultipartEntries(event) {
 	});
 }
 
-async function build7zArchive({ cwd, rootFolderName, outputFileName }) {
+async function build7zArchive({ cwd, outputFileName }) {
 	if (!path7za) {
 		throw createHttpError(500, "7zip binary is not available in this deployment.");
 	}
@@ -235,7 +249,7 @@ async function build7zArchive({ cwd, rootFolderName, outputFileName }) {
 		throw createHttpError(500, `7zip binary is missing or not executable at "${path7za}". Ensure Netlify includes node_modules/7zip-bin/** and preserves executable permissions.`);
 	}
 
-	const args = ["a", "-t7z", "-mx=9", "-bd", outputFileName, rootFolderName];
+	const args = ["a", "-t7z", "-m0=lzma", "-mx=9", "-bd", outputFileName, "."];
 
 	await new Promise((resolve, reject) => {
 		const process = spawn(path7za, args, {
@@ -283,16 +297,6 @@ function sanitizePathSegment(value, fallback = "") {
 		return fallback;
 	}
 	return cleaned;
-}
-
-function sanitizeRelativePath(value) {
-	const parts = String(value || "")
-		.replace(/\\/g, "/")
-		.split("/")
-		.filter(Boolean)
-		.map((segment) => sanitizePathSegment(segment, ""))
-		.filter(Boolean);
-	return parts.join("/");
 }
 
 function createHttpError(statusCode, message) {

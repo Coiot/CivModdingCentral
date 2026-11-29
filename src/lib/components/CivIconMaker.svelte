@@ -1,6 +1,6 @@
 <script>
 	import { onDestroy, onMount, tick } from "svelte";
-	import { resizeSharpCanvas } from "../civIconRendering.js";
+	import { accentGlossLip, resizeSharpCanvas } from "../civIconRendering.js";
 	import { parseHexInput as parseHexInputUtil, sanitizeHexColor as sanitizeHexColorUtil } from "../map/pins.js";
 	import { syncCivIconPreferences } from "../stores/toolPreferences.js";
 
@@ -16,9 +16,6 @@
 	const FIT_GUARD_PX = 15;
 	const FIT_DIAMETER = Math.max(1, INNER_DIAMETER - FIT_GUARD_PX * 2);
 	const ALPHA_BOUNDS_MIN_ALPHA = 8;
-	const STABLE_FILTER_STEP_PX = 1;
-	const STABLE_OFFSET_STEP_PX = 1;
-	const ICON_EFFECT_FORCE_SOURCE_OVER_BLEND = false;
 	const CANVAS_COLOR_SPACE = "srgb";
 	const MIN_OFFSET = -25;
 	const MAX_OFFSET = 25;
@@ -32,41 +29,13 @@
 	const SOURCE_STORAGE_KEY = "cmc:civ-icon-maker:source:v2";
 	const LEGACY_STORAGE_KEY = "cmc:civ-icon-maker:v1";
 	const STORAGE_VERSION = 2;
-	const ICON_EFFECT_SETTINGS = {
-		outerShadow: {
-			enabled: true,
-			color: "#000000",
-			opacity: 0.4,
-			blur: 0.25,
-			distance: 1.75,
-			angleDeg: 300,
-			coreBlendMode: "multiply",
-			coreOpacity: 0.45,
-			coreBlurMultiplier: 1,
-			falloffBlendMode: "overlay",
-			falloffOpacity: 0.3,
-			falloffBlurMultiplier: 0.25,
-			falloffDistanceMultiplier: 1.1,
-		},
-		bevel: {
-			enabled: true,
-			angleDeg: 285,
-			highlight: {
-				color: "#ffffff",
-				opacity: 0.4625,
-				distance: 0.9,
-				samples: 16,
-				blendMode: "source-over",
-			},
-			shadow: {
-				color: "#000000",
-				opacity: 0.36,
-				distance: 0.85,
-				samples: 16,
-				blendMode: "source-over",
-			},
-		},
-	};
+	// Offsets are in final 256px tile pixels, independent of preview resolution.
+	const EMBLEM_SHADOW = { x: 0.65, y: 1.15, color: "#000000", opacity: 0.64 };
+	const EMBLEM_RIMS = [
+		// Janplate's global light is 108 degrees: mostly from above, slightly from the left.
+		{ x: -0.28, y: -0.84, color: "#000000", opacity: 0.57 },
+		{ x: 0.28, y: 0.84, color: "#ffffff", opacity: 0.60 },
+	];
 	const SWIATLO_LAYER_DEFS = [
 		{ id: "blik", label: "Top Glint", file: "blik.png", blendMode: "source-over", opacity: 1 },
 		{ id: "overlay_flash_3", label: "Arc Highlight", file: "overlay flash 3.png", blendMode: "screen", opacity: 1 },
@@ -74,8 +43,8 @@
 		{ id: "overlay_flash_copy", label: "Upper Sweep", file: "overlay flash copy.png", blendMode: "overlay", opacity: 1 },
 		{ id: "overlay_flash_copy_2", label: "Lower Sweep", file: "overlay flash copy 2.png", blendMode: "soft-light", opacity: 1 },
 		{ id: "overlay_flash", label: "Soft Flash", file: "overlay flash.png", blendMode: "hard-light", opacity: 1 },
-		{ id: "overlay_light_2", label: "Crown Glow", file: "overlay light 2.png", blendMode: "hard-light", opacity: 0.8 },
-		{ id: "overlay_light", label: "Face Glow", file: "overlay light.png", blendMode: "overlay", opacity: 0.75 },
+		{ id: "overlay_light_2", label: "Crown Glow", file: "overlay light 2.png", blendMode: "hard-light", opacity: 1 },
+		{ id: "overlay_light", label: "Face Glow", file: "overlay light.png", blendMode: "overlay", opacity: 1 },
 		{ id: "overlay_shadow_2", label: "Edge Shade", file: "overlay shadow 2.png", blendMode: "soft-light", opacity: 1 },
 		{ id: "overlay_blue", label: "Cyan Shade", file: "overlay blue.png", blendMode: "hard-light", opacity: 1 },
 		{
@@ -89,6 +58,8 @@
 		{ id: "overlay_shadow_copy", label: "Inner Shade", file: "overlay shadow copy.png", blendMode: "soft-light", opacity: 1 },
 		{ id: "overlay_shadow", label: "Weak Shade", file: "overlay shadow.png", blendMode: "hard-light", opacity: 1 },
 	];
+	// The editor lists the PSD stack top first. Composite from the shadows up to the glint.
+	const SWIATLO_PAINT_ORDER = [...SWIATLO_LAYER_DEFS].reverse();
 	const SWIATLO_PRESETS = [
 		{
 			id: "auto_flash_2",
@@ -158,14 +129,13 @@
 	const DEFAULT_SWIATLO_ACTIVE_LAYER_ID = "overlay_flash_2";
 
 	let renderCanvas = null;
-	let effectCanvasA = null;
-	let effectCanvasB = null;
-	let effectCanvasC = null;
+	let effectCanvas = null;
 	let circleEdgeMaskCanvas = null;
 	let tintVersionCounter = 0;
 	let tintedColorCache = new Map();
 	let scaledTintCache = new Map();
 	let swiatloImageCache = new Map();
+	let crownGlossCanvas;
 	let swiatloAssetsVersion = $state(0);
 
 	let sourceName = $state("");
@@ -411,36 +381,6 @@
 		return Math.max(min, Math.min(max, value));
 	}
 
-	function quantize(value, step = 1, fallback = 0) {
-		const next = Number(value);
-		if (!Number.isFinite(next)) {
-			return fallback;
-		}
-		if (!Number.isFinite(step) || step <= 0) {
-			return next;
-		}
-		return Math.round(next / step) * step;
-	}
-
-	function toStableOffsetPx(value) {
-		return quantize(value, STABLE_OFFSET_STEP_PX, 0);
-	}
-
-	function toStableBlurPx(value) {
-		return Math.max(0, quantize(value, STABLE_FILTER_STEP_PX, 0));
-	}
-
-	function blurFilter(valuePx) {
-		const stable = toStableBlurPx(valuePx);
-		return stable > 0 ? `blur(${stable}px)` : "none";
-	}
-
-	function resolveIconBlendMode(mode) {
-		if (ICON_EFFECT_FORCE_SOURCE_OVER_BLEND) {
-			return "source-over";
-		}
-		return mode || "source-over";
-	}
 
 	function clampScale(value) {
 		const next = Number.parseFloat(String(value || 0));
@@ -917,31 +857,12 @@
 		return renderCanvas;
 	}
 
-	function ensureEffectCanvasA() {
-		if (!effectCanvasA || effectCanvasA.width !== RENDER_SIZE || effectCanvasA.height !== RENDER_SIZE) {
-			effectCanvasA = document.createElement("canvas");
-			effectCanvasA.width = RENDER_SIZE;
-			effectCanvasA.height = RENDER_SIZE;
+	function getEffectContext() {
+		if (!effectCanvas) {
+			effectCanvas = document.createElement("canvas");
+			effectCanvas.width = effectCanvas.height = RENDER_SIZE;
 		}
-		return effectCanvasA;
-	}
-
-	function ensureEffectCanvasB() {
-		if (!effectCanvasB || effectCanvasB.width !== RENDER_SIZE || effectCanvasB.height !== RENDER_SIZE) {
-			effectCanvasB = document.createElement("canvas");
-			effectCanvasB.width = RENDER_SIZE;
-			effectCanvasB.height = RENDER_SIZE;
-		}
-		return effectCanvasB;
-	}
-
-	function ensureEffectCanvasC() {
-		if (!effectCanvasC || effectCanvasC.width !== RENDER_SIZE || effectCanvasC.height !== RENDER_SIZE) {
-			effectCanvasC = document.createElement("canvas");
-			effectCanvasC.width = RENDER_SIZE;
-			effectCanvasC.height = RENDER_SIZE;
-		}
-		return effectCanvasC;
+		return getCanvas2dContext(effectCanvas);
 	}
 
 	function ensureCircleEdgeMaskCanvas() {
@@ -984,20 +905,6 @@
 		return circleEdgeMaskCanvas;
 	}
 
-	function angleToVector(angleDeg) {
-		const radians = (angleDeg * Math.PI) / 180;
-		return {
-			x: Math.cos(radians),
-			// Photoshop-style angles are defined in a coordinate space where positive Y points upward.
-			// Canvas coordinates are inverted on Y, so we flip the sign for closer visual parity.
-			y: -Math.sin(radians),
-		};
-	}
-
-	function colorToRgba(color, opacity) {
-		const rgb = hexToRgb(color);
-		return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${clamp(opacity, 0, 1)})`;
-	}
 
 	function swiatloAssetPath(filename) {
 		return `/light/${encodeURIComponent(filename)}`;
@@ -1483,201 +1390,44 @@
 		};
 	}
 
-	function drawIconOuterShadow(ctx, tintCanvas, drawX, drawY, drawWidth, drawHeight) {
-		if (!tintCanvas || !ICON_EFFECT_SETTINGS.outerShadow.enabled) {
-			return;
+	function drawEmblemEffect(ctx, raster, effect, innerRim) {
+		const mask = getEffectContext();
+		if (!mask) return;
+
+		const { canvas, x, y, width, height } = raster;
+		const dx = Math.round(effect.x * RENDER_SCALE);
+		const dy = Math.round(effect.y * RENDER_SCALE);
+		mask.clearRect(0, 0, RENDER_SIZE, RENDER_SIZE);
+		mask.save();
+		if (innerRim) {
+			// Subtract the shifted silhouette to keep the rim inside each stroke and cutout.
+			mask.drawImage(canvas, x, y, width, height);
+			mask.globalCompositeOperation = "destination-out";
+			mask.drawImage(canvas, x + dx, y + dy, width, height);
+		} else {
+			mask.drawImage(canvas, x + dx, y + dy, width, height);
 		}
-
-		const maskCanvas = ensureEffectCanvasA();
-		const maskCtx = getCanvas2dContext(maskCanvas);
-		const shadowCanvas = ensureEffectCanvasC();
-		const shadowCtx = getCanvas2dContext(shadowCanvas);
-		if (!maskCtx || !shadowCtx) {
-			return;
-		}
-
-		const settings = ICON_EFFECT_SETTINGS.outerShadow;
-		const useCanvasShadow = !("filter" in CanvasRenderingContext2D.prototype);
-		const vector = angleToVector(settings.angleDeg);
-		const offsetX = toStableOffsetPx(vector.x * settings.distance * RENDER_SCALE);
-		const offsetY = toStableOffsetPx(vector.y * settings.distance * RENDER_SCALE);
-		const baseBlur = toStableBlurPx(settings.blur * RENDER_SCALE);
-		const coreOpacity = clamp((settings.coreOpacity ?? 1) * settings.opacity, 0, 1);
-		const coreBlur = toStableBlurPx(baseBlur * (settings.coreBlurMultiplier ?? 1));
-		const falloffOpacity = clamp((settings.falloffOpacity ?? 0.4) * settings.opacity, 0, 1);
-		const falloffBlur = toStableBlurPx(baseBlur * (settings.falloffBlurMultiplier ?? 2));
-		const falloffDistance = settings.falloffDistanceMultiplier ?? 1;
-		const punchoutBlur = toStableBlurPx(Math.max(1, baseBlur * 0.8));
-		const falloffOffsetX = toStableOffsetPx(offsetX * falloffDistance);
-		const falloffOffsetY = toStableOffsetPx(offsetY * falloffDistance);
-
-		configureImageSmoothing(maskCtx);
-		maskCtx.clearRect(0, 0, RENDER_SIZE, RENDER_SIZE);
-		maskCtx.drawImage(tintCanvas, drawX, drawY, drawWidth, drawHeight);
-		maskCtx.globalCompositeOperation = "source-in";
-		maskCtx.fillStyle = colorToRgba(settings.color, 1);
-		maskCtx.fillRect(0, 0, RENDER_SIZE, RENDER_SIZE);
-		maskCtx.globalCompositeOperation = "source-over";
-
-		configureImageSmoothing(shadowCtx);
-		const renderShadowPass = (alpha, blurPx, passOffsetX, passOffsetY, blendMode) => {
-			if (alpha <= 0) {
-				return;
-			}
-			shadowCtx.clearRect(0, 0, RENDER_SIZE, RENDER_SIZE);
-			if (useCanvasShadow) {
-				shadowCtx.save();
-				shadowCtx.globalAlpha = alpha;
-				shadowCtx.filter = "none";
-				shadowCtx.shadowColor = colorToRgba(settings.color, 1);
-				shadowCtx.shadowBlur = blurPx;
-				shadowCtx.shadowOffsetX = passOffsetX;
-				shadowCtx.shadowOffsetY = passOffsetY;
-				shadowCtx.drawImage(maskCanvas, 0, 0);
-				shadowCtx.restore();
-			} else {
-				shadowCtx.save();
-				shadowCtx.globalAlpha = alpha;
-				shadowCtx.filter = blurFilter(blurPx);
-				shadowCtx.drawImage(maskCanvas, passOffsetX, passOffsetY);
-				shadowCtx.restore();
-			}
-			shadowCtx.save();
-			shadowCtx.globalCompositeOperation = "destination-out";
-			shadowCtx.filter = useCanvasShadow ? "none" : blurFilter(punchoutBlur);
-			shadowCtx.drawImage(maskCanvas, 0, 0);
-			shadowCtx.restore();
-
-			ctx.save();
-			ctx.globalCompositeOperation = blendMode || "source-over";
-			ctx.drawImage(shadowCanvas, 0, 0);
-			ctx.restore();
-		};
-
-		renderShadowPass(coreOpacity, coreBlur, offsetX, offsetY, settings.coreBlendMode);
-		renderShadowPass(falloffOpacity, falloffBlur, falloffOffsetX, falloffOffsetY, settings.falloffBlendMode);
-	}
-
-	function drawInnerBevelPass(ctx, tintCanvas, drawX, drawY, drawWidth, drawHeight, options) {
-		if (!tintCanvas) {
-			return;
-		}
-
-		const resultCanvas = ensureEffectCanvasA();
-		const resultCtx = getCanvas2dContext(resultCanvas);
-		const sampleCanvas = ensureEffectCanvasB();
-		const sampleCtx = getCanvas2dContext(sampleCanvas);
-		if (!resultCtx || !sampleCtx) {
-			return;
-		}
-
-		const opacity = clamp(options.opacity ?? 0, 0, 1);
-		const sampleCount = Math.max(1, Math.round(Number(options.samples) || 1));
-		const distancePx = Math.max(0, Number(options.distance) || 0) * RENDER_SCALE;
-		const softenPx = toStableOffsetPx(Math.max(0, Number(options.soften) || 0) * RENDER_SCALE);
-		if (opacity <= 0 || distancePx <= 0) {
-			return;
-		}
-
-		const vector = angleToVector(options.angleDeg);
-		const direction = options.invertDirection ? -1 : 1;
-		const baseShiftX = vector.x * distancePx * direction;
-		const baseShiftY = vector.y * distancePx * direction;
-		const totalWeight = (sampleCount * (sampleCount + 1)) / 2;
-		const quantizedSamples = new Map();
-		let quantizedWeightTotal = 0;
-
-		for (let index = 0; index < sampleCount; index += 1) {
-			const step = (index + 1) / sampleCount;
-			const weight = (index + 1) / totalWeight;
-			const shiftX = toStableOffsetPx(baseShiftX * step);
-			const shiftY = toStableOffsetPx(baseShiftY * step);
-			if (shiftX === 0 && shiftY === 0) {
-				continue;
-			}
-			const key = `${shiftX}:${shiftY}`;
-			quantizedSamples.set(key, {
-				shiftX,
-				shiftY,
-				weight: (quantizedSamples.get(key)?.weight || 0) + weight,
-			});
-			quantizedWeightTotal += weight;
-		}
-
-		if (quantizedSamples.size === 0 || quantizedWeightTotal <= 0) {
-			return;
-		}
-
-		configureImageSmoothing(resultCtx);
-		resultCtx.globalAlpha = 1;
-		resultCtx.globalCompositeOperation = "source-over";
-		resultCtx.filter = "none";
-		resultCtx.clearRect(0, 0, RENDER_SIZE, RENDER_SIZE);
-
-		configureImageSmoothing(sampleCtx);
-
-		// Quantize and merge the sample offsets so different canvas engines do not
-		// over-accentuate the same fractional rim in slightly different ways.
-		for (const { shiftX, shiftY, weight } of quantizedSamples.values()) {
-			sampleCtx.globalAlpha = 1;
-			sampleCtx.globalCompositeOperation = "source-over";
-			sampleCtx.filter = "none";
-			sampleCtx.clearRect(0, 0, RENDER_SIZE, RENDER_SIZE);
-			sampleCtx.drawImage(tintCanvas, drawX + shiftX, drawY + shiftY, drawWidth, drawHeight);
-			sampleCtx.globalCompositeOperation = "destination-in";
-			sampleCtx.drawImage(tintCanvas, drawX, drawY, drawWidth, drawHeight);
-			sampleCtx.globalCompositeOperation = "destination-out";
-			sampleCtx.drawImage(tintCanvas, drawX - shiftX, drawY - shiftY, drawWidth, drawHeight);
-			sampleCtx.globalCompositeOperation = "source-in";
-			sampleCtx.fillStyle = colorToRgba(options.color, opacity * (weight / quantizedWeightTotal));
-			sampleCtx.fillRect(0, 0, RENDER_SIZE, RENDER_SIZE);
-			sampleCtx.globalCompositeOperation = "source-over";
-
-			if (softenPx > 0) {
-				resultCtx.save();
-				resultCtx.globalAlpha = 0.5;
-				resultCtx.drawImage(sampleCanvas, 0, 0);
-				resultCtx.globalAlpha = 0.125;
-				resultCtx.drawImage(sampleCanvas, softenPx, 0);
-				resultCtx.drawImage(sampleCanvas, -softenPx, 0);
-				resultCtx.drawImage(sampleCanvas, 0, softenPx);
-				resultCtx.drawImage(sampleCanvas, 0, -softenPx);
-				resultCtx.restore();
-			} else {
-				resultCtx.drawImage(sampleCanvas, 0, 0);
-			}
-		}
+		mask.globalCompositeOperation = "source-in";
+		mask.fillStyle = effect.color;
+		mask.fillRect(0, 0, RENDER_SIZE, RENDER_SIZE);
+		mask.restore();
 
 		ctx.save();
-		ctx.globalCompositeOperation = resolveIconBlendMode(options.blendMode);
-		ctx.drawImage(resultCanvas, 0, 0);
+		ctx.globalAlpha = effect.opacity;
+		ctx.drawImage(effectCanvas, 0, 0);
 		ctx.restore();
 	}
 
-	function drawIconBevelEffects(ctx, tintCanvas, drawX, drawY, drawWidth, drawHeight) {
-		if (!ICON_EFFECT_SETTINGS.bevel.enabled) {
-			return;
+	function getCrownGloss(image) {
+		if (!crownGlossCanvas) {
+			const canvas = buildCanvasFromImage(image);
+			const ctx = getCanvas2dContext(canvas);
+			const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+			accentGlossLip(pixels.data, canvas.width);
+			ctx.putImageData(pixels, 0, 0);
+			crownGlossCanvas = canvas;
 		}
-
-		const bevel = ICON_EFFECT_SETTINGS.bevel;
-		drawInnerBevelPass(ctx, tintCanvas, drawX, drawY, drawWidth, drawHeight, {
-			angleDeg: bevel.angleDeg,
-			distance: bevel.shadow?.distance,
-			samples: bevel.shadow?.samples,
-			color: bevel.shadow?.color,
-			opacity: bevel.shadow?.opacity,
-			blendMode: bevel.shadow?.blendMode,
-			invertDirection: false,
-		});
-		drawInnerBevelPass(ctx, tintCanvas, drawX, drawY, drawWidth, drawHeight, {
-			angleDeg: bevel.angleDeg,
-			distance: bevel.highlight?.distance,
-			samples: bevel.highlight?.samples,
-			color: bevel.highlight?.color,
-			opacity: bevel.highlight?.opacity,
-			blendMode: bevel.highlight?.blendMode,
-			invertDirection: true,
-		});
+		return crownGlossCanvas;
 	}
 
 	function drawSwiatloLayer(ctx, layer) {
@@ -1687,7 +1437,7 @@
 		}
 		ctx.save();
 		configureImageSmoothing(ctx);
-		ctx.drawImage(image, 0, 0, RENDER_SIZE, RENDER_SIZE);
+		ctx.drawImage(layer.id === "overlay_light_2" ? getCrownGloss(image) : image, 0, 0, RENDER_SIZE, RENDER_SIZE);
 		ctx.restore();
 	}
 
@@ -1698,7 +1448,7 @@
 		const visibility = options.visibility || swiatloLayerVisibility;
 		const perfSample = options.perfSample || null;
 
-		for (const layer of SWIATLO_LAYER_DEFS) {
+		for (const layer of SWIATLO_PAINT_ORDER) {
 			if (!visibility?.[layer.id]) {
 				continue;
 			}
@@ -1860,13 +1610,13 @@
 				const iconRaster = measureStage("rasterizeIcon", () => resolveIconRaster(tintCanvas, resolvedSnapshot.iconColor, drawXRaw, drawYRaw, drawWidthRaw, drawHeightRaw));
 
 				measureStage("outerShadow", () => {
-					drawIconOuterShadow(renderCtx, iconRaster.canvas, iconRaster.x, iconRaster.y, iconRaster.width, iconRaster.height);
+					drawEmblemEffect(renderCtx, iconRaster, EMBLEM_SHADOW, false);
 				});
 				measureStage("iconBase", () => {
 					renderCtx.drawImage(iconRaster.canvas, iconRaster.x, iconRaster.y, iconRaster.width, iconRaster.height);
 				});
 				measureStage("bevel", () => {
-					drawIconBevelEffects(renderCtx, iconRaster.canvas, iconRaster.x, iconRaster.y, iconRaster.width, iconRaster.height);
+					for (const rim of EMBLEM_RIMS) drawEmblemEffect(renderCtx, iconRaster, rim, true);
 				});
 			}
 			measureStage("swiatloOverlays", () => {
@@ -1889,7 +1639,7 @@
 		targetCtx.filter = "none";
 		measureStage("present", () => {
 			targetCtx.clearRect(0, 0, size, size);
-			if (!presentedCache.has(size)) presentedCache.set(size, resizeSharpCanvas(renderTarget, size));
+			if (!presentedCache.has(size)) presentedCache.set(size, resizeSharpCanvas(renderTarget, size, size / OUTPUT_SIZE));
 			targetCtx.drawImage(presentedCache.get(size), 0, 0);
 		});
 

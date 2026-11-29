@@ -24,11 +24,54 @@ export function resampleRGBA(data,width,height,targetWidth,targetHeight) {
  return output;
 }
 export function canvasOf(w,h=w) { const c=document.createElement('canvas');c.width=w;c.height=h;return c; }
-export function resizeSharpCanvas(source,size) {
+
+// The white crown texture carries its shape in alpha. Strengthen only its
+// upward-facing lip. Work upwards so each comparison reads the original alpha.
+export function accentGlossLip(data, width) {
+ const offset = 2 * width * 4;
+ for (let i = data.length - 1; i >= offset; i -= 4) {
+  data[i] += Math.max(0, data[i] - data[i - offset]) * 0.13;
+ }
+}
+// Restore local contrast lost when antialiased emblem and gloss edges are sampled
+// together. Only sharpen the opaque face; transparent padding must never tint a rim.
+export function accentRelief(data, width, height, tilePixel = 1) {
+ const step = Math.max(1, Math.round(tilePixel));
+ const out = new Uint8ClampedArray(data);
+ const stride = width * 4 * step;
+ const dx = 4 * step;
+ for (let y = step; y < height - step; y++) {
+  for (let x = step; x < width - step; x++) {
+   const p = (y * width + x) * 4;
+   if (data[p+3] !== 255 || data[p-dx+3] !== 255 || data[p+dx+3] !== 255 ||
+       data[p-stride+3] !== 255 || data[p+stride+3] !== 255) continue;
+   for (let c = p; c < p + 3; c++) {
+    const mean = (data[c-dx] + data[c+dx] + data[c-stride] + data[c+stride]) / 4;
+    out[c] += Math.max(-24, Math.min(24, (data[c] - mean) * 0.85));
+   }
+  }
+ }
+ return out;
+}
+
+export function resizeSharpCanvas(source,size,tilePixel = 1) {
  // Bound the expensive JS pass. Canvas supplies a high-resolution prefilter;
  // Lanczos controls the final edge. Native Accelerate is not byte-identical.
  let input=source;
- if(source.width>size*4||source.height>size*4){input=canvasOf(Math.min(source.width,size*4),Math.min(source.height,size*4));const c=input.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(source,0,0,input.width,input.height);}
+ // WebKit and Firefox can bilinearly sample just the middle of each 4x4
+ // block even at "high" quality. Halve in stages so every source texel counts.
+ while (input.width > size*4 || input.height > size*4) {
+  const next = canvasOf(
+   Math.min(input.width, Math.max(size*4, Math.ceil(input.width/2))),
+   Math.min(input.height, Math.max(size*4, Math.ceil(input.height/2)))
+  );
+  const ctx = next.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(input, 0, 0, next.width, next.height);
+  input = next;
+ }
  const ctx=input.getContext('2d'), pixels=ctx.getImageData(0,0,input.width,input.height);
- const out=canvasOf(size);out.getContext('2d').putImageData(new ImageData(resampleRGBA(pixels.data,input.width,input.height,size,size),size,size),0,0);return out;
+ const sampled=resampleRGBA(pixels.data,input.width,input.height,size,size);
+ const out=canvasOf(size);out.getContext('2d').putImageData(new ImageData(accentRelief(sampled,size,size,tilePixel),size,size),0,0);return out;
 }

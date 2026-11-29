@@ -79,6 +79,7 @@
 		entryPoints: ModinfoEntryPointRow[];
 		dependencies: DependencyRow[];
 		references: ModReferenceRow[];
+		blocksXml: string;
 	}
 
 	interface SaveModinfoInput {
@@ -213,8 +214,8 @@
 		{ type: "Mod", id: "d1b6328c-ff44-4b0d-aad7-c657f83610cd", minversion: "0", maxversion: "999", title: "Various Mod Components" },
 		{ type: "Mod", id: "d1b6328c-ff44-4b0d-aad7-c657f83610cd", minversion: "0", maxversion: "999", title: "Community Patch" },
 		{ type: "Mod", id: "aec5d10d-f00f-4fc7-b330-c3a1e86c91c3", minversion: "0", maxversion: "999", title: "InfoAddict" },
-		{ type: "Dlc", id: "6DA07636-4123-4018-B643-6575B4EC336B", minversion: "0", maxversion: "999", title: "Gods and Kings" },
-		{ type: "Dlc", id: "0E3751A1-F840-4e1b-9706-519BF484E59D", minversion: "0", maxversion: "999", title: "Brave New World" },
+		{ type: "Dlc", id: "0E3751A1-F840-4e1b-9706-519BF484E59D", minversion: "0", maxversion: "999", title: "Gods and Kings" },
+		{ type: "Dlc", id: "6DA07636-4123-4018-B643-6575B4EC336B", minversion: "0", maxversion: "999", title: "Brave New World" },
 	];
 	const companionTools = [
 		{
@@ -261,6 +262,7 @@
 	let entryPoints = $state<ModinfoEntryPointRow[]>([]);
 	let dependencies = $state<DependencyRow[]>([]);
 	let references = $state<ModReferenceRow[]>([]);
+	let blocksXml = $state("<Blocks />");
 
 	let localBusy = $state(false);
 	let copyStatus = $state("");
@@ -779,7 +781,7 @@
 			lines.push(xmlLine(1, "</References>"));
 		}
 
-		lines.push(xmlLine(1, "<Blocks />"));
+		lines.push(xmlLine(1, blocksXml));
 
 		const validFiles = filteredFiles();
 		lines.push(xmlLine(1, "<Files>"));
@@ -877,6 +879,7 @@
 		entryPoints = [...data.entryPoints];
 		dependencies = [...importedDependencies];
 		references = [...data.references];
+		blocksXml = data.blocksXml || "<Blocks />";
 	}
 
 	async function importExistingModinfo(): Promise<void> {
@@ -1182,11 +1185,14 @@
 	function parseImportedModinfoXml(xml: string, fileName: string): LoadModinfoResultData {
 		const parser = new DOMParser();
 		const doc = parser.parseFromString(xml, "application/xml");
+		if (doc.documentElement.tagName !== "Mod") throw new Error("Expected a valid Civ V Mod XML document.");
+		const blocks = doc.querySelector("Mod > Blocks");
 		const modNode = doc.querySelector("Mod");
 		const readText = (selector: string) => doc.querySelector(selector)?.textContent?.trim() || "";
 		const propertiesNode = doc.querySelector("Properties");
 		const data: LoadModinfoResultData = {
 			modinfoFilePath: fileName || "imported.modinfo",
+			blocksXml: blocks ? new XMLSerializer().serializeToString(blocks) : "<Blocks />",
 			modId: modNode?.getAttribute("id") || generateUuid(),
 			version: modNode?.getAttribute("version") || "1",
 			properties: {
