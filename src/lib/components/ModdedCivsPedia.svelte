@@ -3208,8 +3208,7 @@
 <section class="pedia-page stack">
 	<header class="hero pedia-hero">
 		<div class="stack half">
-			<p class="eyebrow">Civ Mod Pedia</p>
-			<h1>Browse Community Mods</h1>
+			<h1>Civ Mod Pedia</h1>
 			<p>Search a curated list of civs, gameplay mods, and convert your mod folders to add more civs to the catalog.</p>
 		</div>
 	</header>
@@ -3218,7 +3217,6 @@
 		{#if activeView === "catalog"}
 			<div class="pedia-toolbar">
 				<div class="stack half">
-					<p class="eyebrow">Catalog</p>
 					<h2 class="section-title">Modded Civ Entries</h2>
 					<p class="section-copy">{filteredEntries.length} visible of {allEntries.length} total entries.</p>
 					{#if authorFilterName}
@@ -3307,8 +3305,7 @@
 						<summary class="pedia-catalog-accordion-summary">
 							<div class="pedia-catalog-group-head">
 								<div class="stack quarter">
-									<p class="eyebrow">Collections</p>
-									<h3 class="section-title">Browse Events and Packs</h3>
+									<h3 class="eyebrow">Collections</h3>
 								</div>
 								<p class="card-copy text-lg text-nowrap">{allCollections.length} collection{allCollections.length === 1 ? "" : "s"}</p>
 							</div>
@@ -3323,7 +3320,6 @@
 										style={collectionCardStyle(collection)}
 										onclick={(event) => handleRouteAnchorClick(event, collectionPath(collection))}
 									>
-										<p class="eyebrow">Collection</p>
 										<strong class="card-title">{collection.title}</strong>
 										<!-- <p class="card-copy">{collection.entries.length} member{collection.entries.length === 1 ? "" : "s"}</p> -->
 									</a>
@@ -3338,8 +3334,7 @@
 						<summary class="pedia-catalog-accordion-summary">
 							<div class="pedia-catalog-group-head">
 								<div class="stack quarter">
-									<p class="eyebrow">Categories</p>
-									<h3 class="section-title">Browse Tags and Themes</h3>
+									<h3 class="eyebrow">Categories</h3>
 								</div>
 								<p class="card-copy text-lg text-nowrap">{allCategories.length} categor{allCategories.length === 1 ? "y" : "ies"}</p>
 							</div>
@@ -3362,8 +3357,7 @@
 					<section class="pedia-catalog-authors stack half" aria-label="Browse authors">
 						<div class="pedia-catalog-group-head">
 							<div class="stack quarter">
-								<p class="eyebrow">Authors</p>
-								<h3 class="section-title">Scroll to Author</h3>
+								<h3 class="section-title">Authors</h3>
 							</div>
 							<p class="card-copy text-lg text-nowrap">{groupedCatalogEntries.length} author{groupedCatalogEntries.length === 1 ? "" : "s"}</p>
 						</div>
@@ -3523,7 +3517,6 @@
 
 														<div class="pedia-catalog-identity fit-content stack quarter">
 															<div class="stack quarter">
-																<p class="eyebrow">Civilization</p>
 																<h3 class="pedia-catalog-civ-title">{entry.title}</h3>
 															</div>
 															<div class="pedia-catalog-meta inline half flex-wrap">
@@ -3591,12 +3584,12 @@
 															{/if} -->
 														</article>
 														<!-- <article class="pedia-catalog-detail-card pedia-catalog-notes-card stack quarter">
-															<p class="eyebrow">summary</p>
+															<p class="context-label">Summary</p>
 															<PediaInlineText as="p" className="card-copy" text={entry.summary} templateRefs={entryTemplateRefs(entry)} />
 														</article>
 														{#if entry.notes}
 															<article class="pedia-catalog-detail-card pedia-catalog-notes-card stack quarter">
-																<p class="eyebrow">Notes</p>
+																<p class="context-label">Notes</p>
 																<p class="card-copy">{entry.notes}</p>
 															</article>
 														{/if} -->
@@ -3614,7 +3607,6 @@
 				<section class="pedia-catalog-map stack" aria-label="Civilization map">
 					<div class="pedia-catalog-group-head">
 						<div class="stack half margin-block-start-quarter">
-							<p class="eyebrow">Modded Civ Distribution</p>
 							<h3 class="section-title">Lacsiraxariscal's TSL Map</h3>
 						</div>
 						<a class="pedia-button pedia-button-secondary" href={CATALOG_MAP_VIEW_URL} target="_blank" rel="noreferrer">Open Externally</a>
@@ -3637,7 +3629,6 @@
 		{:else if activeView === "converter"}
 			<div class="pedia-toolbar">
 				<div class="stack half">
-					<p class="eyebrow">Converter</p>
 					<h2 class="section-title">Build Pedia Entries</h2>
 					<p class="section-copy">Convert fandom markup or scan a mod folder, then save the entry into the database.</p>
 				</div>
@@ -3655,7 +3646,6 @@
 					<section class="pedia-converter-panel pedia-converter-panel-source stack">
 						<div class="pedia-section-head">
 							<div class="stack half">
-								<p class="eyebrow">Source</p>
 								<h3 class="section-title">Fandom Wiki Markup</h3>
 								<p class="section-copy">Paste a full fandom wiki page block here to generate both site JSON and regenerated wiki output.</p>
 							</div>
@@ -3674,7 +3664,6 @@
 
 					<section class="pedia-converter-panel pedia-converter-panel-side stack">
 						<div class="pedia-converter-side-card stack">
-							<p class="eyebrow">File Import</p>
 							<h3 class="section-title">Scan Mod Folder or Import JSON</h3>
 							<p class="section-copy">Upload a mod folder or JSON file to auto-fill a pedia entry.</p>
 							<div class="inline">
@@ -3686,7 +3675,6 @@
 						</div>
 
 						<div class="pedia-converter-side-card stack half">
-							<p class="eyebrow">Workspace</p>
 							<h3 class="section-title">Current Output</h3>
 							<p class="section-copy">
 								{convertedEntry ? `${convertedEntry.title} is ready for review and export.` : "No converted entry yet. Run a wiki or folder conversion to populate the output panels."}
@@ -6006,6 +5994,11 @@
 
 	.pedia-catalog-accordion-summary::-webkit-details-marker {
 		display: none;
+	}
+
+	.pedia-catalog-accordion-summary h3.eyebrow {
+		font-family: inherit;
+		font-weight: 400;
 	}
 
 	.pedia-catalog-accordion-summary::marker {

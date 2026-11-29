@@ -181,7 +181,6 @@
 
 <section class="wizard-page">
 	<header class="hero wizard-hero">
-		<p class="eyebrow">Useful Starter + Presets</p>
 		<h1>Template Generators</h1>
 		<p>Each builder targets one repeatable slice of new setup work, from a new blank civilization to focused follow-ups.</p>
 	</header>
@@ -190,7 +189,6 @@
 		<div class="wizard-selection-shell stack">
 			<div class="wizard-selector wizard-selector--featured" aria-label="Generator backlog">
 				<div class="wizard-quick-copy">
-					<span class="wizard-kicker uppercase">Generators</span>
 					<h2>Choose a Generator to preview and use</h2>
 				</div>
 
@@ -220,7 +218,6 @@
 					<div class="wizard-card-intro">
 						<div class="wizard-card-head">
 							<div class="wizard-card-heading">
-								<span class="wizard-card-kicker uppercase">Selected Generator</span>
 								<h3>{activeWizardCard.title}</h3>
 								<p>{activeWizardCard.copy}</p>
 							</div>

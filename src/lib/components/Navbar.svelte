@@ -392,8 +392,7 @@
 					{#each NAV_GROUPS as group (group.id)}
 						<section class={`nav-menu-section nav-group-panel ${navGroupThemeClass(group.id)} ${isGroupActive(group) ? "is-active" : ""}`}>
 							<div class="nav-group-panel-head">
-								<p class="nav-group-panel-kicker">{group.kicker}</p>
-								<p class="nav-group-panel-title">{group.panelTitle}</p>
+								<p class="nav-group-panel-title">{group.kicker}</p>
 								<p class="nav-group-panel-copy">{group.panelCopy}</p>
 								{#if group.id === "learn"}
 									<p class="page-nav-panel-recommendation">New here? Start with our Guided Planner + Civilization Starter.</p>

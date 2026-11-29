@@ -124,9 +124,8 @@
 
 <section class="directory-page stack">
 	<header class="hero directory-hero">
-		<p class="eyebrow">Community Links</p>
-		<h1>Find the right place to ask, share, or collaborate.</h1>
-		<p>Quick links to support channels and related Civ communities.</p>
+		<h1>Community Links</h1>
+		<p>Find the right place to ask, share, or collaborate.</p>
 	</header>
 
 	<div class="directory-grid stack">

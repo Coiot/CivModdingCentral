@@ -3128,8 +3128,8 @@
 
 	.civ-icon-scheme-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-		gap: 0.65rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+		gap: 0.5rem;
 		padding: 0;
 		margin: 0;
 		list-style: none;
@@ -3141,13 +3141,14 @@
 
 	.civ-icon-scheme-card {
 		inline-size: 100%;
+		block-size: 100%;
 		color: var(--ink);
 		text-align: left;
 		background: color-mix(in oklch, var(--panel-bg) 90%, var(--control-bg));
 		border: 1px solid color-mix(in srgb, var(--civ-icon-accent-border) 34%, var(--panel-border));
 		border-radius: 0.7rem;
 		box-shadow: 0 2px 4px color-mix(in srgb, black 70%, transparent);
-		padding: 1.25rem;
+		padding: 0.75rem;
 		transition:
 			transform 0.12s ease,
 			border-color 0.12s ease,
@@ -3162,13 +3163,13 @@
 	}
 
 	.civ-icon-scheme-title {
-		font-size: 1.125rem;
+		font-size: 1rem;
 		font-weight: 620;
 	}
 
 	.civ-icon-scheme-preview {
-		inline-size: 12rem;
-		block-size: 12rem;
+		inline-size: 100%;
+		aspect-ratio: 1;
 		display: block;
 		background: var(--scheme-outer);
 		border-radius: 0.35rem;
@@ -3176,11 +3177,8 @@
 
 	.civ-icon-scheme-inner-square {
 		position: absolute;
-		inset-block-start: 3rem;
-		inset-inline-start: 3rem;
-		inline-size: 6rem;
-		block-size: 6rem;
-		border-left: 6rem solid var(--scheme-inner);
+		inset: 25%;
+		background: var(--scheme-inner);
 	}
 
 	.civ-icon-scheme-values {

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMC | Eyebrow text review</title>
+<style>
+  * {box-sizing:border-box}
+  :root {color-scheme:dark;font:16px/1.5 system-ui,sans-serif;color:#f2f1ee;background:#171819}
+  body {max-width:1700px;margin:auto;padding:20px 3% 48px}
+  h1 {font-size:1.8rem;margin:0} h2 {font-size:1.2rem;margin:24px 0 4px} h3 {font-size:1rem;margin:0}
+  p {color:#c6c7c7;margin:5px 0 14px;max-width:88ch}
+  nav {display:flex;flex-wrap:wrap;gap:12px;align-items:end;padding:12px 0;border-block:1px solid #434546}
+  label {display:grid;gap:3px;color:#d9dada;font-size:.88rem}
+  select,button {color:inherit;background:#282a2c;border:1px solid #636669;border-radius:5px;font:inherit;padding:6px 10px;min-height:36px}
+  button:not(:disabled),select {cursor:pointer} button:disabled {opacity:.45}
+  :focus-visible {outline:3px solid #8dd8c8;outline-offset:3px}
+  article {padding:16px 0 24px;border-bottom:1px solid #404345}
+  .pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  figure {margin:8px 0 0;min-width:0} figcaption {color:#c7c8c9;font-size:.9rem;font-weight:600;margin-bottom:5px}
+  figure:last-child figcaption {color:#a4dccd} figure a,img {display:block;width:100%} img {border:1px solid #484b4c;border-radius:4px}
+  [data-mode=before] .pair,[data-mode=after] .pair {grid-template-columns:minmax(0,1280px)}
+  [data-mode=before] figure:last-child,[data-mode=after] figure:first-child {display:none}
+  @media(max-width:760px){.pair {grid-template-columns:1fr} body{padding:15px} nav{gap:8px}}
+</style>
+<main>
+  <h1>Eyebrow text review</h1>
+  <p>Compare the current site with a proposed edit to the small labels above headings. Both images show the same page state. Select an image to inspect it at its original size.</p>
+  <nav aria-label="Comparison controls">
+    <label>Page or workflow<select id="group"></select></label>
+    <label>View<select id="mode"><option value="both">Before and after</option><option value="before">Before only</option><option value="after">Proposed only</option></select></label>
+    <button type="button" id="prev">Previous page</button><button type="button" id="next">Next page</button>
+  </nav>
+  <section aria-labelledby="title"><h2 id="title"></h2><p id="description"></p><div id="list"></div></section>
+</main>
+<script src="pairs.js"></script>
+<script>
+  const order=['Home','Navigation','Quick search','Planner introduction','Planner lanes','Planner lane detail','Planner task','Planner release reminder','Template generators','Leader tuning','Pattern library','Schema browser','Lua API explorer','Related API entries','UI Screen Helper','Workshop Uploader','Mod Doctor','Community Links','Religion Support','Tech Tree Viewer','Shared related tools','Map related tools','Pedia catalog','Pedia catalog cards','Pedia converter','Pedia converter output','Pedia collection','Pedia category','Pedia export and reimport','Pedia entry editor','Pedia editor: Lore','Pedia editor: Uniques','Pedia editor: Named Lists','Pedia editor: Misc. Extras','Pedia memberships'];
+  const groups=[...new Set([...order,...window.pairs.map(p=>p.group)])].filter(g=>window.pairs.some(p=>p.group===g));
+  const $=id=>document.getElementById(id), slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
+  const hints={
+    Home:'Drop introductions that repeat the section heading. Where the small label is the clearer title, make it the heading.',
+    Navigation:'Let the site name and menu group titles carry the navigation.',
+    'Quick search':'Compare the search result categories in context with the simplified site header.',
+    'Planner introduction':'Give the advice section one heading and let each tip start with its actual advice.',
+    'Planner lanes':'Keep lane names and progress prominent; drop labels that just announce a group or its place in the process.',
+    'Planner lane detail':'Remove repeated lane context while retaining the task names and progress.',
+    'Planner task':'Use one heading for each group of prerequisites, tutorials, or references.',
+    'Planner release reminder':'Fold the timing into the heading so it still explains when to add a civ to the wiki.',
+    'Template generators':'Keep file and output labels that distinguish artifacts. Remove labels that simply announce a selection.',
+    'Pattern library':'Name the filter directly and let the selected recipe title identify the example.',
+    'Schema browser':'Keep actual table names prominent without prefixing them with “Selected table.”',
+    'Lua API explorer':'Keep API identifiers prominent; use a normal label for navigation within the reference.',
+    'Related API entries':'Replace “Other Surfaces” with a label that identifies the links as related API documentation.',
+    'Leader tuning':'Use “Likely AI behavior” to introduce the interpretation of leader settings.',
+    'UI Screen Helper':'Use short headings for distinct controls and game previews rather than two levels of title.',
+    'Workshop Uploader':'Keep the desktop distinction where it helps identify a download, without repeating it above the page title.',
+    'Mod Doctor':'Compare both intake and a populated report. The report, not the word “Results,” identifies the output.',
+    'Community Links':'Use the familiar page name as the title and put its description underneath.',
+    'Religion Support':'Remove generic reference and pack labels while keeping the actual pack name.',
+    'Tech Tree Viewer':'Let the viewer title stand alone and label related tools directly.',
+    'Pedia converter':'Remove labels that repeat the import and workspace headings. Keep labels that identify a data format.',
+    'Pedia converter output':'Keep both format names. They tell the author which text area contains JSON and which contains Fandom markup.',
+    'Pedia export and reimport':'Use the operation names to distinguish outbound Fandom markup from incoming edits.'
+  };
+  function hint(g){return hints[g] || (g.includes('related tools')?'Use a single “Related tools” heading for the shared panel.':g.startsWith('Pedia')?'Keep labels that identify editable fields, entry types, or artwork. Simplify repeated section and editor titles.':'Use the shortest heading that still distinguishes this section from its neighbors.')}
+  for(const g of groups) $('group').add(new Option(g,slug(g)));
+  function navigate(n){if(groups[n]) location.hash=slug(groups[n])}
+  function render(){
+    const idx=Math.max(0,groups.findIndex(g=>slug(g)===location.hash.slice(1))),g=groups[idx];
+    $('group').selectedIndex=idx;$('prev').disabled=!idx;$('next').disabled=idx===groups.length-1;
+    $('title').textContent=g;$('description').textContent=hint(g);$('list').replaceChildren();
+    for(const row of window.pairs.filter(p=>p.group===g)){
+      const article=document.createElement('article'),header=document.createElement('h3'),pair=document.createElement('div');
+      header.textContent=row.labels.join(' / ');pair.className='pair';article.append(header,pair);
+      for(const phase of ['before','after']){
+        const f=document.createElement('figure'),c=document.createElement('figcaption'),a=document.createElement('a'),im=new Image();
+        c.textContent=phase==='before'?'Before':'Proposed';im.alt=g+', '+header.textContent+', '+c.textContent.toLowerCase();
+        a.href=im.src='images/'+row.key+'-'+phase+'.jpg';a.target='_blank';a.rel='noopener';a.append(im);f.append(c,a);pair.append(f);
+      }
+      $('list').append(article);
+    }
+  }
+  $('group').onchange=e=>navigate(e.target.selectedIndex);$('mode').onchange=e=>document.body.dataset.mode=e.target.value;
+  $('prev').onclick=()=>navigate($('group').selectedIndex-1);$('next').onclick=()=>navigate($('group').selectedIndex+1);
+  window.addEventListener('hashchange',render);render();
+</script>
+</html>

@@ -1142,7 +1142,6 @@
 
 <section class="hero tech-tree-hero margin-block-end">
 	<div class="hero-copy">
-		<p class="eyebrow">Reference Viewer</p>
 		<h1>Tech Tree Viewer</h1>
 		<p>Compact era-separated view of tech placement, prerequisites, unlocks, reveals, and secondary tech effects.</p>
 	</div>

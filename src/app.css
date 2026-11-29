@@ -146,6 +146,24 @@ body {
 	margin-block: 0;
 }
 
+.context-label,
+.section-label {
+	font-family: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	line-height: 1.4;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--muted-ink);
+	margin: 0;
+}
+
+.section-label {
+	font-size: 1.1rem;
+	font-weight: 700;
+	color: var(--ink);
+}
+
 .hero h1,
 .page-hero h1 {
 	font-size: clamp(1.5rem, 2vw, 2.2rem);

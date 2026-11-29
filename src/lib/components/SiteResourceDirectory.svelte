@@ -1,7 +1,6 @@
 <script>
 	let {
 		groups = [],
-		eyebrow = "All Site Resources",
 		title = "Your full civ modding toolkit, for beginners and experts",
 		copy = "Browse tools and references for designing, testing, and publishing a civ mod.",
 		featuredIds = ["guided-planner", "workshop-uploader"],
@@ -34,7 +33,6 @@
 
 <section class="home-section home-resource-directory">
 	<div class="stack half">
-		<p class="eyebrow">{eyebrow}</p>
 		<h2 class="section-title text-box-trim">{title}</h2>
 		<p class="section-copy">{copy}</p>
 	</div>
@@ -43,7 +41,6 @@
 		{#each groups as group (group.id)}
 			<section class="surface-group">
 				<div class="stack half">
-					<p class="eyebrow">{group.kicker}</p>
 					<h3 class="section-title text-box-trim">{group.label}</h3>
 					<p class="section-copy">{group.description}</p>
 				</div>

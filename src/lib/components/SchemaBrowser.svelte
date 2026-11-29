@@ -1327,7 +1327,6 @@
 
 <section class="schema-page">
 	<header class="page-hero page-hero--schema schema-hero">
-		<p class="schema-eyebrow">Database Reference</p>
 		<h1>Schema Browser</h1>
 		<p>
 			Search the Civilization V database for quick reference. This viewer is an exact copy of <code>Civ5DebugDatabase.db</code> when owning all DLC.
@@ -1342,8 +1341,7 @@
 	{:else}
 		<section class="surface-panel surface-panel--schema schema-panel">
 			<div class="section-head schema-section-head">
-				<span class="schema-kicker uppercase">Quick Starts</span>
-				<h2>Jump into the tables modders use most often</h2>
+				<h2>Frequently used tables</h2>
 				<p>These are the most useful starting points for documentation, planning, and debugging code for your mods.</p>
 			</div>
 			<div class="schema-quick-grid">
@@ -1480,7 +1478,6 @@
 					<section class="schema-detail-panel" bind:this={schemaDetailPanelElement} aria-label="Selected table details">
 						<div class="schema-detail-hero">
 							<div class="schema-detail-hero-copy">
-								<p class="schema-kicker uppercase">Selected table</p>
 								<h2>{selectedTable.name}</h2>
 								{#if normalizedQuery && selectedMatchReasons.length > 0}
 									<div class="schema-detail-match-summary">

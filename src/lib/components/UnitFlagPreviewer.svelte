@@ -270,7 +270,6 @@
 <section class="ui-helper-page">
 	<header class="hero ui-helper-hero">
 		<div class="ui-helper-hero-copy stack half">
-			<p class="eyebrow">Art & UI Helper</p>
 			<h1>UI Screen Helper</h1>
 			<p>
 				Test names, icons, leader art, and longer text across the main Civilization V style interface screens. Fill the fields on the left, then use the previews on the right to spot clipping,
@@ -279,7 +278,6 @@
 		</div>
 
 		<div class="ui-helper-hero-note">
-			<p class="eyebrow">What It Covers</p>
 			<strong>Setup, civ select, city banner, loading, dawn intro, and diplomacy</strong>
 			<p>Use this before atlas export or DDS conversion when you want to know whether your text and artwork still read once they are inside the game presentation.</p>
 		</div>
@@ -288,7 +286,6 @@
 	<section class="ui-helper-workspace" style={helperThemeStyle(form)}>
 		<aside class="ui-helper-controls stack">
 			<div class="ui-helper-controls-head stack quarter">
-				<p class="eyebrow">Inputs</p>
 				<h2>Fill the mock screens</h2>
 				<p>Keep the left side as your quick editing bench. The right side updates immediately.</p>
 			</div>
@@ -298,7 +295,7 @@
 			</div>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">Identity</p>
+				<h3 class="section-label">Identity</h3>
 				<label class="stack quarter">
 					<span>Civilization Name</span>
 					<input bind:value={form.civName} type="text" />
@@ -318,7 +315,7 @@
 			</section>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">Civ Select & Uniques</p>
+				<h3 class="section-label">Civ Select & Uniques</h3>
 				<label class="stack quarter">
 					<span>Civ List Hook</span>
 					<textarea bind:value={form.listHook} rows="4"></textarea>
@@ -350,7 +347,7 @@
 			</section>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">Units</p>
+				<h3 class="section-label">Units</h3>
 				<div class="ui-helper-two-up">
 					<label class="stack quarter">
 						<span>Combat Unit</span>
@@ -378,7 +375,7 @@
 			</section>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">City Banner</p>
+				<h3 class="section-label">City Banner</h3>
 				<label class="stack quarter">
 					<span>City Name</span>
 					<input bind:value={form.cityName} type="text" />
@@ -406,7 +403,7 @@
 			</section>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">Setup & Story Text</p>
+				<h3 class="section-label">Setup & Story Text</h3>
 				<div class="ui-helper-two-up">
 					<label class="stack quarter">
 						<span>Map Type</span>
@@ -446,7 +443,7 @@
 			</section>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">Diplomacy</p>
+				<h3 class="section-label">Diplomacy</h3>
 				<label class="stack quarter">
 					<span>Mood Label</span>
 					<input bind:value={form.diplomacyMood} type="text" />
@@ -458,7 +455,7 @@
 			</section>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">Art & Color</p>
+				<h3 class="section-label">Art & Color</h3>
 				<label class="stack quarter">
 					<span>Icon URL</span>
 					<input bind:value={form.iconUrl} type="url" placeholder="https://..." />
@@ -500,7 +497,7 @@
 			</section>
 
 			<section class="ui-helper-form-card stack half">
-				<p class="eyebrow">Color Notes</p>
+				<h3 class="section-label">Color Notes</h3>
 				<p>
 					The city banner and unit flags use the civ background and icon colors. Ethiopia style red and light icon tones are loaded by default so you can tune from a familiar starting point.
 				</p>
@@ -511,8 +508,7 @@
 			<div class="ui-helper-preview-grid">
 				<article class="ui-screen-card is-wide">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">Civilization Select</p>
-						<h3>List row and hierarchy check</h3>
+						<h3>Civilization Select</h3>
 					</div>
 					<div
 						class="ui-screen ui-screen-select"
@@ -564,8 +560,7 @@
 
 				<article class="ui-screen-card is-wide">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">Game Setup</p>
-						<h3>Front loaded settings and cover art</h3>
+						<h3>Game Setup</h3>
 					</div>
 					<div class="ui-screen ui-screen-setup" style={backgroundStyle(currentBackdropUrl(), "linear-gradient(180deg, rgba(24,17,12,0.28), rgba(10,12,14,0.94))")}>
 						<div class="ui-setup-shell">
@@ -626,8 +621,7 @@
 
 				<article class="ui-screen-card">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">City Banner</p>
-						<h3>In game city banner color and fit check</h3>
+						<h3>City Banner</h3>
 					</div>
 					<div
 						class="ui-screen ui-screen-city"
@@ -663,8 +657,7 @@
 
 				<article class="ui-screen-card">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">Combat Unit</p>
-						<h3>Flag and lower unit panel</h3>
+						<h3>Combat Unit</h3>
 					</div>
 					<div
 						class="ui-screen ui-screen-unit"
@@ -701,8 +694,7 @@
 
 				<article class="ui-screen-card">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">Civilian Unit</p>
-						<h3>Civilian banner and unit panel</h3>
+						<h3>Civilian Unit</h3>
 					</div>
 					<div
 						class="ui-screen ui-screen-unit is-civilian-screen"
@@ -743,8 +735,7 @@
 
 				<article class="ui-screen-card is-wide">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">Loading Screen</p>
-						<h3>Leader art, body copy, and uniques</h3>
+						<h3>Loading Screen</h3>
 					</div>
 					<div class="ui-screen ui-screen-loading" style={backgroundStyle(currentBackdropUrl(), "linear-gradient(90deg, rgba(18,14,10,0.42), rgba(8,10,11,0.8))")}>
 						<div class="ui-loading-art" style={backgroundStyle(currentLeaderArtUrl(), "linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.16))")}>
@@ -794,8 +785,7 @@
 
 				<article class="ui-screen-card">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">Dawn of Man</p>
-						<h3>Centered story card over the map</h3>
+						<h3>Dawn of Man</h3>
 					</div>
 					<div
 						class="ui-screen ui-screen-dawn"
@@ -828,8 +818,7 @@
 
 				<article class="ui-screen-card is-wide">
 					<div class="ui-screen-card-head">
-						<p class="eyebrow">Diplomacy</p>
-						<h3>Leader art and lower dialog bar</h3>
+						<h3>Diplomacy</h3>
 					</div>
 					<div
 						class="ui-screen ui-screen-diplomacy"
@@ -983,7 +972,6 @@
 	}
 
 	.ui-helper-form-card label span,
-	.ui-screen-card-head p,
 	.ui-screen-card-head h3,
 	.ui-select-row p,
 	.ui-loading-panel p,

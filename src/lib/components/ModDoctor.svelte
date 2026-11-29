@@ -549,7 +549,6 @@
 <section class="mod-doctor-page stack">
 	<header class="hero mod-doctor-hero">
 		<div class="stack half">
-			<p class="eyebrow">Error Finder</p>
 			<h1>Mod Doctor</h1>
 			<p>Upload a mod folder, optionally add Civ V logs, and get a first-pass read on likely errors, compatibility risks, and CP / VMC / VP support details.</p>
 		</div>
@@ -557,7 +556,6 @@
 
 	<section class="surface-panel surface-panel--compact mod-doctor-upload">
 		<div class="stack half">
-			<p class="eyebrow">Upload</p>
 			<h2 class="section-title">Scan a project folder and optional logs</h2>
 			<p class="card-copy">Best results come from a mod folder plus any of Database.log, xml.log, Lua.log, Modding.log, and stopwatch.log if you have them.</p>
 		</div>
@@ -605,7 +603,6 @@
 				<section bind:this={resultsSectionEl} class="surface-panel surface-panel--compact mod-doctor-summary-panel">
 					<div class="inline between flex-wrap half align-start">
 						<div class="stack quarter">
-							<p class="eyebrow">Results</p>
 							<h2 class="section-title">Mod Doctor Report</h2>
 							<p class="card-copy">This is the full plain report of issues found. It is meant to be readable by both people and other tools.</p>
 						</div>

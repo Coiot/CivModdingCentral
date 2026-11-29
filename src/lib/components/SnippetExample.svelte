@@ -120,7 +120,7 @@
 		{#if hasExampleVariants}
 			<div class={`snippet-tabs-shell stack ${isRecipeVariant ? "is-recipe" : ""} ${isWizardVariant ? "is-wizard" : ""}`}>
 				<div class="snippet-tabs-copy">
-					<span class="snippet-tabs-kicker uppercase">Example Variants</span>
+					<span class="section-label">Example Variants</span>
 					<p class="snippet-tabs-description">
 						{isRecipeVariant
 							? "These are alternative variants for the same type of example. Use the file switcher below only if that variant includes multiple files."

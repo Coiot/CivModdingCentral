@@ -438,7 +438,6 @@
 <section class="home-page">
 	<header class="hero home-hero">
 		<div class="hero-copy stack">
-			<p class="eyebrow">New to Civilization V Modding? Start Here</p>
 			<h1>Learn how to build Civilization V mods with a smooth on-ramp, custom tooling, and fewer dead ends.</h1>
 			<p>Civ Modding Central makes it easier to go from first draft to final release.</p>
 		</div>
@@ -446,7 +445,6 @@
 
 	<section class="home-section home-onramp">
 		<div class="section-heading">
-			<p class="eyebrow">Beginner On-Ramp + Progress Tracking</p>
 			<p class="section-copy">
 				The fastest way to get unstuck is to stop treating civ modding like one huge task. Use our planner as your step-by-step guide and our templates to remove the blank page problem.
 			</p>
@@ -480,7 +478,6 @@
 	<section class="home-section home-curated">
 		<div class="section-heading">
 			<div class="stack half">
-				<p class="eyebrow">Curated Lessons + Complete Documentation</p>
 				<h2 class="section-title text-box-trim">The site is built to give you the references, examples, and tooling you need to learn in one place</h2>
 				<p class="section-copy">Use these rotating picks as a quick peek into the broader resource library before diving into the knowledge base.</p>
 			</div>
@@ -507,8 +504,7 @@
 	<section class="home-section home-pedia-spotlight">
 		<div class="section-heading">
 			<div class="stack half">
-				<p class="eyebrow">Modded Civs Pedia Spotlight</p>
-				<h2 class="section-title text-box-trim">Explore published civ mods you can use as reference while learning</h2>
+				<h2 class="section-title text-box-trim">Modded Civs Pedia Spotlight</h2>
 				<p class="section-copy">If you are new to Civ V modding, look through our pedia as a good way to study how finished civs are themed and built.</p>
 			</div>
 		</div>
@@ -527,7 +523,6 @@
 
 						<div class="pedia-spotlight-copy stack half">
 							<div class="stack quarter">
-								<p class="eyebrow">Civilization</p>
 								<strong class="card-title">{entry.title}</strong>
 							</div>
 							<div class="pedia-spotlight-meta">
@@ -571,8 +566,7 @@
 
 	<section class="home-section home-workshop">
 		<div class="stack half">
-			<p class="eyebrow">Release + Distribute</p>
-			<h2 class="section-title text-box-trim">When the mod is ready, use these tools to package and publish it.</h2>
+			<h2 class="section-title text-box-trim">Release + Distribute</h2>
 			<p class="section-copy">The same toolkit that packages your mod also helps you upload it to the Steam Workshop.</p>
 		</div>
 

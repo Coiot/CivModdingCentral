@@ -488,14 +488,12 @@
 
 	<section class="compass-panel stack" aria-label="Planning compass">
 		<div class="section-heading compass-heading">
-			<p class="eyebrow">New Modder Advice</p>
-			<h2 class="section-title">Start smaller than you think, finish one clean idea, then build outward.</h2>
-			<p class="section-copy">Most abandoned mods do not fail because the concept was weak. They fail because the first version tried to go beyond what the modder was prepared for.</p>
+			<h2 class="section-title">Advice for new modders</h2>
+			<p class="section-copy">Start smaller than you think, finish one clean idea, then build outward. Most abandoned mods do not fail because the concept was weak. They fail because the first version tried to go beyond what the modder was prepared for.</p>
 		</div>
 
 		<div class="compass-grid">
 			<article class="compass-card is-blueprint">
-				<p class="eyebrow">First Win</p>
 				<h3 class="card-title">Plan mechanics you can explain in a short sentence each.</h3>
 				<p class="card-copy">
 					For a first release, aim for one solid ability, two working uniques, and simple art. Save extra mechanics for a version you have time to test.
@@ -503,13 +501,11 @@
 			</article>
 
 			<article class="compass-card is-pressure">
-				<p class="eyebrow">Scope Control</p>
 				<h3 class="card-title">Work in small increments with clear wins along the way.</h3>
 				<p class="card-copy">Get the database setup working first. Have uniques with maximum two abilities each or the number of things you need to code will compound.</p>
 			</article>
 
 			<article class="compass-card is-release">
-				<p class="eyebrow">Learning Loop</p>
 				<h3 class="card-title">Treat every bug as a clue to how Civ V actually works.</h3>
 				<p class="card-copy">
 					Check the tables you touched, read the logs, and test one change at a time. You improve fastest when each failure is treated as building your modding mental model.
@@ -655,7 +651,7 @@
 									</div>
 								</div>
 
-								<p class="deliverable-pill-kicker">{item.pillar}</p>
+								<p class="context-label">{item.pillar}</p>
 								<p class="deliverable-path-copy card-copy">{item.summary}</p>
 
 								<div class="deliverable-node-actions">
@@ -733,7 +729,6 @@
 					{#if activeDependencyDeliverables.length}
 						<section class="dependency-panel" aria-label="Dependencies">
 							<div class="section-heading">
-								<p class="eyebrow">Depends On</p>
 								<h3 class="section-title">Finish these prerequisites first</h3>
 								<p class="section-copy">These are upstream steps that should be stable before this step is considered truly complete.</p>
 							</div>
@@ -741,7 +736,6 @@
 								{#each activeDependencyDeliverables as dependency (dependency.id)}
 									<button type="button" class={["dependency-card", isDeliverableDone(dependency.id) ? "is-complete" : "is-pending"]} onclick={() => selectDeliverable(dependency.id)}>
 										<div class="dependency-card-head">
-											<span class="dependency-kicker">Prerequisite</span>
 											<span class="dependency-status">{isDeliverableDone(dependency.id) ? "Completed" : "Still Needed"}</span>
 										</div>
 										<strong class="card-title">{dependency.label}</strong>
@@ -755,8 +749,7 @@
 					{#if activeTutorials.length}
 						<section class="support-panel">
 							<div class="section-heading">
-								<p class="eyebrow">Tutorials</p>
-								<h3 class="section-title">Walkthroughs for this stage</h3>
+								<h3 class="section-title">Tutorials</h3>
 								<p class="section-copy">
 									These walkthroughs show each part of the task with examples and illustrations.
 								</p>
@@ -780,8 +773,7 @@
 					{#if activeResources.length}
 						<section class="support-panel">
 							<div class="section-heading">
-								<p class="eyebrow">References</p>
-								<h3 class="section-title">Suggested site resources for this step</h3>
+								<h3 class="section-title">References</h3>
 								<p class="section-copy">Use these tools, guides, and references to move forward.</p>
 							</div>
 

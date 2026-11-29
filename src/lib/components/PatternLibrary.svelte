@@ -485,15 +485,13 @@
 
 <section class="recipe-page">
 	<header class="hero recipe-hero">
-		<p class="eyebrow">Common Recipes</p>
 		<h1>Pattern Library</h1>
 		<p>Practical starter recipes and workflow guides for making your own mods.</p>
 	</header>
 
 	<section class="recipe-quick-starts" aria-label="Suggested recipes">
 		<div class="recipe-quick-copy">
-			<span class="recipe-kicker uppercase">Quick Starts</span>
-			<h2>Jump into these starter recipes if you're new to scripting</h2>
+			<h2>Starter recipes</h2>
 			<p>These are the high impact starting points for learning how to begin scripting your own mods.</p>
 		</div>
 
@@ -519,8 +517,7 @@
 		<div class="recipe-selection-shell stack">
 			<div class="recipe-filter-toolbar" aria-label="Pattern categories">
 				<div class="recipe-filter-copy">
-					<span class="recipe-toolbar-kicker uppercase">Categories</span>
-					<p>Filter by pattern type.</p>
+					<span class="recipe-toolbar-kicker">Pattern Type</span>
 				</div>
 				<div class="recipe-filter-group inline half flex-wrap" role="group" aria-label="Pattern categories">
 					{#each RECIPE_FILTER_CATEGORY_DEFS as category (category.id)}
@@ -582,7 +579,6 @@
 				<article class="recipe-card recipe-card--active" bind:this={recipeDetailCard}>
 					<div class="recipe-card-head">
 						<div class="recipe-card-heading">
-							<span class="recipe-card-kicker uppercase">Selected Pattern</span>
 							<h3>{activeRecipe.title}</h3>
 							<p>{activeRecipe.copy}</p>
 						</div>
@@ -626,12 +622,6 @@
 
 	.recipe-card p,
 	.recipe-quick-card p {
-		color: var(--muted-ink);
-		line-height: 1.55;
-		margin: 0;
-	}
-
-	.recipe-filter-copy p {
 		color: var(--muted-ink);
 		line-height: 1.55;
 		margin: 0;
@@ -756,11 +746,11 @@
 	}
 
 	.recipe-toolbar-kicker {
-		color: var(--recipe-accent-highlight-strong);
+		color: #fff1bc;
 		text-transform: uppercase;
-		font-size: 1rem;
+		font-size: 0.9rem;
 		font-weight: 700;
-		letter-spacing: 0.12em;
+		letter-spacing: 0;
 	}
 
 	.recipe-filter-group {

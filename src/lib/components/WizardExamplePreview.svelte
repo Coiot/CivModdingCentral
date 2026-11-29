@@ -2554,14 +2554,12 @@
 		<section class="wizard-download-preview" aria-label="Starter download">
 			<div class="wizard-download-card">
 				<div class="wizard-download-copy">
-					<span class="wizard-analysis-eyebrow uppercase">Your First Step</span>
 					<h3>Get started with your new Civilization</h3>
 					<p>ZIP export the current civilization bundled with folders and generated core files.</p>
 				</div>
 
 				<a class="wizard-scaffold-download-link relative" href={scaffoldDownloadUrl} download={scaffoldDownloadName}>
 					<div class="wizard-scaffold-download-link-copy">
-						<span class="wizard-scaffold-download-link-kicker uppercase">Civilization Starter Export</span>
 						<strong>Download Starter ZIP</strong>
 						<span class="wizard-scaffold-download-link-meta">{scaffoldDownloadName}</span>
 					</div>

@@ -1196,7 +1196,7 @@
 
 					{#if activePreviewItem}
 						<aside class="quick-jump-preview" aria-label="Selected result preview">
-							<span class="quick-jump-preview-kicker uppercase">{activePreviewItem.type}</span>
+							<span class="context-label">{activePreviewItem.type}</span>
 							<h3 class="quick-jump-preview-title">{activePreviewItem.title}</h3>
 							<p class="quick-jump-preview-copy">{activePreviewItem.preview?.copy || activePreviewItem.subtitle}</p>
 
@@ -1399,13 +1399,6 @@
 		border: 1px solid color-mix(in oklch, var(--panel-border) 88%, black 12%);
 		border-radius: 12px;
 		padding: 0.8rem;
-	}
-
-	.quick-jump-preview-kicker {
-		color: color-mix(in oklch, var(--muted-ink) 72%, white 28%);
-		font-size: 0.68rem;
-		font-weight: 800;
-		letter-spacing: 0.11em;
 	}
 
 	.quick-jump-preview-title {

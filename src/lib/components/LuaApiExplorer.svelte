@@ -1131,7 +1131,6 @@
 
 <section class="lua-page">
 	<header class="page-hero page-hero--lua lua-hero">
-		<p class="lua-eyebrow">Scripting Reference</p>
 		<h1>Lua API Explorer</h1>
 		<p>Browse Civ V Lua methods and GameEvents, inspect signatures, parameters, notes, examples, and jump into related schema tables.</p>
 	</header>
@@ -1144,8 +1143,7 @@
 	{:else}
 		<section class="surface-panel surface-panel--lua lua-panel">
 			<div class="section-head lua-section-head">
-				<span class="lua-kicker uppercase">Quick Starts</span>
-				<h2>Jump into the Lua entries modders use most often</h2>
+				<h2>Frequently used Lua entries</h2>
 				<p>These are some of the most used hooks so are great starting points for exploring the Lua API and wiring up your own mods.</p>
 			</div>
 			<div class="lua-launcher-grid">
@@ -1304,7 +1302,6 @@
 					<section class="lua-detail-panel" bind:this={detailPanelElement} aria-label="Selected entry details">
 						<div class="lua-detail-hero">
 							<div class="lua-detail-hero-copy">
-								<p class="lua-kicker uppercase">Selected entry</p>
 								<h2>{selectedEntry.heading}</h2>
 								<code>{selectedEntry.displaySignature}</code>
 								{#if normalizedQuery && selectedMatchReasons.length > 0}
@@ -1534,7 +1531,7 @@
 								</div>
 								{#if selectedCounterpartEntries.length > 0}
 									<div class="lua-docs-nav-card">
-										<span class="lua-kicker uppercase">Other Surfaces</span>
+										<span class="context-label">Related API documentation</span>
 										<div class="lua-surface-list">
 											{#each selectedCounterpartEntries as entry (entry.entryKey)}
 												<button type="button" class="lua-see-also-card" onclick={() => revealEntry(entry.id, entry.datasetId)}>

@@ -118,7 +118,6 @@
 
 <section class="hero religion-hero margin-block-end">
 	<div class="hero-copy">
-		<p class="eyebrow">Mod Support Reference</p>
 		<h1>Religions Support</h1>
 		<p>Browse religion choices from Historical Religions and companion packs, grouped by source mod with metadata and pedia text.</p>
 	</div>
@@ -154,7 +153,6 @@
 			<section class="pack-panel panel-surface" id={pack.id} aria-labelledby={`${pack.id}-heading`}>
 				<header class="pack-head inline half flex-wrap">
 					<div class="pack-heading">
-						<p class="eyebrow">Religion Pack</p>
 						<h2 id={`${pack.id}-heading`}>{pack.title}</h2>
 						<p>{numberFormatter.format(pack.religions.length)} religions · {pack.folderName}</p>
 					</div>
