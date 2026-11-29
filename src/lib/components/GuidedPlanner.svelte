@@ -56,6 +56,8 @@
 	const activeTrackDeliverables = $derived((activeTrack?.deliverableIds || []).map((deliverableId) => plannerDeliverables.find((item) => item.id === deliverableId)).filter(Boolean));
 	const activeDeliverable = $derived(activeTrackDeliverables.find((item) => item.id === activeDeliverableId) ?? activeTrackDeliverables[0] ?? null);
 	const activeDeliverableIndex = $derived(activeTrackDeliverables.findIndex((item) => item.id === activeDeliverable?.id));
+	const nextStep = $derived(activeTrackDeliverables[activeDeliverableIndex + 1]);
+	const nextTrack = $derived(plannerTracks[plannerTracks.indexOf(activeTrack) + 1]);
 	const activeResources = $derived((activeDeliverable?.resourceIds || []).map((resourceId) => siteResourcesById[resourceId]).filter(Boolean));
 	const activeTutorials = $derived((activeDeliverable?.tutorialIds || []).map((tutorialId) => tutorialById[tutorialId]).filter(Boolean));
 	const activeDependencyDeliverables = $derived((activeDeliverable?.dependencies || []).map((dependencyId) => plannerDeliverables.find((item) => item.id === dependencyId)).filter(Boolean));
@@ -202,11 +204,12 @@
 
 	function selectAdjacentDeliverable(offset) {
 		const nextDeliverable = activeTrackDeliverables[activeDeliverableIndex + offset];
-		if (!nextDeliverable) {
-			return;
+		if (nextDeliverable) {
+			selectDeliverable(nextDeliverable.id);
+		} else if (offset === 1 && activeDeliverable) {
+			if (nextTrack) selectTrack(nextTrack.id);
+			else if (laneFirst) onNavigate(plannerHref("lanes"));
 		}
-
-		selectDeliverable(nextDeliverable.id);
 	}
 
 	function isTypingTarget(target) {
@@ -689,7 +692,7 @@
 							<p class="section-copy">{activeDeliverable.summary}</p>
 						</div>
 						<div class="deliverable-detail-actions width-full">
-							<div class="deliverable-detail-nav width-full" aria-label="Move between steps in this workstream">
+							<div class="deliverable-detail-nav width-full" aria-label="Planner task navigation">
 								<button
 									type="button"
 									class={["detail-progress-toggle", isDeliverableDone(activeDeliverable.id) && "is-complete", "margin-inline-end-auto"]}
@@ -699,14 +702,11 @@
 									{isDeliverableDone(activeDeliverable.id) ? "Completed" : "Mark complete"}
 								</button>
 								<button type="button" class="deliverable-open-button" onclick={() => selectAdjacentDeliverable(-1)} disabled={activeDeliverableIndex <= 0}> Previous step </button>
-								<button
-									type="button"
-									class="deliverable-open-button"
-									onclick={() => selectAdjacentDeliverable(1)}
-									disabled={activeDeliverableIndex < 0 || activeDeliverableIndex >= activeTrackDeliverables.length - 1}
-								>
-									Next step
-								</button>
+								{#if nextStep || nextTrack || laneFirst}
+									<button type="button" class="deliverable-open-button" onclick={() => selectAdjacentDeliverable(1)}>
+										{nextStep ? "Next step" : nextTrack ? `Next lane: ${nextTrack.label}` : "All lanes"}
+									</button>
+								{/if}
 							</div>
 						</div>
 					</div>

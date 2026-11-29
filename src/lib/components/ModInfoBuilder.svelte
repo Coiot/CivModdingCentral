@@ -1786,11 +1786,6 @@
 		margin-block-end: 0.45rem;
 	}
 
-	.color-helper-details[open] > summary::before,
-	.preset-details[open] > summary::before {
-		content: "−";
-	}
-
 	.preset-details > summary {
 		position: relative;
 		color: var(--muted-ink);
