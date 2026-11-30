@@ -521,10 +521,10 @@ export const plannerDeliverables = [
 			{ title: "Choose a date and extent", copy: "Use references for the period you mean to show. Frame the capital and a recognizable coast, river, or neighboring region before adding decoration." },
 			{ title: "Build the hierarchy", copy: "Block in land, water, and the territory first. Give the capital more visual weight than minor settlements. Leave room for labels as you go." },
 			{ title: "Set the labels", copy: "Check spellings against your city list. Move labels clear of borders and busy terrain rather than shrinking the type until it disappears." },
-			{ title: "Inspect the final crop", copy: "View the exported image in its game layout. Check that the capital, title, and territory remain identifiable without zooming in." },
+			{ title: "Inspect the final crop", copy: "Preview the map in Game Setup in the UI Screen Helper. Check that the capital, title, and territory remain identifiable without zooming in. Use Dawn of Man to check the finished map and leader composition." },
 		],
 		dependencies: ["core-code"],
-		resourceIds: ["map-viewer", "dds-converter", "community-links"],
+		resourceIds: ["ui-screen-viewer", "map-viewer", "dds-converter", "community-links"],
 		tutorialIds: ["map-art", "ingame-ui"],
 	},
 	{
@@ -537,11 +537,11 @@ export const plannerDeliverables = [
 		instructions: [
 			{ title: "Block out the pose", copy: "Place a rough figure centered against the setting. Match the ground plane, light direction, and scale so the leader appears to stand in the scene." },
 			{ title: "Choose period details", copy: "Use clothing, objects, and architecture that fit the leader's time. Remove modern details from photographic references before polishing the image." },
-			{ title: "Leave room for diplomacy", copy: "Test a rough export in a meeting with the leader. Keep important details or gestures clear of dialogue and interface elements." },
+			{ title: "Leave room for diplomacy", copy: "Open a rough export in Static Diplomacy in the UI Screen Helper. Check that the dialogue and buttons do not cover the leader's face, gestures, or other important details." },
 			{ title: "Check the final image", copy: "Meet the leader again with the packaged artwork. Compare it with the rough test for unexpected cropping / edge mistakes, missing lighting, or a change in brightness." },
 		],
 		dependencies: ["art-defines"],
-		resourceIds: ["dds-converter", "community-links"],
+		resourceIds: ["ui-screen-viewer", "dds-converter", "community-links"],
 		tutorialIds: ["leaderscene-art"],
 	},
 	{
