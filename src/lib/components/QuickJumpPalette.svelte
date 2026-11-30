@@ -604,6 +604,15 @@
 			priority: 8,
 		},
 		{
+			id: "page-ui-screen-viewer",
+			type: "Art & UI",
+			title: "UI Screen Helper",
+			subtitle: "Preview artwork, text, and colors on Civilization V screens.",
+			href: "/ui-screen-viewer",
+			keywords: ["unit flag previewer", "city banner", "dawn of man", "diplomacy", "game setup"],
+			priority: 8,
+		},
+		{
 			id: "page-community-links",
 			type: "Community",
 			title: "Community Links",

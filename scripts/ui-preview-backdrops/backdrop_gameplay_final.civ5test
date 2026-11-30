@@ -1,0 +1,40 @@
+seed 20261007
+start playnow
+wait-game
+wait 60
+set sx (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetX() end end end)()
+set sy (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetY() end end end)()
+click plot:$sx,$sy
+wait 20
+key B
+wait-until Players[Game.GetActivePlayer()]:GetNumCities() == 1 timeout 300
+wait 240
+ui-lua /InGame Events.SerialEventExitCityScreen()
+wait 60
+lua for u in Players[Game.GetActivePlayer()]:Units() do u:FinishMoves() end UI.ClearSelectionList()
+wait-events timeout 600
+move 960,540
+ui-lua /InGame Events.ClearHexHighlights(); Controls.ScreenEdgeScrolling:SetHide(true); Controls.WorldView:SetHide(true); Controls.TopPanel:SetHide(true); Controls.UnitFlagManager:SetHide(true); Controls.CityBannerManager:SetHide(true); Controls.BulkUI:SetHide(true)
+lua UI.LookAt(Map.GetPlot($sx, $sy), 0)
+wait 120
+camera-mark fixed
+wait 60
+expect-camera-still fixed
+expect-selected-unit none
+expect-hidden /InGame/BulkUI
+expect-hidden /InGame/TopPanel
+expect-hidden /InGame/UnitFlagManager
+expect-hidden /InGame/CityBannerManager
+expect-god-ray off
+screenshot gameplay-clean
+reveal-map
+wait 180
+expect-camera-still fixed
+expect-hidden /InGame/BulkUI
+expect-selected-unit none
+expect-god-ray off
+screenshot gameplay-clean-revealed
+tree 2
+expect-lua-errors 0
+wait 2
+end

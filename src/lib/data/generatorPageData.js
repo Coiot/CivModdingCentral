@@ -3170,10 +3170,7 @@ WHERE Type = 'UNIT_CROSSBOWMAN';`,
 			},
 			linkToPage("Civ Icon Maker", "/civ-icon-maker", "Use it when the portrait source art or civ-color treatment still needs a cleaner icon render before atlas registration."),
 			linkToPage("DDS Converter", "/dds-converter", "Natural handoff once the portrait, unit flag, and strategic-view source art is approved and ready for Civ V DDS export."),
-			linkToPage("Unit Flag Previewer", "/unit-flag-previewer", "Check whether the unit flag actually reads well in-game before DDS conversion.", {
-				disabled: true,
-				statusLabel: "Tool",
-			}),
+			linkToPage("UI Screen Helper", "/ui-screen-viewer", "Preview the unit flag at game size before DDS conversion."),
 		],
 	},
 	{

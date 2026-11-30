@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "name": "fonticons_dlc_07",
+  "pageWidth": 44,
+  "pageHeight": 22,
+  "ascent": 0,
+  "descent": 0,
+  "ascentAdjustment": -6,
+  "effectiveAscent": 6,
+  "lineHeight": 0,
+  "leading": 0,
+  "spacing": 0,
+  "fallbackCodepoint": 32,
+  "pages": [
+    {
+      "name": "",
+      "texture": "fonticons_dlc_07.dds",
+      "url": "/ui-preview/textures/fonticons_dlc_07.png"
+    }
+  ],
+  "styles": {
+    "": [
+      ""
+    ]
+  },
+  "glyphs": {
+    "1": {
+      "ch": 1,
+      "u": 0,
+      "v": 0,
+      "width": 22,
+      "height": 22,
+      "a": 0,
+      "b": 22,
+      "c": 0,
+      "originx": 0,
+      "originy": 22,
+      "advance": 22,
+      "sourceRect": [
+        0,
+        0,
+        22,
+        22
+      ],
+      "quad": [
+        0,
+        -16,
+        22,
+        22
+      ]
+    },
+    "2": {
+      "ch": 2,
+      "u": 22,
+      "v": 0,
+      "width": 22,
+      "height": 22,
+      "a": 0,
+      "b": 22,
+      "c": 0,
+      "originx": 0,
+      "originy": 22,
+      "advance": 22,
+      "sourceRect": [
+        22,
+        0,
+        22,
+        22
+      ],
+      "quad": [
+        0,
+        -16,
+        22,
+        22
+      ]
+    }
+  },
+  "source": {
+    "kind": "loose",
+    "path": "Assets/DLC/Shared/UI/Art/Fonts/Font Icons/FontIcons_DLC_07.ggxml",
+    "layer": "shared",
+    "size": 870,
+    "sha256": "5c99b664c79d70f458a94b2cfd1016d32b570100721c49383a32ac2a4e1f2798"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "profile": "stock-bnw-reference-backdrops",
+  "renderer": "Civ 5 Rebuilt Metal",
+  "resolution": [1920, 1080],
+  "uiScale": 1,
+  "description": "Fixed reference scenery captured with UI controls hidden, not a browser recreation of terrain or animated menu backgrounds.",
+  "comparisonScope": "Stock-resource reference captures from Rebuilt; not retail-engine pixel equivalence.",
+  "reproduction": "scripts/ui-preview-backdrops/README.txt",
+  "uiAssets": {
+    "mode": "resolution",
+    "AutoUIAssets": 1,
+    "SmallUIAssets": 0,
+    "note": "Resolution-driven full-size layouts at 1080p. The 1050-pixel threshold is Rebuilt's assumption, not verified retail macOS behavior. Linux stock automatic selection uses small layouts."
+  },
+  "captureProfile": {
+    "backend": "metal",
+    "upscaler": "native",
+    "hdr": false,
+    "cleanPresentation": true,
+    "hiddenWindow": true,
+    "timeoutSeconds": 300,
+    "frameLimit": 12000,
+    "userMods": false,
+    "bundledMods": false,
+    "workshopDownloads": false,
+    "steamServices": false,
+    "selectedPackages": 14,
+    "uiSkin": "Expansion2",
+    "excludedInstalledDlc": ["Potala_Wonder_Test_Art", "Tibetan_Wonder_Art", "UI_CBRXModManager"],
+    "gameBinarySha256": "0e27ec29b3b6fd6bc4add03ff01a9ccd7726ecc0111de8e82ccfb801635611e4",
+    "bnwCoreSha256": "17e6ee136044ab64c2c4d7dcb49f7487d51155f0795598c6b0f1dc5b90e3747c"
+  },
+  "files": {
+    "frontend.png": {
+      "sha256": "0ce48d5e7143ad1fc90a3ba6840b117d93125cf9468a32bb02722e3465367db3",
+      "capture": "backdrop_frontend-frontend-clean",
+      "fixture": "scripts/ui-preview-backdrops/backdrop_frontend.civ5test",
+      "fixtureSha256": "47487f8251f67614b0ca8f1698625bb40c633840ba06f86b068ab9628c587c08",
+      "result": {"exitCode": 0, "checks": 5, "failures": 0, "frame": 465, "timedOut": false},
+      "visualCheck": "Backdrop only; menu controls, logo, labels and buttons absent."
+    },
+    "gameplay.png": {
+      "sha256": "0cd4284d5b06d5a5239b292824f67dd99f4523fd02b07b95ed6b5c3ba3915c3f",
+      "capture": "backdrop_gameplay_final-gameplay-clean-revealed",
+      "fixture": "scripts/ui-preview-backdrops/backdrop_gameplay_final.civ5test",
+      "fixtureSha256": "531ce755332669bd8b1a88f1cc15970998cb591db68aad7655c71c3f2f13ccf4",
+      "result": {"exitCode": 0, "checks": 12, "failures": 0, "frame": 846, "timedOut": false},
+      "visualCheck": "Fixed camera; HUD, flags, city banners, tooltips and selection glow absent. Native city/unit models and territorial borders remain."
+    }
+  }
+}

@@ -121,8 +121,6 @@
 					href: "/ui-screen-viewer",
 					label: "UI Screen Helper",
 					description: "Test artwork, icons, and text across the various in-game screens.",
-					disabled: true,
-					statusLabel: "Coming Soon",
 				},
 			],
 		},

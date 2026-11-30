@@ -1,0 +1,13 @@
+wait 400
+expect-visible /FrontEnd/MainMenu/SinglePlayerButton
+move 0,0
+ui-lua /FrontEnd Controls.MainMenu:SetHide(true)
+wait 60
+expect-hidden /FrontEnd/MainMenu
+expect-hidden /FrontEnd/MainMenu/Civ5Logo
+expect-visible /FrontEnd/AtlasLogo
+screenshot frontend-clean
+tree 2
+expect-lua-errors 0
+wait 2
+end

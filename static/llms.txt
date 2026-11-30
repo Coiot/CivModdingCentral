@@ -17,6 +17,7 @@ Civ Modding Central provides guided planning, template generators, a pattern lib
 - religion support: https://civmoddingcentral.dev/religion-support
 - tech tree viewer: https://civmoddingcentral.dev/tech-tree-viewer
 - civ icon maker: https://civmoddingcentral.dev/civ-icon-maker
+- ui screen viewer: https://civmoddingcentral.dev/ui-screen-viewer
 - dds converter: https://civmoddingcentral.dev/dds-converter
 - modinfo builder: https://civmoddingcentral.dev/modinfo-builder
 - civ5mod ziper: https://civmoddingcentral.dev/civ5mod-ziper

@@ -914,7 +914,7 @@
 					<TemplateGenerators />
 				{:else if currentPath === "/guided-planner"}
 					<GuidedPlanner onNavigate={jumpToHref} />
-				{:else if currentPath === "/unit-flag-previewer"}
+				{:else if currentPath === "/ui-screen-viewer" || currentPath === "/unit-flag-previewer"}
 					<UnitFlagPreviewer />
 				{:else if currentPath === "/mod-doctor"}
 					<ModDoctor />

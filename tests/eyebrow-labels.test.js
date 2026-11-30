@@ -42,7 +42,7 @@ test("approved redundant headings are consolidated", () => {
   assert.ok(!component("PatternLibrary").includes(">Selected Pattern</span>"));
   assert.ok(!component("SchemaBrowser").includes(">Selected table</p>"));
   assert.ok(component("LuaApiExplorer").includes(">Related API documentation</span>"));
-  assert.ok(component("UnitFlagPreviewer").includes("<h3>Civilization Select</h3>"));
+  assert.ok(component("UnitFlagPreviewer").includes("<h2>{selected.label}</h2>"));
 });
 
 test("artwork and file labels retain their original eyebrow treatments", () => {

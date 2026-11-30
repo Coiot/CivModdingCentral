@@ -231,10 +231,9 @@ export const siteResourceGroups = [
 				id: "ui-screen-viewer",
 				label: "UI Screen Helper",
 				href: "/ui-screen-viewer",
-				status: "Coming Soon",
+				status: "Live",
 				description: "Check how your artwork, icons, and text look on different game screens.",
 				kind: "Viewer",
-				disabled: true,
 			},
 		],
 	},
@@ -576,7 +575,7 @@ export const plannerDeliverables = [
 			{ title: "Check the assigned slot", copy: "Open the leader selection screen and Civilopedia. Confirm that both show the right leader without a clipped edge or neighboring atlas cell." },
 		],
 		dependencies: ["art-defines", "leaderscene"],
-		resourceIds: ["civ-icon-maker", "dds-converter"],
+		resourceIds: ["civ-icon-maker", "dds-converter", "ui-screen-viewer"],
 		tutorialIds: ["icons-and-alphas"],
 	},
 	{
@@ -695,7 +694,7 @@ export const plannerDeliverables = [
 			{ title: "Found several cities", copy: "Check the first few names in order in a new game. A raw text key means the city list and its localization entry do not match." },
 		],
 		dependencies: ["core-code"],
-		resourceIds: ["community-links", "pattern-library"],
+		resourceIds: ["ui-screen-viewer", "community-links", "pattern-library"],
 		tutorialIds: ["civ-design-research", "sql-uniques"],
 	},
 	{
@@ -746,7 +745,7 @@ export const plannerDeliverables = [
 			{ title: "Meet the leader", copy: "Trigger a greeting and at least one friendly and one hostile exchange. Check that the right speaker and tone appear in each case." },
 		],
 		dependencies: ["core-code"],
-		resourceIds: ["community-links", "modded-civs-pedia"],
+		resourceIds: ["ui-screen-viewer", "community-links", "modded-civs-pedia"],
 		tutorialIds: ["civ-design-research", "sql-uniques"],
 	},
 	{
