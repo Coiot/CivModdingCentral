@@ -6,9 +6,7 @@ import path from "node:path";
 import { promises as fs, constants as fsConstants } from "node:fs";
 import { spawn } from "node:child_process";
 
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-const MAX_IMAGE_PIXELS = 32 * 1024 * 1024;
-const MAX_BUNDLE_PIXELS = 64 * 1024 * 1024;
+import { MAX_UPLOAD_BYTES, MAX_IMAGE_PIXELS, MAX_BUNDLE_PIXELS } from "../../src/lib/utils/ddsInput.js";
 const MAX_BUNDLE_OUTPUTS = 24;
 const ENCODER_BACKEND_DXTJS = "dxtjs";
 const ENCODER_BACKEND_NATIVE = "native";
@@ -511,8 +509,8 @@ function encodeDdsWithDxtJs({ rgbaData, width, height, format, dxtFlags }) {
 	});
 }
 
-async function encodeDdsWithCompressonator({ rgbaData, width, height, format, nativeQuality = 1, nativeColorMetric = "uniform", generateMipmaps = false }) {
-	const executable = await resolveNativeEncoderBinary();
+async function encodeDdsWithCompressonator({ rgbaData, width, height, format, nativeQuality = 1, nativeColorMetric = "uniform", generateMipmaps = false, binary, timeout }) {
+	const executable = binary || await resolveNativeEncoderBinary();
 	if (!executable) {
 		throw new Error(`Native encoder selected but CompressonatorCLI is not configured. Set one of: ${NATIVE_BIN_ENV_KEYS.join(", ")} or ensure CLI exists under /opt/compressonator.`);
 	}
@@ -539,7 +537,7 @@ async function encodeDdsWithCompressonator({ rgbaData, width, height, format, na
 			metricArgs.push("-UseChannelWeighting", "0");
 		}
 		const args = [...baseArgs, ...mipArgs, ...metricArgs, inputPngPath, outputDdsPath];
-		let result = await runCommand(executable, args);
+		let result = await runCommand(executable, args, timeout);
 		if (generateMipmaps && result.code !== 0 && /unknown|invalid|unrecognized/i.test(String(result.stderr || "")) && /mipsize/i.test(String(result.stderr || ""))) {
 			const fallbackArgs = [...baseArgs, "-miplevels", "20", ...metricArgs, inputPngPath, outputDdsPath];
 			result = await runCommand(executable, fallbackArgs);
@@ -585,7 +583,18 @@ function normalizeNativeEncoderError(error, { format, generateMipmaps = false } 
 	return error instanceof Error ? error : new Error(message || "DDS compression failed.");
 }
 
-async function getNativeEncoderStatus() {
+let cachedProbe;
+let pendingProbe;
+function getNativeEncoderStatus() {
+	if (cachedProbe && Date.now() < cachedProbe.expires) return cachedProbe.status;
+	pendingProbe ??= probeNativeEncoder().then(status => {
+		if (status.nativeEncoderAvailable) cachedProbe = { status, expires: Date.now() + 30000 };
+		return status;
+	}).finally(() => { pendingProbe = null; });
+	return pendingProbe;
+}
+
+async function probeNativeEncoder() {
 	const executable = await resolveNativeEncoderBinary();
 	if (!executable) {
 		return {
@@ -597,10 +606,9 @@ async function getNativeEncoderStatus() {
 	}
 
 	try {
-		const result = await runCommand(executable, ["-version"]);
-		const stderr = String(result.stderr || "").trim();
-		if (result.code < 0 || isNativeEncoderUnavailable({ message: stderr })) {
-			throw new Error(stderr || "Native encoder process failed to start.");
+		const bytes = await encodeDdsWithCompressonator({ binary: executable, timeout: 5000, rgbaData: Buffer.alloc(64, 255), width: 4, height: 4, format: "DXT3" });
+		if (bytes.length < 144 || bytes.toString("ascii", 0, 4) !== "DDS " || bytes.readUInt32LE(12) !== 4 || bytes.readUInt32LE(16) !== 4 || bytes.toString("ascii", 84, 88) !== "DXT3") {
+			throw new Error("Native encoder returned an invalid test DDS.");
 		}
 		return {
 			nativeEncoderAvailable: true,
@@ -722,11 +730,11 @@ function resolveNativeQuality(value, fallback = 1) {
 	return parsed;
 }
 
-async function runCommand(command, args) {
+async function runCommand(command, args, timeout) {
 	return await new Promise((resolve, reject) => {
 		let stdout = "";
 		let stderr = "";
-		const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+		const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], timeout, killSignal: "SIGKILL" });
 		child.stdout.on("data", (chunk) => {
 			stdout += String(chunk);
 		});
@@ -738,7 +746,7 @@ async function runCommand(command, args) {
 		});
 		child.on("close", (code) => {
 			resolve({
-				code: Number(code || 0),
+				code: code ?? -1,
 				stdout,
 				stderr,
 			});

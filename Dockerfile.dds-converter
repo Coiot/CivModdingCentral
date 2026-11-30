@@ -18,6 +18,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY netlify ./netlify
+COPY src/lib/utils/ddsInput.js ./src/lib/utils/ddsInput.js
 COPY scripts ./scripts
 COPY vendor ./vendor
 

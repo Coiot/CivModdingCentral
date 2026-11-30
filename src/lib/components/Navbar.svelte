@@ -83,14 +83,14 @@
 					description: "Reference pedia for custom civilizations and gameplay mods",
 				},
 				{
-					href: "/tech-tree-viewer",
-					label: "Tech Tree Viewer",
-					description: "Browse technologies, prerequisites, and progression layout to plot your civ uniques.",
-				},
-				{
 					href: "/map-viewer",
 					label: "Map Viewer",
 					description: "Inspect community maps down to each tile visually for mod support or CPU only game setup.",
+				},
+				{
+					href: "/tech-tree-viewer",
+					label: "Tech Tree Viewer",
+					description: "Browse technologies, prerequisites, and progression layout to plot your civ uniques.",
 				},
 				{
 					href: "/religion-support",
@@ -146,6 +146,11 @@
 					href: "/civ5mod-ziper",
 					label: ".civ5mod Ziper",
 					description: "Package a mod folder into Civ V's distributable .civ5mod format.",
+				},
+				{
+					href: "/mod-doctor",
+					label: "Mod Doctor",
+					description: "Scan mod files and game logs for common issues before release.",
 				},
 			],
 		},
@@ -215,10 +220,6 @@
 				return "is-pedia";
 			case "/lua-api-explorer":
 				return "is-lua";
-			case "/workshop-uploader":
-			case "/modinfo-builder":
-			case "/civ5mod-ziper":
-				return "is-publish";
 			case "/dds-converter":
 			case "/civ-icon-maker":
 			case "/ui-screen-viewer":
@@ -230,6 +231,7 @@
 				return "is-";
 			case "/map-viewer":
 			case "/religion-support":
+			case "/mod-doctor":
 				return "is-support";
 			default:
 				return "is-tool";
@@ -409,6 +411,8 @@
 									{:else}
 										<a
 											class={`nav-entry ${navEntrySurfaceClass(link.href)} ${isActivePath(link.href) ? "is-active" : ""}`}
+											class:is-featured={link.href === "/guided-planner" || link.href === "/workshop-uploader"}
+											class:mod-doctor-card={link.href === "/mod-doctor"}
 											href={link.href}
 											aria-current={isActivePath(link.href) ? "page" : undefined}
 											onclick={closeNavMenus}
@@ -821,6 +825,51 @@
 		gap: 0.55rem;
 	}
 
+	.nav-group-panel.is-ship {
+		container: nav-publish / inline-size;
+	}
+
+	.nav-group-panel.is-ship .nav-group-links {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nav-group-panel.is-ship .nav-entry:not(.is-support) {
+		--nav-entry-border: var(--surface-publish-border);
+		--nav-entry-highlight: var(--surface-publish-highlight);
+		--nav-entry-highlight-strong: var(--surface-publish-highlight-strong);
+		--nav-entry-panel: var(--surface-publish-panel);
+	}
+
+	.nav-entry.is-featured {
+		grid-column: 1 / -1;
+	}
+
+	.nav-group-panel:is(.is-learn, .is-reference) {
+		container: nav-directory / inline-size;
+	}
+
+	.nav-group-panel:is(.is-learn, .is-reference) .nav-group-links {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	@container nav-directory (min-width: 25rem) {
+		.nav-group-panel:is(.is-learn, .is-reference) .nav-group-links {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@container nav-publish (min-width: 24rem) {
+		.nav-group-panel.is-ship .nav-group-links {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@container nav-publish (min-width: 30rem) {
+		.nav-group-panel.is-ship .nav-group-links {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
 	.nav-entry-head {
 		justify-content: space-between;
 		align-items: start;
@@ -1103,12 +1152,6 @@
 			--nav-entry-panel: var(--surface-planner-panel);
 		}
 
-		&.is-publish {
-			--nav-entry-border: var(--surface-publish-border);
-			--nav-entry-highlight: var(--surface-publish-highlight);
-			--nav-entry-highlight-strong: var(--surface-publish-highlight-strong);
-			--nav-entry-panel: var(--surface-publish-panel);
-		}
 
 		&.is-ui {
 			--nav-entry-border: var(--surface-ui-border);
@@ -1205,6 +1248,11 @@
 		&.is-open {
 			display: grid;
 		}
+	}
+
+	.nav-entry.mod-doctor-card {
+		background: var(--page-hero-bg);
+		border-color: var(--mod-doctor-border);
 	}
 
 	.page-nav-sections {

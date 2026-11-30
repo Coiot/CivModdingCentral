@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMC homepage | Three design studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191919;color:#eeeae4;font:16px/1.5 system-ui,sans-serif}main{max-width:1580px;padding:24px;margin:auto}h1,h2{font-family:Georgia,serif;line-height:1.14}p{max-width:88ch;color:#d3d1cd}a{color:#ace0ee}section{border-top:1px solid #454545;padding:14px 0 26px}figure{margin:0;min-width:0}figcaption{margin:0 0 7px;color:#d6d2cc}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}img{display:block;width:100%;height:auto;border:1px solid #393b3b}details{margin-top:14px}details img{max-width:390px}summary{cursor:pointer}@media(max-width:760px){.pair{grid-template-columns:1fr}main{padding:16px}}
+</style>
+<main><h1>A homepage only Civ modders could make</h1>
+<p>Three independent studies, captured in the current CMC homepage. The terrain hero, menu, and resource directory stay as they are. Click a screenshot to inspect it at full size.</p>
+<div id="studies"></div><p>Design reference: <a href="https://ishadeed.com/article/web-personality/">The web is losing its personality</a> by Ahmad Shadeed.</p></main>
+<script>
+const studies=[
+ ["spotlight","1. Give the spotlight to a maker","The current gallery lets you browse three civilizations at once, but its tiles leave out the creators and the design decisions. Feature one civilization at a time: one complete map, one mechanic worth studying, and a named team. The example uses the existing Savoy entry and Senshi’s actual map. The tradeoff is less breadth per rotation; keep direct access to the full Pedia."],
+ ["recipe","2. Teach one technique in the space of four links","Instead of rotating unrelated picks, rotate a question, a short worked example, and the two references needed to use it. This example shows how a unit class override works. The sample civilization and unit identifiers are illustrative; the database table and column names are real. Keep the directory for readers who already know which tool they want."],
+ ["release","3. Organize publishing around the files","Distinguish the standalone uploader from the browser tools by showing what each tool produces. Keep the Standalone App label, link straight to the available build, and distinguish unavailable platforms without making them look like download buttons. Availability here reflects the website’s configured release data, not a separate check of distribution channels."]
+];for(const [id,title,copy] of studies){const section=document.createElement("section");section.id=id;section.innerHTML='<h2>'+title+'</h2><p>'+copy+'</p><div class="pair">'+["before","after"].map((state,i)=>'<figure><figcaption>'+(i?"Proposed":"Current")+'</figcaption><a href="'+id+'-'+state+'.jpg"><img alt="'+title+' — '+state+'" src="'+id+'-'+state+'.jpg"></a></figure>').join("")+'</div><details><summary>Proposed on a phone</summary><img loading="lazy" alt="'+title+' on a phone" src="'+id+'-mobile.jpg"></details>';document.querySelector("#studies").append(section)}
+</script></html>

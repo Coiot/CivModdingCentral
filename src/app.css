@@ -49,6 +49,7 @@
 	--surface-support-highlight: oklch(0.9 0.15 127.28);
 	--surface-support-highlight-strong: oklch(0.925 0.1 125.84);
 	--surface-support-panel: color-mix(in srgb, var(--surface-color) 88%, oklch(0.4068 0.164 129.07) 10%);
+	--mod-doctor-border: color-mix(in oklch, var(--surface-support-highlight) 62%, var(--surface-support-border));
 	--surface-planner-border: color-mix(in srgb, var(--border-color) 60%, oklch(0.8333 0.0538 87.88) 40%);
 	--surface-planner-highlight: oklch(0.9297 0.05 88.8);
 	--surface-planner-highlight-strong: oklch(0.9808 0.025 84.59);
@@ -135,8 +136,13 @@ body {
 }
 
 .hero,
-.page-hero {
+.page-hero,
+.mod-doctor-card {
 	--page-hero-bg: linear-gradient(135deg, color-mix(in oklch, var(--panel-bg) 90%, black) 0%, color-mix(in oklch, var(--panel-bg) 90%, var(--accent) 10%) 100%);
+}
+
+.hero,
+.page-hero {
 	--page-hero-border: color-mix(in oklch, var(--accent) 60%, var(--panel-border));
 	--page-hero-radius: 1rem;
 	--page-hero-shadow: 0 2px 4px var(--shadow-soft);

@@ -241,7 +241,7 @@ export const siteResourceGroups = [
 		id: "ship",
 		kicker: "Publish",
 		label: "Build & Publish",
-		description: "Once your mod is ready for release and distribution, use our tools to publish it.",
+		description: "Check your mod for issues, package it, and publish it to the Steam Workshop.",
 		items: [
 			{
 				id: "workshop-uploader",
@@ -266,6 +266,14 @@ export const siteResourceGroups = [
 				href: "/civ5mod-ziper",
 				status: "Live",
 				description: "Packager for the distributable in Civ V legacy archive format.",
+				kind: "Tool",
+			},
+			{
+				id: "mod-doctor",
+				label: "Mod Doctor",
+				href: "/mod-doctor",
+				status: "Live",
+				description: "Scan mod files and game logs for common issues before release.",
 				kind: "Tool",
 			},
 		],

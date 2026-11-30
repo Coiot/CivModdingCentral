@@ -607,6 +607,22 @@
 		<input bind:this={beforeLogInputEl} aria-label="Baseline logs" class="mod-doctor-hidden-input" type="file" multiple accept=".log,text/plain" onchange={(event) => handleLogChange(event, true)} />
 		<input bind:this={logInputEl} aria-label="Current logs" class="mod-doctor-hidden-input" type="file" multiple accept=".log,text/plain" onchange={handleLogChange} />
 
+		{#if !busy && !analysis && !beforeSnapshot && !statusMessage}
+			<details class="doctor-example">
+				<summary>Example diagnosis</summary>
+				<div class="doctor-example-body">
+					<div class="stack half">
+						<strong>Database.log</strong>
+						<code class="priority-sql">[12.5] no such table: Civilzations</code>
+					</div>
+					<div class="stack half">
+						<h3>Check the table name</h3>
+						<p class="card-copy">Civ V uses <code>Civilizations</code>. Search your SQL files for <code>Civilzations</code>, correct the spelling, then reload the mod and check the log again.</p>
+					</div>
+				</div>
+			</details>
+		{/if}
+
 		{#if compareMode && beforeSnapshot}
 			<p class="card-copy">Baseline loaded: <strong>{beforeSnapshot.projectName}</strong> with {beforeSnapshot.scannedTextFileCount} text files.</p>
 		{/if}
@@ -722,7 +738,7 @@
 	}
 
 	.mod-doctor-hero {
-		--page-hero-border: color-mix(in oklch, var(--surface-support-highlight) 62%, var(--surface-support-border));
+		--page-hero-border: var(--mod-doctor-border);
 	}
 
 	.mod-doctor-upload,
@@ -737,6 +753,34 @@
 
 	.mod-doctor-results {
 		gap: 0.8rem;
+	}
+
+	.doctor-example {
+		border-block-start: 1px solid var(--panel-border);
+	}
+
+	.doctor-example summary {
+		padding-block: 0.65rem;
+		color: var(--surface-support-highlight-strong);
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.doctor-example[open] > summary::before {
+		content: "−";
+	}
+
+	.doctor-example-body {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+		align-items: start;
+		gap: 1rem;
+		padding-block: 0.4rem;
+	}
+
+	.doctor-example-body h3,
+	.doctor-example-body p {
+		margin: 0;
 	}
 
 	.doctor-log-issue { display: grid; gap: 0.3rem; padding-block: 0.7rem; border-block-start: 1px solid var(--panel-border); overflow-wrap: anywhere; }

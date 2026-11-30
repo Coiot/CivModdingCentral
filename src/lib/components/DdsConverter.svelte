@@ -1,5 +1,6 @@
 <script>
-	import { onDestroy, onMount } from "svelte";
+	import { onDestroy, onMount, untrack } from "svelte";
+	import { readPngDimensions, MAX_IMAGE_PIXELS, MAX_BUNDLE_PIXELS } from "../utils/ddsInput.js";
 	import { get } from "svelte/store";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
 	import IconAtlasPlaceholderGenerator from "./IconAtlasPlaceholderGenerator.svelte";
@@ -285,7 +286,8 @@
 	let sqlHistoryEntries = $state([]);
 	let nativeEncoderAvailable = $state(null);
 	let nativeEncoderStatus = $state("");
-	let nativeEncoderBinary = $state("");
+	let fileError = $state("");
+	let activeRequest;
 	let nativeEncoderChecking = $state(true);
 	let nativeEncoderCheckFailed = $state(false);
 
@@ -323,31 +325,11 @@
 	const workflowRequiresNative = $derived(workflow === "screen" || workflow === "icon_sheet" || workflow === "sv");
 	const workflowSupportsCompatibilityEncoder = $derived(!workflowRequiresNative);
 	const effectiveEncoderBackend = $derived(nativeEncoderAvailable === false && !nativeEncoderCheckFailed && workflowSupportsCompatibilityEncoder ? ENCODER_BACKEND_DXTJS : ENCODER_BACKEND_NATIVE);
-	const effectiveEncoderLabel = $derived(effectiveEncoderBackend === ENCODER_BACKEND_NATIVE ? "Native Compressonator" : "Compatibility JS encoder");
-	const nativeEncoderAvailabilityLabel = $derived.by(() => {
-		if (nativeEncoderChecking) {
-			return "Checking native encoder availability...";
-		}
-		if (nativeEncoderAvailable === true) {
-			return nativeEncoderBinary ? `Native encoder available: ${nativeEncoderBinary}` : "Native encoder available.";
-		}
-		if (nativeEncoderCheckFailed) {
-			return `Native encoder status check failed: ${nativeEncoderStatus || "Unable to verify native encoder availability."}`;
-		}
-		return `Native encoder unavailable: ${nativeEncoderStatus || "Unable to verify native encoder availability."}`;
-	});
-	const effectiveEncoderDetail = $derived.by(() => {
-		if (nativeEncoderChecking) {
-			return "Conversion will use the native encoder if it responds.";
-		}
-		if (nativeEncoderCheckFailed) {
-			return "Current workflow will try the native encoder when you generate.";
-		}
-		if (effectiveEncoderBackend === ENCODER_BACKEND_NATIVE) {
-			return nativeEncoderAvailable === false ? "Current workflow requires native, so generation will try native anyway." : "Current workflow will use the native encoder.";
-		}
-		return "Current workflow will use the JS fallback until native reconnects.";
-	});
+	const encoderLabel = $derived(nativeEncoderChecking ? "Checking converter..."
+		: nativeEncoderCheckFailed ? "Could not verify converter status. Retry the connection."
+		: nativeEncoderAvailable ? "Ready · Native Compressonator"
+		: workflowSupportsCompatibilityEncoder ? "Native unavailable · JS fallback for this export"
+		: "Native unavailable · This export requires Compressonator");
 	const atlasSqlToken = $derived(normalizeAtlasSqlToken(atlasExportName));
 	const atlasFilePrefix = $derived(buildAtlasFilePrefix(atlasSqlToken));
 	const sqlWorkflowEnabled = $derived(isAtlasBundleWorkflow || workflow === "icon_sheet" || workflow === "sv");
@@ -388,8 +370,10 @@
 		Boolean(expectedDimensions && selectedFileInfo && (expectedDimensions.width !== selectedFileInfo.width || expectedDimensions.height !== selectedFileInfo.height)),
 	);
 	const recommendedPreset = $derived(recommendDdsPreset(workflow, selectedFileInfo, workflow === "sv" ? activeSvPreset?.id : activeScreenPreset?.id));
-	const canConvertWithDimensions = $derived(Boolean(!expectedDimensions || (selectedFileInfo && !hasDimensionMismatch)));
-	const canSubmit = $derived(Boolean(selectedFile && canConvertWithDimensions && (!isAtlasBundleWorkflow || atlasSelectedSizes.length >= bundleMinSelectedSizes)));
+	const expectedOutput = $derived(activeWorkflowSizes.length > 1 ? `ZIP · ${activeWorkflowSizes.length} atlas sizes`
+		: activeWorkflowSizes.length === 1 ? `1 DDS file · ${activeWorkflowSizes[0]} px`
+		: isAtlasBundleWorkflow ? "Select output sizes" : "1 DDS file");
+	const bundlePixels = $derived(isAtlasBundleWorkflow ? atlasSelectedSizes.map(size => size * size * atlasRows * atlasCols) : []);
 	const copySqlDisabledReason = $derived(!sqlIconTextureAtlasesText && !sqlStrategicRowsText ? "Generate SQL output first by completing a DDS export workflow." : "");
 	const resetSqlHistoryDisabledReason = $derived(!sqlHistoryEntries.length ? "SQL history is empty." : "");
 	const convertDisabledReason = $derived.by(() => {
@@ -399,19 +383,33 @@
 		if (!selectedFile) {
 			return "Upload a PNG source file first.";
 		}
+		if (!selectedFileInfo) return fileError || "Checking PNG header...";
+		if (bundlePixels.some(n => n > MAX_IMAGE_PIXELS) || bundlePixels.reduce((sum, n) => sum + n, 0) > MAX_BUNDLE_PIXELS) return "Bundle exceeds the output pixel limit. Reduce the grid or select fewer sizes.";
 		if (isAtlasBundleWorkflow && atlasSelectedSizes.length < bundleMinSelectedSizes) {
 			return `Select at least ${bundleMinSelectedSizes} output icon size${bundleMinSelectedSizes === 1 ? "" : "s"} for this bundle.`;
 		}
-		if (!canConvertWithDimensions && expectedDimensions && selectedFileInfo) {
+		if (hasDimensionMismatch) {
 			return `Preset requires ${expectedDimensions.width}x${expectedDimensions.height}, but the uploaded PNG is ${selectedFileInfo.width}x${selectedFileInfo.height}.`;
 		}
-		if (!canConvertWithDimensions) {
-			return "Source PNG dimensions do not match the selected preset.";
-		}
+		if (nativeEncoderAvailable === false && workflowRequiresNative) return "Reconnect the native encoder for this export.";
 		return "";
 	});
 
+	// Settings are editable while Render is working. Never publish a superseded result.
+	$effect(() => {
+		[selectedFile, workflow, activeCompression, selectedScreenPresetId, selectedSvPresetId, selectedIconPresetId, selectedAtlasPresetId, atlasRows, atlasCols, atlasSelectedSizes, atlasExportName, strategicViewTypeInput, strategicTileTypeInput, effectiveEncoderBackend];
+		untrack(() => {
+			activeRequest?.abort();
+			busy = false;
+			revokeDownloadUrl();
+			conversionMeta = null;
+			successMessage = "";
+			errorMessage = "";
+		});
+	});
+
 	onDestroy(() => {
+		activeRequest?.abort();
 		revokeSourcePreviewUrl();
 		revokeDownloadUrl();
 	});
@@ -483,7 +481,7 @@
 	async function loadNativeEncoderStatus() {
 		nativeEncoderChecking = true;
 		try {
-			const response = await fetch(CONVERTER_ENDPOINT, { method: "GET" });
+			const response = await fetch(CONVERTER_ENDPOINT, { method: "GET", cache: "no-store", signal: AbortSignal.timeout(20000) });
 			const payload = await response.json().catch(() => null);
 			if (!response.ok) {
 				throw new Error(payload?.error || `Native encoder check failed (${response.status}).`);
@@ -492,12 +490,10 @@
 			nativeEncoderCheckFailed = false;
 			nativeEncoderAvailable = Boolean(payload?.nativeEncoderAvailable);
 			nativeEncoderStatus = String(payload?.error || "");
-			nativeEncoderBinary = String(payload?.executable || "");
 		} catch (error) {
 			nativeEncoderCheckFailed = true;
 			nativeEncoderAvailable = null;
 			nativeEncoderStatus = String(error?.message || "Unable to verify native encoder availability.");
-			nativeEncoderBinary = "";
 		} finally {
 			nativeEncoderChecking = false;
 		}
@@ -676,6 +672,7 @@
 
 	function onFileChange(fileList) {
 		const file = fileList?.[0] || null;
+		fileError = "";
 		selectedFile = file;
 		selectedFileInfo = null;
 		errorMessage = "";
@@ -687,7 +684,6 @@
 		if (!selectedFile) {
 			return;
 		}
-		sourcePreviewUrl = URL.createObjectURL(selectedFile);
 
 		if ((isAtlasBundleWorkflow || workflow === "icon_sheet" || workflow === "sv") && (!atlasExportName || atlasExportName === "IconAtlas")) {
 			atlasExportName = `${baseFileName(selectedFile.name)}_IconAtlas`;
@@ -695,10 +691,12 @@
 
 		void readPngDimensions(file)
 			.then((dimensions) => {
-				if (selectedFile === file) selectedFileInfo = dimensions;
+				if (selectedFile !== file) return;
+				selectedFileInfo = dimensions;
+				sourcePreviewUrl = URL.createObjectURL(file);
 			})
-			.catch(() => {
-				if (selectedFile === file) errorMessage = "Could not read PNG dimensions. Check that the file is a valid PNG.";
+			.catch((error) => {
+				if (selectedFile === file) fileError = error?.message || "Could not read the PNG header.";
 			});
 	}
 
@@ -725,27 +723,6 @@
 		event.preventDefault();
 		isDragOver = false;
 		onFileChange(event.dataTransfer?.files || null);
-	}
-
-	async function readPngDimensions(file) {
-		const buffer = await file.arrayBuffer();
-		if (buffer.byteLength < 24) {
-			throw new Error("Invalid PNG payload.");
-		}
-		const bytes = new Uint8Array(buffer);
-		const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-		for (let i = 0; i < signature.length; i += 1) {
-			if (bytes[i] !== signature[i]) {
-				throw new Error("Not a PNG file.");
-			}
-		}
-		const view = new DataView(buffer);
-		const width = view.getUint32(16, false);
-		const height = view.getUint32(20, false);
-		if (!width || !height) {
-			throw new Error("PNG dimensions are invalid.");
-		}
-		return { width, height };
 	}
 
 	function revokeDownloadUrl() {
@@ -814,23 +791,9 @@
 	}
 
 	async function convertToDds() {
-		if (busy) return;
-		if (!selectedFile) {
-			errorMessage = "Choose a PNG file first.";
-			return;
-		}
-		if (!canConvertWithDimensions && expectedDimensions && selectedFileInfo) {
-			errorMessage = `PNG must be exactly ${expectedDimensions.width}x${expectedDimensions.height}. Current file is ${selectedFileInfo.width}x${selectedFileInfo.height}.`;
-			return;
-		}
-		if (!canConvertWithDimensions && expectedDimensions && !selectedFileInfo) {
-			errorMessage = "Unable to verify PNG dimensions for this preset. Choose a valid PNG.";
-			return;
-		}
-		if (isAtlasBundleWorkflow && atlasSelectedSizes.length < bundleMinSelectedSizes) {
-			errorMessage = bundleMinSelectedSizes > 1 ? `Select at least ${bundleMinSelectedSizes} output icon sizes.` : "Select at least one output icon size.";
-			return;
-		}
+		if (convertDisabledReason) return;
+		const request = new AbortController();
+		activeRequest = request;
 		busy = true;
 		errorMessage = "";
 		successMessage = "";
@@ -911,10 +874,9 @@
 				form.append("filePrefix", atlasFilePrefix);
 			}
 
-			const isBundle = workflowForRequest === "icon_bundle";
-			const presetLabel = form.get("preset");
 			const format = form.get("compressionFormat");
-			const fallbackName = buildFallbackName(selectedFile.name, format, isBundle);
+			const ddsName = atlasPreviewFileNames[0] || buildFallbackName(selectedFile.name, workflow === "screen" ? "RGBA8" : format);
+			const zipName = `${atlasFilePrefix}_${activeSqlAtlasConfig?.fileSuffix || "IconAtlas"}_bundle.zip`;
 			const unitFlag = isAtlasBundleWorkflow && activeBundleAtlasType === "unit_flag";
 			const strategicType = unitFlag ? strategicViewTypeInput.trim() : "";
 			const sqlRows = activeWorkflowSizes.map((size, index) => ({
@@ -931,6 +893,7 @@
 			const response = await fetch(CONVERTER_ENDPOINT, {
 				method: "POST",
 				body: form,
+				signal: request.signal,
 			});
 
 			if (!response.ok) {
@@ -946,7 +909,9 @@
 
 			const blob = await response.blob();
 			const contentDisposition = response.headers.get("content-disposition") || "";
-			const suggestedName = parseDownloadName(contentDisposition) || fallbackName;
+			if (request.signal.aborted) return;
+			const zipped = blob.type.split(";")[0] === "application/zip";
+			const suggestedName = parseDownloadName(contentDisposition) || (zipped ? zipName : ddsName);
 
 			revokeDownloadUrl();
 			downloadUrl = URL.createObjectURL(blob);
@@ -975,13 +940,16 @@
 			};
 
 			if (sqlRows.length) mergeSqlHistory(sqlRows);
-			successMessage = isBundle
+			successMessage = zipped
 				? `Bundle generated with ${conversionMeta.bundleCount || sqlRows.length} DDS sheets.`
-				: `${presetLabel} converted successfully.`;
+				: `${suggestedName} generated successfully.`;
 		} catch (error) {
-			errorMessage = error?.message || "Unable to convert PNG to DDS.";
+			if (!request.signal.aborted) errorMessage = error?.message || "Unable to convert PNG to DDS.";
 		} finally {
-			busy = false;
+			if (activeRequest === request) {
+				activeRequest = null;
+				busy = false;
+			}
 		}
 	}
 
@@ -990,11 +958,8 @@
 		return match?.[1] ? String(match[1]).trim() : "";
 	}
 
-	function buildFallbackName(sourceName, format, isBundle = false) {
+	function buildFallbackName(sourceName, format) {
 		const base = baseFileName(sourceName);
-		if (isBundle) {
-			return `${base}_dds_bundle.zip`;
-		}
 		return `${base}.${String(format || "dds").toLowerCase()}.dds`;
 	}
 
@@ -1168,6 +1133,7 @@
 				<input type="file" accept="image/png" onchange={(event) => onFileChange(event.currentTarget.files)} />
 			</label>
 			<div aria-live="polite">
+				{#if fileError}<p class="dds-warning">{fileError}</p>{/if}
 				{#if hasDimensionMismatch}
 					<p class="dds-warning">
 						Expected {expectedDimensions.width}x{expectedDimensions.height}; uploaded PNG is {selectedFileInfo.width}x{selectedFileInfo.height}. Conversion is blocked until dimensions match.
@@ -1242,32 +1208,26 @@
 					</div>
 				</div>
 
-				<div class="dds-preview-block overflow-hidden">
-					<div class="dds-preview-list-wrap">
-						<p class="dds-preview-title">Generated SQL (saved in local storage)</p>
-						<textarea class="dds-sql-textarea" rows="11" readonly value={[sqlIconTextureAtlasesText, sqlStrategicRowsText].filter(Boolean).join("\n\n")}></textarea>
-					</div>
-				</div>
 			{/if}
 
 			{#if isAtlasBundleWorkflow && atlasSelectedSizes.length < bundleMinSelectedSizes}
 				<p class="dds-warning">Select at least {bundleMinSelectedSizes} output icon size{bundleMinSelectedSizes === 1 ? "" : "s"} for bundle export.</p>
 			{/if}
 
-			<div class="dds-encoder-status" data-state={nativeEncoderCheckFailed ? "check-failed" : nativeEncoderAvailable === false ? "unavailable" : nativeEncoderChecking ? "checking" : "available"}>
+			<div class="dds-encoder-status" data-state={nativeEncoderChecking ? "checking" : nativeEncoderCheckFailed ? "check-failed" : nativeEncoderAvailable === false ? "unavailable" : "available"}>
 				<div class="dds-encoder-status-copy">
-					<p>{nativeEncoderAvailabilityLabel}</p>
-					<p>{effectiveEncoderDetail} Selected: {effectiveEncoderLabel}.</p>
+					<p role="status" title={nativeEncoderStatus}>{encoderLabel}</p>
 				</div>
 				<button type="button" class="tiny-action dds-reconnect-action" onclick={loadNativeEncoderStatus} disabled={nativeEncoderChecking}>
 					{nativeEncoderChecking ? "Checking..." : nativeEncoderAvailable === false || nativeEncoderCheckFailed ? "Reconnect Native Encoder" : "Check Native Encoder"}
 				</button>
 			</div>
 
+			<p class="dds-preview-title">{expectedOutput}</p>
 			<div class="dds-actions inline flex-wrap">
 				<span class="dds-tooltip-wrap relative">
 					<button type="button" onclick={convertToDds} disabled={Boolean(convertDisabledReason)}>
-						{busy ? "Converting..." : isAtlasBundleWorkflow || workflow === "icon_sheet" ? "Generate DDS Bundle" : "Convert to DDS"}
+						{busy ? "Converting..." : activeWorkflowSizes.length > 1 ? "Generate DDS Bundle" : "Convert to DDS"}
 					</button>
 					{#if convertDisabledReason}
 						<span class="dds-tooltip">{convertDisabledReason}</span>
@@ -1291,6 +1251,13 @@
 					</span>
 				{/if}
 			</div>
+
+			{#if sqlWorkflowEnabled && sqlHistoryEntries.length}
+				<details class="dds-history">
+					<summary>Saved SQL history ({sqlHistoryEntries.length})</summary>
+					<textarea aria-label="Saved SQL" class="dds-sql-textarea" rows="8" readonly value={[sqlIconTextureAtlasesText, sqlStrategicRowsText].filter(Boolean).join("\n\n")}></textarea>
+				</details>
+			{/if}
 
 			{#if conversionMeta}
 				<div class="dds-meta inline half flex-wrap">
@@ -1358,6 +1325,9 @@
 </section>
 
 <style>
+	.dds-history summary { cursor: pointer; padding-block: 0.5rem; }
+	.dds-history[open] > summary::before { content: "−"; }
+
 	.dds-page {
 		--control-accent: var(--dds-accent-highlight);
 		inline-size: 100%;

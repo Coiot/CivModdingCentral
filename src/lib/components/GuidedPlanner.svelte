@@ -708,9 +708,9 @@
 					</div>
 
 					{#if activeDeliverable.instructions.length}
-						<section class="detail-playbook" aria-label="Execution notes">
+						<section class="detail-playbook" aria-labelledby="planner-advice-heading">
 							<div class="section-heading">
-								<h3 class="section-title">How to complete this step</h3>
+								<h3 class="section-title" id="planner-advice-heading">General advice</h3>
 							</div>
 
 							<div class="instruction-grid">

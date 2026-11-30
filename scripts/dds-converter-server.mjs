@@ -121,6 +121,7 @@ function writeNetlifyStyleResponse(response, payload) {
 	const statusCode = Number(payload?.statusCode || 200);
 	response.statusCode = statusCode;
 	const headers = payload?.headers || {};
+	response.setHeader("Access-Control-Expose-Headers", Object.keys(headers).filter(name => /^(content-disposition$|x-)/i.test(name)).join(", "));
 	for (const [key, value] of Object.entries(headers)) {
 		if (value !== undefined && value !== null) {
 			response.setHeader(key, String(value));

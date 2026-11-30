@@ -1,5 +1,7 @@
 <script>
 	import { tick } from "svelte";
+	import { normalizeSearchText } from "../utils/searchText.js";
+	import { entrySearchText } from "../utils/pediaSearch.js";
 	import FandomReimportReview from "./FandomReimportReview.svelte";
 	import { buildReimportChanges, applyReimportChanges } from "../utils/pediaReimport.js";
 	import PEDIA_AUTHOR_PROFILES from "../data/pediaAuthorProfiles.json";
@@ -150,7 +152,7 @@
 	const isLocalProjectEditor = $derived.by(() => typeof window !== "undefined" && LOCAL_EDITOR_HOSTS.has(String(window.location.hostname || "").toLowerCase()));
 	const authUsernameKey = $derived(authorProfileKey(String(authUser?.username || "").trim()));
 
-	function normalizeSearch(value) {
+	function pediaLookupKey(value) {
 		return String(value || "")
 			.toLowerCase()
 			.replace(/[^a-z0-9]+/g, " ")
@@ -165,22 +167,6 @@
 		}
 		const withoutQuery = raw.split("#")[0].split("?")[0] || PEDIA_BASE_PATH;
 		return withoutQuery.replace(/\/+$/, "") || PEDIA_BASE_PATH;
-	}
-
-	function entrySearchText(entry) {
-		return normalizeSearch(
-			[
-				entry.title,
-				entry.leader,
-				...(entry.authors || []),
-				entry.summary,
-				entry.identity?.culture,
-				entry.identity?.capital,
-				...(entry.categories || []),
-				...(entry.credits || []).map((credit) => `${credit.name} ${credit.role}`),
-				...(entry.uniques || []).map((unique) => `${unique.name} ${unique.replaces} ${unique.body} ${(unique.bullets || []).join(" ")}`),
-			].join(" "),
-		);
 	}
 
 	function mergeEntries({ builtinEntries = [], cloudEntries = [], importedEntries = [] } = {}) {
@@ -234,7 +220,7 @@
 	}
 
 	function authorFilterKey(value) {
-		return normalizeSearch(value);
+		return normalizeSearchText(value);
 	}
 
 	function entryAuthorKey(entry) {
@@ -1275,7 +1261,7 @@
 		const byKey = new Map();
 		for (const icon of PEDIA_INLINE_ICONS) {
 			const resolved = resolvePediaInlineIconRef(icon);
-			const key = normalizeSearch(resolved?.label || resolved?.template || resolved?.href);
+			const key = pediaLookupKey(resolved?.label || resolved?.template || resolved?.href);
 			if (!key || byKey.has(key)) {
 				continue;
 			}
@@ -1290,7 +1276,7 @@
 			const template = String(ref?.template || "").trim();
 			const label = String(ref?.label || "").trim();
 			const href = String(ref?.href || "").trim();
-			const key = normalizeSearch(label || template || href);
+			const key = pediaLookupKey(label || template || href);
 			if (!key || byKey.has(key)) {
 				continue;
 			}
@@ -1380,7 +1366,7 @@
 	}
 
 	function authorProfileKey(value) {
-		return normalizeSearch(value);
+		return pediaLookupKey(value);
 	}
 
 	function normalizeAuthorProfileRecord(profile) {
@@ -1446,7 +1432,7 @@
 	function authorProfileEntryLookupKeys(entry) {
 		const keys = new Set();
 		for (const value of [entry?.id, entry?.slug, entry?.title]) {
-			const key = normalizeSearch(value);
+			const key = pediaLookupKey(value);
 			if (key) {
 				keys.add(key);
 			}
@@ -1466,7 +1452,7 @@
 		const seen = new Set();
 		const resolved = [];
 		for (const rawValue of Array.isArray(featuredEntries) ? featuredEntries : []) {
-			const key = normalizeSearch(rawValue);
+			const key = pediaLookupKey(rawValue);
 			const match = key ? byKey.get(key) : null;
 			if (!match || seen.has(match.id)) {
 				continue;
@@ -1708,7 +1694,7 @@
 			importedEntries,
 		}),
 	);
-	const normalizedQuery = $derived(normalizeSearch(searchQuery));
+	const normalizedQuery = $derived(normalizeSearchText(searchQuery));
 	const activeAuthorFilterKey = $derived(authorFilterKey(authorFilterName));
 	const authorLookup = $derived.by(() => {
 		const bySlug = new Map();
@@ -1876,7 +1862,7 @@
 				if (!title) {
 					continue;
 				}
-				const key = normalizeSearch(title);
+				const key = pediaLookupKey(title);
 				if (!byKey.has(key)) {
 					byKey.set(key, title);
 				}
@@ -1885,8 +1871,8 @@
 		return [...byKey.values()].sort((left, right) => left.localeCompare(right));
 	});
 	const availableCategoryOptions = $derived.by(() => {
-		const selectedKeys = new Set((categoryEditorDraft || []).map((category) => normalizeSearch(category)).filter(Boolean));
-		return knownCategoryOptions.filter((category) => !selectedKeys.has(normalizeSearch(category)));
+		const selectedKeys = new Set((categoryEditorDraft || []).map((category) => pediaLookupKey(category)).filter(Boolean));
+		return knownCategoryOptions.filter((category) => !selectedKeys.has(pediaLookupKey(category)));
 	});
 	const newCollectionAccentDisplay = $derived(colorDisplay(newCollectionAccent, "#FAD587"));
 	const newCollectionBackgroundDisplay = $derived(colorDisplay(newCollectionBackground, "#7E2222"));
@@ -1904,12 +1890,12 @@
 		return "Sign in with pedia upload access, or use localhost, to upload converted entries.";
 	});
 	const inlineIconOptions = $derived.by(() => {
-		const query = normalizeSearch(inlineIconPopoverQuery);
+		const query = normalizeSearchText(inlineIconPopoverQuery);
 		return uniqueBy(PEDIA_INLINE_ICONS, (icon) => icon.template)
-			.filter((icon) => !query || normalizeSearch(`${icon.label} ${icon.template}`).includes(query))
+			.filter((icon) => !query || normalizeSearchText(`${icon.label} ${icon.template}`).includes(query))
 			.sort((left, right) => {
-				const leftText = normalizeSearch(`${left.label} ${left.template}`);
-				const rightText = normalizeSearch(`${right.label} ${right.template}`);
+				const leftText = normalizeSearchText(`${left.label} ${left.template}`);
+				const rightText = normalizeSearchText(`${right.label} ${right.template}`);
 				const leftStarts = query ? Number(!leftText.startsWith(query)) : 0;
 				const rightStarts = query ? Number(!rightText.startsWith(query)) : 0;
 				return leftStarts - rightStarts || left.label.localeCompare(right.label);
@@ -2318,7 +2304,7 @@
 			categoryEditorStatus = validationError;
 			return;
 		}
-		if (categoryEditorDraft.some((category) => normalizeSearch(category) === normalizeSearch(nextCategory))) {
+		if (categoryEditorDraft.some((category) => pediaLookupKey(category) === pediaLookupKey(nextCategory))) {
 			categoryEditorStatus = `${nextCategory} is already attached to this entry.`;
 			categoryEditorInput = "";
 			return;
@@ -2328,7 +2314,7 @@
 	}
 
 	function removeCategoryFromDraft(categoryTitle) {
-		const nextCategories = categoryEditorDraft.filter((category) => normalizeSearch(category) !== normalizeSearch(categoryTitle));
+		const nextCategories = categoryEditorDraft.filter((category) => pediaLookupKey(category) !== pediaLookupKey(categoryTitle));
 		previewCategoryAssignments(nextCategories);
 	}
 

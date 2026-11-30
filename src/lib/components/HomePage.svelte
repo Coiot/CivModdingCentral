@@ -438,8 +438,8 @@
 <section class="home-page">
 	<header class="hero home-hero">
 		<div class="hero-copy stack">
-			<h1>Learn how to build Civilization V mods with a smooth on-ramp, custom tooling, and fewer dead ends.</h1>
-			<p>Civ Modding Central makes it easier to go from first draft to final release.</p>
+			<h1>Civ Modding Central</h1>
+			<p>Build a civilization for Civ V, from initial research and planning to its Workshop release.</p>
 		</div>
 	</header>
 
@@ -653,21 +653,35 @@
 	}
 
 	.home-hero {
-		display: grid;
-		grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 26rem);
-		gap: 1.25rem;
+		display: flex;
+		align-items: flex-end;
+		min-block-size: 235px;
 		background:
-			radial-gradient(circle at 12% 14%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 34%),
-			radial-gradient(circle at 85% 18%, color-mix(in srgb, #8dc7ff 16%, transparent) 0%, transparent 30%),
-			linear-gradient(140deg, color-mix(in srgb, var(--home-panel) 84%, black 16%) 0%, color-mix(in srgb, var(--home-panel-strong) 76%, #130d09 24%) 100%);
-		padding-block: clamp(1.4rem, 2.8vw, 2rem) 2rem;
-		padding-inline: 2vw;
+			linear-gradient(90deg, rgb(14 16 17 / 92%), rgb(14 16 17 / 55%) 45%, transparent 78%),
+			#201f19 url("/brand/civ-terrain-hero.jpg") center / cover;
+		padding: 2rem;
+		border-radius: 8px;
+	}
+
+	.home-hero h1 {
+		font-size: 2.75rem;
+		line-height: 1.07;
+		color: white;
+	}
+
+	.home-hero p {
+		max-inline-size: 34ch;
+		color: #f4f1e9;
+		line-height: 1.45;
 	}
 
 	.home-hero,
 	.home-section {
 		box-shadow: var(--home-shadow);
 		border: 1px solid var(--home-border);
+	}
+
+	.home-section {
 		border-radius: 1.15rem;
 	}
 
@@ -1395,7 +1409,6 @@
 	}
 
 	@media (max-width: 1100px) {
-		.home-hero,
 		.onramp-grid,
 		.workshop-grid,
 		.gallery-grid {
@@ -1418,6 +1431,18 @@
 
 		.gallery-card--wide {
 			grid-column: auto;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.home-hero {
+			padding: 1.15rem;
+			background-image: linear-gradient(0deg, rgb(14 16 17 / 96%), rgb(14 16 17 / 66%) 58%, transparent), url("/brand/civ-terrain-hero.jpg");
+			background-position: 60% center;
+		}
+
+		.home-hero h1 {
+			font-size: 2rem;
 		}
 	}
 

@@ -1,6 +1,9 @@
 <script>
+	import { normalizeSearchText as normalizeText } from "../utils/searchText.js";
+	import { quickJumpResults } from "../utils/quickJumpSearch.js";
 	import { tick } from "svelte";
 	import { fade } from "svelte/transition";
+	import { buildCbrxTechItems, buildPlannerTaskItems, buildScreenItems } from "../utils/quickJumpDestinations.js";
 	import { BUILTIN_MODDED_CIVS } from "../data/moddedCivsPedia.js";
 	import PEDIA_AUTHOR_PROFILES from "../data/pediaAuthorProfiles.json";
 	import { PEDIA_COLLECTIONS } from "../data/pediaCollections.js";
@@ -14,14 +17,6 @@
 	const COLUMN_SEARCH_MIN_LENGTH = 3;
 	const PRIMARY_ROW_KEYS = ["Type", "Tag", "Name", "Description", "ShortDescription", "CivilizationType", "LeaderheadType", "BuildingType", "UnitType", "TraitType", "PolicyType", "PromotionType"];
 	const PRIORITY_SCHEMA_TABLES = new Set(["Buildings", "Units", "Civilizations", "Improvements", "Technologies", "UnitPromotions"]);
-
-	function normalizeText(value) {
-		return String(value || "")
-			.toLowerCase()
-			.replace(/[^a-z0-9.+#]+/g, " ")
-			.replace(/\s+/g, " ")
-			.trim();
-	}
 
 	function patternSlug(title) {
 		return String(title || "")
@@ -185,13 +180,14 @@
 		const subtitleIndex = normalizeText(item.subtitle);
 		const typeIndex = normalizeText(item.type);
 		const keywordIndex = normalizeText((item.keywords || []).join(" "));
-		const searchIndex = normalizeText([item.title, item.subtitle, item.type, ...(item.keywords || [])].join(" "));
+		const searchIndex = normalizeText([item.title, item.subtitle, item.type, ...(item.keywords || []), ...(item.identifiers || [])].join(" "));
 		return {
 			priority: 0,
 			searchBoost: 0,
 			featured: false,
 			resultGroup: "navigate",
 			...item,
+			identifierIndex: [item.id, ...(item.identifiers || [])].filter(Boolean).map(normalizeText),
 			titleIndex,
 			subtitleIndex,
 			typeIndex,
@@ -291,6 +287,7 @@
 				return withSearchIndex({
 					id: `pedia-entry-${pediaSlug(entry?.id || entry?.slug || entry?.title)}`,
 					type: "Pedia Entry",
+					identifiers: [entry?.id, entry?.slug, entry?.title, entry?.leader],
 					title,
 					subtitle: compactText([authors[0], entry?.identity?.culture, collections[0]?.title].filter(Boolean).join(" · ") || entry?.leader || "Custom civilization", 120),
 					href: pediaEntryHref(entry),
@@ -302,6 +299,7 @@
 						entry?.identity?.government,
 						...(entry?.identity?.religion || []),
 						...authors,
+						...(entry.credits || []).map((credit) => credit.name),
 						...collections.map((collection) => collection.title),
 						...(entry?.categories || []),
 						...uniqueNames,
@@ -668,6 +666,7 @@
 			withSearchIndex({
 				id: `lua-method-${entry.id}`,
 				type: "Lua Method",
+				identifiers: [entry.id],
 				title: entry.methodName,
 				subtitle: compactText(entry.summary || entry.displaySignature, 120),
 				href: luaEntryHref("methods", entry.id, entry.methodName),
@@ -695,6 +694,7 @@
 			withSearchIndex({
 				id: `lua-event-${entry.id}`,
 				type: "GameEvent",
+				identifiers: [entry.id, entry.name],
 				title: `GameEvents.${entry.name}`,
 				subtitle: compactText(entry.summary || entry.displaySignature, 120),
 				href: luaEntryHref("game-events", entry.id, `GameEvents.${entry.name}`),
@@ -736,6 +736,7 @@
 				withSearchIndex({
 					id: `schema-column-${table.name}-${column.name}`,
 					type: "Schema Column",
+					identifiers: [column.name],
 					title: `${table.name}.${column.name}`,
 					subtitle: `${column.type}${column.primaryKey ? " · primary key" : column.notNull ? " · not null" : ""}`,
 					href: schemaColumnHref(table.name, column.name),
@@ -761,6 +762,7 @@
 				return withSearchIndex({
 					id: `schema-row-${table.name}-${index}`,
 					type: "Schema Row",
+					identifiers: [primaryValue],
 					title: `${table.name} · ${compactText(primaryValue, 72)}`,
 					subtitle: secondaryValue || `Row ${index + 1} in ${table.name}`,
 					href: schemaRowHref(table.name, index, primaryValue),
@@ -794,8 +796,9 @@
 			return withSearchIndex({
 				id: `tech-tree-${row.Type}`,
 				type: "Technology",
+				identifiers: [row.Type],
 				title,
-				subtitle: `${eraLabel} · ${row.Cost} science · G ${row.GridX},${row.GridY}`,
+				subtitle: `Base Game · ${eraLabel} · ${row.Cost} science · G ${row.GridX},${row.GridY}`,
 				href: `/tech-tree-viewer#${row.Type}`,
 				keywords: [row.Type, row.Description, row.Help, row.Civilopedia, row.Quote, eraLabel, help],
 				priority: 9,
@@ -809,14 +812,6 @@
 			});
 		});
 	}
-
-	function openItemHref(href) {
-		if (typeof window === "undefined" || !href) {
-			return;
-		}
-		window.open(href, "_blank", "noopener,noreferrer");
-	}
-
 	function basePathFromHref(href) {
 		try {
 			return new URL(href, "https://example.invalid").pathname;
@@ -830,14 +825,15 @@
 	let isOpen = $state(false);
 	let query = $state("");
 	let activeIndex = $state(0);
+	let announcement = $state("");
 	let triggerButtonEl = $state();
 	let dialogEl = $state();
 	let searchInputEl = $state();
 	let indexLoading = $state(false);
 	let indexReady = $state(false);
 	let indexError = $state("");
-	let coreJumpItems = $state([...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS]);
-	let extendedJumpItems = $state([...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS]);
+	let coreJumpItems = $state.raw([...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS]);
+	let extendedJumpItems = $state.raw([...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS]);
 
 	function isTypingTarget(target) {
 		return Boolean(target?.closest?.("input, textarea, select, [contenteditable='true']"));
@@ -850,156 +846,9 @@
 		return /mac|iphone|ipad/i.test(navigator.platform) ? "Cmd K" : "Ctrl K";
 	}
 
-	function scoreItem(item, normalizedQuery) {
-		if (!normalizedQuery) {
-			return item.featured ? 100 : 0;
-		}
-
-		const terms = normalizedQuery.split(" ").filter(Boolean);
-		let score = 0;
-		let matched = false;
-
-		if (item.titleIndex === normalizedQuery || item.keywordIndex.includes(normalizedQuery)) {
-			score += 120;
-			matched = true;
-		}
-		if (item.titleIndex.startsWith(normalizedQuery)) {
-			score += 80;
-			matched = true;
-		}
-		if (item.titleIndex.includes(normalizedQuery)) {
-			score += 55;
-			matched = true;
-		}
-		if (item.keywordIndex.startsWith(normalizedQuery)) {
-			score += 45;
-			matched = true;
-		}
-		if (item.subtitleIndex.includes(normalizedQuery)) {
-			score += 28;
-			matched = true;
-		}
-		if (item.typeIndex.includes(normalizedQuery)) {
-			score += 18;
-			matched = true;
-		}
-		if (item.searchIndex.includes(normalizedQuery)) {
-			score += 14;
-			matched = true;
-		}
-
-		if (item.type === "Pedia Author") {
-			if (item.titleIndex === normalizedQuery) {
-				score += 420;
-				matched = true;
-			} else if (item.titleIndex.startsWith(normalizedQuery)) {
-				score += 210;
-				matched = true;
-			} else if (item.keywordIndex.includes(normalizedQuery)) {
-				score += 90;
-				matched = true;
-			}
-		}
-
-		for (const term of terms) {
-			if (item.titleIndex.includes(term)) {
-				score += 18;
-				matched = true;
-			}
-			if (item.keywordIndex.includes(term)) {
-				score += 14;
-				matched = true;
-			}
-			if (item.subtitleIndex.includes(term)) {
-				score += 8;
-				matched = true;
-			}
-			if (item.searchIndex.includes(term)) {
-				score += 5;
-				matched = true;
-			}
-		}
-
-		if (!matched) {
-			return 0;
-		}
-
-		return score + (item.priority || 0) + (item.searchBoost || 0);
-	}
-
-	function hasDirectNavigateMatch(item, normalizedQuery) {
-		if (!normalizedQuery || item.resultGroup !== "navigate") {
-			return false;
-		}
-
-		return item.titleIndex === normalizedQuery || item.titleIndex.startsWith(normalizedQuery) || item.subtitleIndex.startsWith(normalizedQuery) || item.typeIndex === normalizedQuery;
-	}
-
-	function resultBucket(item, normalizedQuery) {
-		if (!normalizedQuery) {
-			return 0;
-		}
-		if (item.type === "Pedia Author" && item.titleIndex === normalizedQuery) {
-			return -2;
-		}
-		if (item.type === "Pedia Author" && item.titleIndex.startsWith(normalizedQuery)) {
-			return -1;
-		}
-		if (hasDirectNavigateMatch(item, normalizedQuery)) {
-			return 0;
-		}
-		return item.resultGroup === "content" ? 1 : 2;
-	}
-
-	function isMatchingPediaAuthor(item, normalizedQuery) {
-		if (!normalizedQuery || item.type !== "Pedia Author") {
-			return false;
-		}
-		return item.titleIndex === normalizedQuery || item.titleIndex.startsWith(normalizedQuery) || item.keywordIndex.includes(normalizedQuery);
-	}
-
-	const results = $derived.by(() => {
-		const normalizedQuery = normalizeText(query);
-		const shouldIncludeColumns = normalizedQuery.length >= COLUMN_SEARCH_MIN_LENGTH;
-		const shouldIncludeRows = normalizedQuery.length >= ROW_SEARCH_MIN_LENGTH;
-		const activeItems = normalizedQuery
-			? shouldIncludeRows
-				? extendedJumpItems
-				: shouldIncludeColumns
-					? extendedJumpItems.filter((item) => item.type !== "Schema Row")
-					: coreJumpItems
-			: coreJumpItems;
-
-		const rankedItems = activeItems
-			.map((item) => ({ item, score: scoreItem(item, normalizedQuery) }))
-			.filter((entry) => entry.score > 0)
-			.sort(
-				(left, right) =>
-					resultBucket(left.item, normalizedQuery) - resultBucket(right.item, normalizedQuery) ||
-					right.score - left.score ||
-					(right.item.priority || 0) - (left.item.priority || 0) ||
-					Number(right.item.featured) - Number(left.item.featured) ||
-					left.item.title.localeCompare(right.item.title),
-			);
-
-		if (!normalizedQuery) {
-			return rankedItems.slice(0, DEFAULT_RESULTS).map((entry) => entry.item);
-		}
-
-		const leadingAuthorItems = activeItems
-			.filter((item) => isMatchingPediaAuthor(item, normalizedQuery))
-			.sort(
-				(left, right) =>
-					Number(right.titleIndex === normalizedQuery) - Number(left.titleIndex === normalizedQuery) ||
-					Number(right.titleIndex.startsWith(normalizedQuery)) - Number(left.titleIndex.startsWith(normalizedQuery)) ||
-					(right.priority || 0) - (left.priority || 0) ||
-					left.title.localeCompare(right.title),
-			)
-			.slice(0, 3);
-		const leadingAuthorIds = new Set(leadingAuthorItems.map((item) => item.id));
-		const remainingItems = rankedItems.filter((entry) => !leadingAuthorIds.has(entry.item.id));
-		return [...leadingAuthorItems, ...remainingItems.map((entry) => entry.item)].slice(0, MAX_RESULTS);
-	});
+	const results = $derived(quickJumpResults(coreJumpItems, extendedJumpItems, query, {
+		defaultLimit: DEFAULT_RESULTS, limit: MAX_RESULTS, rowMin: ROW_SEARCH_MIN_LENGTH, columnMin: COLUMN_SEARCH_MIN_LENGTH,
+	}));
 
 	const resolvedActiveIndex = $derived(results.length ? Math.min(activeIndex, results.length - 1) : 0);
 	const activePreviewItem = $derived(results[resolvedActiveIndex] ?? null);
@@ -1019,11 +868,14 @@
 		indexError = "";
 
 		try {
-			const [generatorModule, schemaModule, luaModule, civTextModule] = await Promise.all([
+			const [generatorModule, schemaModule, luaModule, civTextModule, screenModule, plannerModule, cbrxModule] = await Promise.all([
 				import("../data/generatorPageData.js"),
 				import("../data/civ-schema.json"),
 				import("../data/civ-lua-api.json"),
 				import("../data/civ-text-en-us.json"),
+				import("../ui-preview/metadata.js"),
+				import("../data/guidedPlannerData.js"),
+				import("../data/cbrx-s5-tech-tree.json"),
 			]);
 			const generatorItems = buildGeneratorItems(generatorModule.wizardCards || []);
 			const patternItems = buildPatternItems(generatorModule.recipeLaunchRecipes || []);
@@ -1033,12 +885,17 @@
 			const schemaColumnItems = buildSchemaColumnItems(schemaModule.default);
 			const schemaRowItems = buildSchemaRowItems(schemaModule.default);
 			const techTreeItems = buildTechTreeItems(schemaModule.default, civTextModule.default || {});
+			const directItems = [
+				...buildScreenItems(screenModule.SCREEN_DEFINITIONS),
+				...buildPlannerTaskItems(plannerModule.plannerTracks, plannerModule.plannerDeliverables),
+				...buildCbrxTechItems(cbrxModule.default),
+			].map(withSearchIndex);
 			const pediaCollectionDefinitions = PEDIA_COLLECTIONS || [];
 			const pediaEntryItems = buildPediaEntryItems(PEDIA_BASE_ENTRIES, pediaCollectionDefinitions);
 			const pediaCollectionItems = buildPediaCollectionItems(groupPediaCollections(PEDIA_BASE_ENTRIES));
 			const pediaCategoryItems = buildPediaCategoryItems(groupPediaCategories(PEDIA_BASE_ENTRIES));
 
-			coreJumpItems = [...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS, ...generatorItems, ...patternItems, ...techTreeItems, ...luaMethodItems, ...luaEventItems, ...schemaTableItems];
+			coreJumpItems = [...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS, ...generatorItems, ...patternItems, ...techTreeItems, ...directItems, ...luaMethodItems, ...luaEventItems, ...schemaTableItems];
 			extendedJumpItems = [...coreJumpItems, ...schemaColumnItems, ...schemaRowItems];
 			extendedJumpItems = [...extendedJumpItems, ...pediaEntryItems, ...pediaCollectionItems, ...pediaCategoryItems];
 			indexReady = true;
@@ -1052,6 +909,7 @@
 	function openPalette(initialQuery = "") {
 		query = initialQuery;
 		activeIndex = 0;
+		announcement = "";
 		isOpen = true;
 		void ensureIndexLoaded();
 		void focusSearch();
@@ -1069,12 +927,15 @@
 	function activateItem(item) {
 		if (!item) return;
 		closePalette();
-		openItemHref(item.href);
+		onJump(item.href);
 	}
 
 	function selectAdjacent(delta) {
 		if (!results.length) return;
 		activeIndex = (resolvedActiveIndex + delta + results.length) % results.length;
+		const item = results[activeIndex];
+		announcement = `${item.title}, ${item.type}. ${item.subtitle}. ${activeIndex + 1} of ${results.length}.`;
+		dialogEl?.querySelectorAll(".quick-jump-item-button")[activeIndex]?.scrollIntoView({ block: "nearest" });
 	}
 
 	function focusableDialogElements() {
@@ -1108,6 +969,7 @@
 	}
 
 	function handlePaletteKeyDown(event) {
+		if (event.isComposing) return;
 		if (event.key === "ArrowDown") {
 			event.preventDefault();
 			selectAdjacent(1);
@@ -1164,13 +1026,17 @@
 						bind:this={searchInputEl}
 						class="quick-jump-input"
 						type="search"
+						aria-label="Search tools and resources"
+						aria-describedby="quick-jump-hint"
 						bind:value={query}
+						oninput={() => { activeIndex = 0; announcement = ""; }}
 						placeholder="Search through everything on the site"
 						autocomplete="off"
 						onkeydown={handlePaletteKeyDown}
 					/>
 				</div>
-				<div class="quick-jump-hint">
+				<div class="sr-only" role="status" aria-atomic="true">{announcement}</div>
+				<div id="quick-jump-hint" class="quick-jump-hint">
 					Press <kbd>Enter</kbd> to jump, <kbd>Esc</kbd> to close, <kbd>{shortcutLabel()}</kbd> to reopen.
 				</div>
 				{#if indexLoading}
@@ -1185,12 +1051,14 @@
 								<li class="quick-jump-item">
 									<a
 										href={item.href}
-										target="_blank"
-										rel="noopener noreferrer"
 										class={["quick-jump-item-button", index === resolvedActiveIndex && "is-active", currentPath === basePathFromHref(item.href) && "is-current"]}
 										onmouseenter={() => setActiveIndex(index)}
 										onfocus={() => setActiveIndex(index)}
-										onclick={() => closePalette()}
+										onclick={(event) => {
+											if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+											event.preventDefault();
+											activateItem(item);
+										}}
 									>
 										<span class="quick-jump-item-meta uppercase">{item.type}</span>
 										<span class="quick-jump-item-title">{item.title}</span>

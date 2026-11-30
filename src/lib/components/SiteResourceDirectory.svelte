@@ -19,10 +19,9 @@
 		if (href.includes("/lua-api-explorer")) return "is-lua";
 		if (href.includes("/pattern-library")) return "is-pattern";
 		if (href.includes("/template-generators")) return "is-generator";
-		if (href.includes("/workshop-uploader") || href.includes("/modinfo-builder") || href.includes("/civ5mod-ziper")) return "is-publish";
 		if (href.includes("/dds-converter") || href.includes("/civ-icon-maker") || href.includes("/ui-screen-viewer")) return "is-ui";
 		if (href.includes("/tech-tree-viewer")) return "is-tool";
-		if (href.includes("/religion-support") || href.includes("/map-viewer")) return "is-support";
+		if (href.includes("/religion-support") || href.includes("/map-viewer") || href === "/mod-doctor") return "is-support";
 		return "is-tool";
 	}
 
@@ -39,7 +38,7 @@
 
 	<div class="surface-group-grid">
 		{#each groups as group (group.id)}
-			<section class="surface-group">
+			<section class="surface-group" class:surface-group--publish={group.id === "ship"}>
 				<div class="stack half">
 					<h3 class="section-title text-box-trim">{group.label}</h3>
 					<p class="section-copy">{group.description}</p>
@@ -53,7 +52,7 @@
 								<p class="card-copy">{resource.description}</p>
 							</div>
 						{:else}
-							<a class={["surface-card", resourceTone(resource), resourceAccentClass(resource), isFeaturedResource(resource) && "is-featured"]} href={resource.href}>
+							<a class={["surface-card", resourceTone(resource), resourceAccentClass(resource), isFeaturedResource(resource) && "is-featured"]} class:mod-doctor-card={resource.href === "/mod-doctor"} href={resource.href}>
 								<h4 class="card-title text-lg">{resource.label}</h4>
 								<p class="card-copy">{resource.description}</p>
 							</a>
@@ -143,6 +142,11 @@
 		}
 	}
 
+	a.surface-card.mod-doctor-card {
+		background: var(--page-hero-bg);
+		border-color: var(--mod-doctor-border);
+	}
+
 	.surface-card.is-disabled {
 		opacity: 0.75;
 		border-style: dashed;
@@ -195,7 +199,7 @@
 		--surface-panel: var(--surface-tool-panel);
 	}
 
-	.is-publish {
+	.surface-group--publish .surface-card:not(.is-support) {
 		--surface-border: var(--surface-publish-border);
 		--surface-highlight: var(--surface-publish-highlight);
 		--surface-highlight-strong: var(--surface-publish-highlight-strong);
@@ -237,6 +241,30 @@
 
 		.surface-card.is-featured {
 			grid-column: auto;
+		}
+	}
+
+	.surface-group--publish {
+		container: publish-resources / inline-size;
+	}
+
+	.surface-group--publish .surface-card-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.surface-group--publish .surface-card.is-featured {
+		grid-column: 1 / -1;
+	}
+
+	@container publish-resources (min-width: 24rem) {
+		.surface-group--publish .surface-card-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@container publish-resources (min-width: 33rem) {
+		.surface-group--publish .surface-card-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 </style>

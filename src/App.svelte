@@ -81,7 +81,9 @@
 
 	function runPageTransition(update) {
 		if (typeof document !== "undefined" && typeof document.startViewTransition === "function") {
-			document.startViewTransition(update);
+			const transition = document.startViewTransition(update);
+			// An interrupted animation rejects ready even when the navigation succeeds.
+			transition.ready.catch(() => {});
 			return;
 		}
 		update();
