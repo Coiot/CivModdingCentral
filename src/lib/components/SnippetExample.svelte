@@ -83,6 +83,7 @@
 	const hasExampleVariants = $derived(exampleVariants.length > 0);
 	const hasVisibleSnippets = $derived(Boolean(filteredFiles.length || exampleVariants.length));
 	const displayFiles = $derived((hasExampleVariants ? exampleVariants.find((entry) => entry.key === selectedVariantKey) || exampleVariants[0] : null)?.files || filteredFiles);
+	const hasFileTabs = $derived(displayFiles.length > 1);
 	const selectedVariant = $derived((hasExampleVariants ? exampleVariants.find((entry) => entry.key === selectedVariantKey) || exampleVariants[0] : null) || null);
 	const selectedFile = $derived(displayFiles.find((file) => file.key === selectedFileKey) || displayFiles[0]);
 	const selectedFileNote = $derived(selectedFile?.note && selectedFile.note !== selectedVariant?.note ? selectedFile.note : "");
@@ -150,7 +151,7 @@
 			<p class="snippet-variant-note">{selectedVariant.note}</p>
 		{/if}
 
-		{#if displayFiles.length > 1}
+		{#if hasFileTabs}
 			<div class={`snippet-tabs-shell stack ${isRecipeVariant ? "is-recipe" : ""} ${isWizardVariant ? "is-wizard" : ""}`}>
 				<div class="snippet-tabs-copy">
 					<span class="snippet-tabs-kicker uppercase">{isRecipeVariant ? "Recipe Files" : isWizardVariant ? "Generated Files" : "Included Files"}</span>
@@ -183,14 +184,13 @@
 		{#if selectedFile}
 			<div class="snippet-file-list">
 				<article class="snippet-file-card">
-					<div class="snippet-file-head inline">
-						<div class="snippet-file-meta">
-							<span class="snippet-file-label">{selectedFile.label}</span>
-							<!-- {#if selectedFile.path}
-									<span>{selectedFile.path}</span>
-								{/if} -->
+					{#if !isRecipeVariant || !hasFileTabs}
+						<div class="snippet-file-head inline">
+							<div class="snippet-file-meta">
+								<span class="snippet-file-label">{selectedFile.label}</span>
+							</div>
 						</div>
-					</div>
+					{/if}
 
 					{#if selectedFileNote}
 						<p class="snippet-file-note">{selectedFileNote}</p>
@@ -390,8 +390,6 @@
 		overflow-x: auto;
 		overflow-y: hidden;
 		overscroll-behavior-inline: contain;
-		scrollbar-color: #d8b24a color-mix(in srgb, var(--panel-bg) 78%, black 22%);
-		scrollbar-width: thin;
 	}
 
 	.snippet-code-block code {
@@ -399,26 +397,6 @@
 		min-inline-size: 100%;
 		display: block;
 		font-family: "Iosevka Web", "SFMono-Regular", Consolas, monospace;
-	}
-
-	.snippet-code-block::-webkit-scrollbar {
-		width: 0.75rem;
-		height: 0.75rem;
-	}
-
-	.snippet-code-block::-webkit-scrollbar-thumb {
-		background: linear-gradient(180deg, #f3d56f 0%, #c89a22 100%);
-		border: 2px solid color-mix(in srgb, var(--panel-bg) 78%, black 22%);
-		border-radius: 999px;
-	}
-
-	.snippet-code-block::-webkit-scrollbar-thumb:hover {
-		background: linear-gradient(180deg, #ffe59a 0%, #d7a92f 100%);
-	}
-
-	.snippet-code-block::-webkit-scrollbar-track {
-		background: color-mix(in srgb, var(--panel-bg) 78%, black 22%);
-		border-radius: 999px;
 	}
 
 	.snippet-tab {

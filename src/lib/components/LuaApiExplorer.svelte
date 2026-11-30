@@ -1129,7 +1129,7 @@
 
 <svelte:window onkeydown={handleWindowKeyDown} />
 
-<section class="lua-page">
+<section class="lua-page themed-controls">
 	<header class="page-hero page-hero--lua lua-hero">
 		<h1>Lua API Explorer</h1>
 		<p>Browse Civ V Lua methods and GameEvents, inspect signatures, parameters, notes, examples, and jump into related schema tables.</p>
@@ -1592,6 +1592,7 @@
 
 <style>
 	.lua-page {
+		--control-accent: var(--lua-highlight);
 		display: grid;
 		gap: 1.15rem;
 		--lua-bg: linear-gradient(145deg, color-mix(in srgb, var(--panel-bg) 82%, black) 0%, color-mix(in srgb, var(--panel-bg) 40%, #20301b 40%) 100%);

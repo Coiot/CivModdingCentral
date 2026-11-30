@@ -1,29 +1,18 @@
+import { decodeXmlText } from "../civ5mod/modinfo.js";
+
+import stockReference from "../data/mod-doctor-stock.json" with { type: "json" };
+import { LOG_FILE_NAMES, normalizeDoctorPath } from "./modDoctorInput.js";
+export { normalizeDoctorPath, isTextLikeDoctorFile } from "./modDoctorInput.js";
+
+const stockTextKeys = new Set(stockReference.textKeys);
+const stockAtlases = new Set(stockReference.atlases);
+
 const COMMUNITY_PATCH_SHARED_ID = "d1b6328c-ff44-4b0d-aad7-c657f83610cd";
 const COMMUNITY_BALANCE_PATCH_ID = "8411a7a8-dad3-4622-a18e-fcc18324c799";
 const JFD_CULTURAL_DIVERSITY_ID = "31a31d1c-b9d7-45e1-842c-23232d66cd47";
 const JFD_EVENTS_DECISIONS_ID = "1f941088-b185-4159-865c-472df81247b2";
 const JFD_RTP_ID = "eea66053-7579-481a-bb8d-2f3959b59974";
 const JFD_CID_ID = "10e9728f-d61c-4317-be4f-7d52d6bae6f4";
-
-const LOG_FILE_NAMES = new Set(["database.log", "xml.log", "lua.log", "modding.log", "stopwatch.log"]);
-const HIGH_CONFLICT_TABLES = new Set([
-	"beliefs",
-	"building_yieldchanges",
-	"buildingclasses",
-	"buildings",
-	"civilization_unitclassoverrides",
-	"civilizations",
-	"defines",
-	"eras",
-	"leaders",
-	"leader_traits",
-	"policies",
-	"policybranchtypes",
-	"technologies",
-	"traits",
-	"unitpromotions",
-	"units",
-]);
 
 const MODINFO_ACTION_TAGS = [
 	"UpdateDatabase",
@@ -66,50 +55,13 @@ const DLL_TEMPLATE_BLOCKS = [
 	},
 ];
 
-const ECOSYSTEM_DEFS = [
-	{
-		key: "communityPatch",
-		label: "Community Patch",
-		patterns: [/community patch/i, /\bgame_iscpactive\b/i, new RegExp(COMMUNITY_PATCH_SHARED_ID, "i")],
-		tablePatterns: [/\bCustomModOptions\b/i, /\bDefines\b/i, /\bPolicyBranchTypes\b/i],
-	},
-	{
-		key: "vmc",
-		label: "Various Mod Components",
-		patterns: [/various mod components/i, /\bgame_isvmcactive\b/i],
-		tablePatterns: [/\bCustomModOptions\b/i, /\bSaveUtils\b/i],
-	},
-	{
-		key: "voxPopuli",
-		label: "Vox Populi / CBP",
-		patterns: [/vox populi/i, /community balance patch/i, new RegExp(COMMUNITY_BALANCE_PATCH_ID, "i")],
-		tablePatterns: [/\bCommunityBalancePatch\b/i, /\bCommunity Patch\b/i],
-	},
-	{
-		key: "jfd",
-		label: "JFD ecosystem",
-		patterns: [/rise to power/i, /cultural diversity/i, /cities in development/i, /\bJFD\b/i],
-		tablePatterns: [/\bJFD_/i, /\bCID_/i, /\bDecisions_/i],
-	},
-];
-
-export function normalizeDoctorPath(value) {
-	return String(value || "")
-		.replace(/\\/g, "/")
-		.replace(/^\/+/, "")
-		.trim();
-}
-
-export function isTextLikeDoctorFile(path) {
-	const normalized = normalizeDoctorPath(path).toLowerCase();
-	if (!normalized) {
-		return false;
-	}
-	if (LOG_FILE_NAMES.has(baseName(normalized))) {
-		return true;
-	}
-	return [".sql", ".xml", ".lua", ".modinfo", ".log", ".txt", ".md"].some((extension) => normalized.endsWith(extension));
-}
+const ECOSYSTEM_LABELS = {
+	communityPatch: "Community Patch",
+	vmc: "Various Mod Components",
+	voxPopuli: "Vox Populi / CBP",
+	sharedDll: "Custom DLL (CP / VMC family)",
+	jfd: "JFD ecosystem",
+};
 
 export function analyzeModDoctorRecords(records) {
 	const normalizedRecords = (records || []).map((record) => ({
@@ -121,6 +73,7 @@ export function analyzeModDoctorRecords(records) {
 
 	const packages = buildPackages(normalizedRecords);
 	const packageAnalyses = packages.map((pkg) => analyzePackage(pkg));
+	const projectPackages = packageAnalyses.filter((pkg) => pkg.records.some((record) => !LOG_FILE_NAMES.has(baseName(record.lowerPath))));
 	const globalTouchedTables = mergeTouchedTables(packageAnalyses.map((pkg) => pkg.touchedTables));
 	const packageNameByPath = buildPackageNameByPath(packageAnalyses);
 	const logRecords = normalizedRecords.filter((record) => LOG_FILE_NAMES.has(baseName(record.lowerPath)));
@@ -138,10 +91,7 @@ export function analyzeModDoctorRecords(records) {
 	const allMissingTextKeys = packageAnalyses.flatMap((pkg) => pkg.missingTextKeys);
 	const allArtAudioIssues = packageAnalyses.flatMap((pkg) => pkg.artAudioIssues);
 	const allModinfoReasoning = packageAnalyses.flatMap((pkg) => pkg.modinfoReasoning);
-	const allDetectedEcosystems = uniqueByKey(
-		packageAnalyses.flatMap((pkg) => pkg.detectedEcosystems),
-		(entry) => entry.key,
-	);
+	const allDetectedEcosystems = mergeEcosystemEvidence(packageAnalyses.flatMap((pkg) => pkg.detectedEcosystems));
 	const modpackCollisions = buildModpackCollisions(packageAnalyses);
 	const rootCauses = buildLikelyRootCauses({
 		logIssues: allIssues,
@@ -160,8 +110,8 @@ export function analyzeModDoctorRecords(records) {
 			xmlFiles: normalizedRecords.filter((record) => record.lowerPath.endsWith(".xml")).length,
 			luaFiles: normalizedRecords.filter((record) => record.lowerPath.endsWith(".lua")).length,
 			logFiles: normalizedRecords.filter((record) => LOG_FILE_NAMES.has(baseName(record.lowerPath))).length,
-			packageCount: packageAnalyses.length,
-			prioritySummary: buildPrioritySummary({
+			packageCount: projectPackages.length,
+			priorityChecks: buildPriorityChecks({
 				issues: allIssues,
 				riskyOverrides: allOverrides,
 				unwiredFiles: allUnwiredFiles,
@@ -173,10 +123,9 @@ export function analyzeModDoctorRecords(records) {
 				artAudioIssues: allArtAudioIssues,
 				modinfoReasoning: allModinfoReasoning,
 				modpackCollisions,
-				rootCauses,
 			}),
 			rootCauses,
-			packages: packageAnalyses.map((pkg) => ({
+			packages: projectPackages.map((pkg) => ({
 				name: pkg.name,
 				rootPath: pkg.rootPath,
 				modTitles: pkg.modTitles,
@@ -192,7 +141,8 @@ export function analyzeModDoctorRecords(records) {
 		},
 		logTriage: {
 			issues: allIssues.sort((left, right) => severityRank(right.severity) - severityRank(left.severity) || right.count - left.count),
-			logCount: normalizedRecords.filter((record) => LOG_FILE_NAMES.has(baseName(record.lowerPath))).length,
+			logCount: logRecords.length,
+			logNames: unique(logRecords.map((record) => baseName(record.lowerPath))),
 		},
 		compatibility: {
 			duplicateTypes: allDuplicateTypes,
@@ -223,13 +173,20 @@ export function analyzeModDoctorRecords(records) {
 
 function analyzePackage(pkg) {
 	const modinfoRelations = pkg.modinfoRecords.flatMap((record) => parseModinfoRelationships(record.text, record.path));
-	const modinfoActionEntries = pkg.modinfoRecords.flatMap((record) => parseModinfoActionEntries(record.text, record.path));
-	const modinfoLoadPaths = unique(pkg.modinfoRecords.flatMap((record) => parseModinfoLoadPaths(record.text, record.path)));
-	const modinfoListedPaths = unique(pkg.modinfoRecords.flatMap((record) => parseModinfoListedPaths(record.text, record.path)));
+	const manifests = pkg.modinfoRecords.map((record) => parseManifestWiring(record.text, record.path));
+	const modinfoActionEntries = manifests.flatMap((manifest) => manifest.actions);
+	const listedFiles = manifests.flatMap((manifest) => manifest.files);
+	const wiredActions = manifests.flatMap((manifest) => [...manifest.actions, ...manifest.uiCompanions]);
+	const modinfoListedPaths = uniqueByKey(listedFiles, (entry) => entry.path.toLowerCase()).map((entry) => entry.path);
+	const vfsPaths = new Set([
+		...listedFiles.filter((file) => file.imported),
+		...modinfoActionEntries.filter((entry) => entry.mode === "import"),
+	].map((entry) => entry.path.toLowerCase()));
+	const modinfoLoadPaths = unique([...vfsPaths, ...wiredActions.map((entry) => entry.path)]);
 	const touchedTables = collectTouchedTables(pkg.sqlRecords, pkg.xmlRecords);
 	const typeDefinitions = collectTypeDefinitions(pkg.sqlRecords, pkg.xmlRecords);
 	const textTagDefinitions = collectTextTagDefinitions(pkg.sqlRecords, pkg.xmlRecords);
-	const unwiredFiles = collectUnwiredFiles(pkg, modinfoLoadPaths).map((entry) => ({
+	const unwiredFiles = collectUnwiredFiles(pkg, [...modinfoLoadPaths, ...modinfoListedPaths]).map((entry) => ({
 		...entry,
 		packageName: pkg.name,
 	}));
@@ -241,7 +198,7 @@ function analyzePackage(pkg) {
 		...entry,
 		packageName: pkg.name,
 	}));
-	const weakLuaBindings = collectWeakLuaBindings(pkg, modinfoActionEntries, modinfoListedPaths).map((entry) => ({
+	const weakLuaBindings = collectWeakLuaBindings(pkg, wiredActions, modinfoListedPaths, vfsPaths).map((entry) => ({
 		...entry,
 		packageName: pkg.name,
 	}));
@@ -249,7 +206,7 @@ function analyzePackage(pkg) {
 		...entry,
 		packageName: pkg.name,
 	}));
-	const modinfoReasoning = collectModinfoReasoning(pkg, modinfoActionEntries, modinfoListedPaths).map((entry) => ({
+	const modinfoReasoning = [...manifests.flatMap((manifest) => manifest.repeatedUpdates), ...collectModinfoReasoning(pkg, modinfoActionEntries, modinfoListedPaths, vfsPaths)].map((entry) => ({
 		...entry,
 		packageName: pkg.name,
 	}));
@@ -261,6 +218,7 @@ function analyzePackage(pkg) {
 		.filter((entries) => entries.length > 1)
 		.map((entries) => ({
 			type: entries[0].type,
+			table: entries[0].table,
 			count: entries.length,
 			packageName: pkg.name,
 			entries,
@@ -270,10 +228,11 @@ function analyzePackage(pkg) {
 		...entry,
 		packageName: pkg.name,
 	}));
-	const detectedEcosystems = uniqueByKey([...detectEcosystems(pkg.records), ...detectEcosystemsFromRelations(modinfoRelations)], (entry) => entry.key).map((entry) => ({
-		...entry,
-		files: unique(entry.files || []).sort(),
-	}));
+	const ecosystemRelations = modinfoRelations.map((relation) => ({ ...relation, key: ecosystemRelationKey(relation) })).filter((relation) => relation.key);
+	const detectedEcosystems = mergeEcosystemEvidence([
+		...detectEcosystems(pkg.records),
+		...ecosystemRelations.filter((relation) => !/^blocks$/i.test(relation.section)).map(({ key, path }) => ({ key, files: [path] })),
+	]);
 	const logIssues = collectLogIssues(pkg.logRecords, pkg.records, touchedTables).map((issue) => ({
 		...issue,
 		packageName: pkg.name,
@@ -287,18 +246,13 @@ function analyzePackage(pkg) {
 	const ecosystemNotes = buildEcosystemNotes({
 		packageName: pkg.name,
 		detectedEcosystems,
-		modinfoRelations,
-		sqlRecords: pkg.sqlRecords,
-		xmlRecords: pkg.xmlRecords,
-		luaRecords: pkg.luaRecords,
-		riskyOverrides,
+		ecosystemRelations,
+		hasManifest: pkg.modinfoRecords.length > 0,
 	});
 	const dllFindings = buildDllFindings({
 		packageName: pkg.name,
 		detectedEcosystems,
-		modinfoRelations,
-		luaRecords: pkg.luaRecords,
-		sqlRecords: pkg.sqlRecords,
+		ecosystemRelations,
 	});
 
 	return {
@@ -331,7 +285,6 @@ function buildPackages(records) {
 	const modinfoRoots = records
 		.filter((record) => record.lowerPath.endsWith(".modinfo"))
 		.map((record) => directoryName(record.path))
-		.filter(Boolean)
 		.sort((left, right) => right.length - left.length);
 
 	const packageMap = new Map();
@@ -391,10 +344,7 @@ function buildPackageNameByPath(packageAnalyses) {
 
 function findPackageRoot(path, modinfoRoots) {
 	for (const root of modinfoRoots) {
-		if (!root) {
-			continue;
-		}
-		if (path === root || path.startsWith(`${root}/`)) {
+		if (!root || path.toLowerCase().startsWith(`${root.toLowerCase()}/`)) {
 			return root;
 		}
 	}
@@ -402,66 +352,76 @@ function findPackageRoot(path, modinfoRoots) {
 	return first || "Root Upload";
 }
 
-function detectEcosystems(records) {
+function mergeEcosystemEvidence(entries) {
 	const hits = new Map();
-	for (const definition of ECOSYSTEM_DEFS) {
-		for (const record of records) {
-			const touchedTables = unique([...extractSqlTouchedTables(record.text), ...extractXmlTouchedTables(record.text)]);
-			if (
-				definition.patterns.some((pattern) => pattern.test(record.text) || pattern.test(record.path)) ||
-				definition.tablePatterns.some((pattern) => touchedTables.some((table) => pattern.test(table)))
-			) {
-				const existing = hits.get(definition.key) || {
-					key: definition.key,
-					label: definition.label,
-					files: [],
-				};
-				existing.files.push(record.path);
-				hits.set(definition.key, existing);
-			}
-		}
+	for (const { key, files } of entries) {
+		if (!hits.has(key)) hits.set(key, new Set());
+		for (const path of files) hits.get(key).add(path);
 	}
-	return [...hits.values()].map((entry) => ({
-		...entry,
-		files: unique(entry.files).sort(),
-	}));
+	return Array.from(hits, ([key, files]) => ({ key, label: ECOSYSTEM_LABELS[key], files: [...files].sort() }));
 }
 
-function detectEcosystemsFromRelations(relations) {
-	const hits = new Map();
-	for (const relation of relations || []) {
-		const title = String(relation.title || "");
-		if (relation.id === COMMUNITY_PATCH_SHARED_ID || /community patch/i.test(title)) {
-			const existing = hits.get("communityPatch") || { key: "communityPatch", label: "Community Patch", files: [] };
-			existing.files.push(relation.path);
-			hits.set("communityPatch", existing);
+function ecosystemRelationKey(relation) {
+	const id = relation.id.toLowerCase();
+	const title = relation.title.trim().replace(/^\(\d+\)\s*|^DLL\s*-\s*/i, "");
+	if (id === COMMUNITY_BALANCE_PATCH_ID) return "voxPopuli";
+	if ([JFD_CULTURAL_DIVERSITY_ID, JFD_EVENTS_DECISIONS_ID, JFD_RTP_ID, JFD_CID_ID].includes(id)) return "jfd";
+	const vmcTitle = /^(?:various mod components|VMC)$/i.test(title);
+	const cpTitle = /^community patch$/i.test(title);
+	if (id === COMMUNITY_PATCH_SHARED_ID) {
+		if (vmcTitle) return "vmc";
+		if (cpTitle) return "communityPatch";
+		return Number(relation.minversion) >= 72 ? "vmc" : "sharedDll";
+	}
+	if (/^(?:vox populi|community balance patch|CBP)$/i.test(title)) return "voxPopuli";
+	if (vmcTitle) return "vmc";
+	if (cpTitle) return "communityPatch";
+	if (/^(?:JFD(?:'s)?\s+)?(?:rise to power|cultural diversity|cities in development)$/i.test(title)) return "jfd";
+	return "";
+}
+
+function ecosystemTableKey(table) {
+	if (/^CustomModOptions$/i.test(table)) return "sharedDll";
+	if (/^CommunityBalancePatch$/i.test(table)) return "voxPopuli";
+	if (/^(?:Civilization_JFD_(?:CultureTypes|Governments|ColonialCityNames)|JFD_GlobalUserSettings)$/i.test(table)) return "jfd";
+	return "";
+}
+
+function detectEcosystems(records) {
+	const evidence = [];
+	for (const { lowerPath, path, text } of records) {
+		const keys = new Set();
+		if (lowerPath.endsWith(".sql")) {
+			// Mask literals as well as comments: localization rows can contain sample SQL.
+			const sql = text.replace(/'(?:''|[^'])*'|"(?:""|[^"])*"|--[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/g,
+				(token) => /^"\w+"$/.test(token) ? token : " ");
+			for (const match of sql.matchAll(/\b(?:INTO|UPDATE(?:\s+OR\s+\w+)?|FROM|JOIN)\s+["\[]?(\w+)/gi)) {
+				keys.add(ecosystemTableKey(match[1]));
+			}
+		} else if (lowerPath.endsWith(".xml")) {
+			const xml = text.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+			for (const match of xml.matchAll(/<([\w]+)\b([^<>]*)>/g)) {
+				keys.add(ecosystemTableKey(match[1]));
+				if (/^(?:Insert|Update|Delete|Table)$/i.test(match[1])) {
+					keys.add(ecosystemTableKey(match[2].match(/\btable\s*=\s*["'](\w+)["']/i)?.[1] || ""));
+				}
+			}
+		} else if (lowerPath.endsWith(".lua")) {
+			const lua = text.replace(/(?:--)?\[(=*)\[[\s\S]*?\]\1\]|--[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,
+				(token) => /^["'][\da-f-]{36}["']$/i.test(token) ? token : " ");
+			if (/\bGame_IsCPActive\s*\(/i.test(lua)) keys.add("communityPatch");
+			if (/\bGame_IsVMCActive\s*\(/i.test(lua)) keys.add("vmc");
+			if (/\bGame\.IsCustomModOption\s*\(/.test(lua)) keys.add("sharedDll");
+			for (const match of lua.matchAll(/(?:\bisModActive\s*\(\s*|\.ID\s*==\s*)["']([\da-f-]{36})["']/gi)) {
+				keys.add(ecosystemRelationKey({ id: match[1], title: "", minversion: "" }));
+			}
+			for (const match of lua.matchAll(/\bGameInfo\s*\.\s*(\w+)/g)) keys.add(ecosystemTableKey(match[1]));
 		}
-		if ((relation.id === COMMUNITY_PATCH_SHARED_ID && Number(relation.minversion || 0) >= 72) || /various mod components/i.test(title) || /\bvmc\b/i.test(title)) {
-			const existing = hits.get("vmc") || { key: "vmc", label: "Various Mod Components", files: [] };
-			existing.files.push(relation.path);
-			hits.set("vmc", existing);
-		}
-		if (relation.id === COMMUNITY_BALANCE_PATCH_ID || /community balance patch/i.test(title) || /vox populi/i.test(title) || /\bcbp\b/i.test(title)) {
-			const existing = hits.get("voxPopuli") || { key: "voxPopuli", label: "Vox Populi / CBP", files: [] };
-			existing.files.push(relation.path);
-			hits.set("voxPopuli", existing);
-		}
-		if (
-			[JFD_CULTURAL_DIVERSITY_ID, JFD_EVENTS_DECISIONS_ID, JFD_RTP_ID, JFD_CID_ID].includes(relation.id) ||
-			/rise to power/i.test(title) ||
-			/cultural diversity/i.test(title) ||
-			/cities in development/i.test(title) ||
-			/\bjfd\b/i.test(title)
-		) {
-			const existing = hits.get("jfd") || { key: "jfd", label: "JFD ecosystem", files: [] };
-			existing.files.push(relation.path);
-			hits.set("jfd", existing);
+		for (const key of keys) {
+			if (key) evidence.push({ key, files: [path] });
 		}
 	}
-	return [...hits.values()].map((entry) => ({
-		...entry,
-		files: unique(entry.files || []).sort(),
-	}));
+	return evidence;
 }
 
 function parseModinfoDisplayName(text, path) {
@@ -484,7 +444,8 @@ function parseModinfoDisplayName(text, path) {
 
 function parseModinfoRelationships(text, path) {
 	const relationships = [];
-	const sectionPattern = /<(Dependencies|References|Blocks)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+	text = text.replace(/<!--[\s\S]*?-->/g, "");
+	const sectionPattern = /<(Dependencies|References|Blocks)\b[^>]*?(?<!\/)>([\s\S]*?)<\/\1>/gi;
 	let sectionMatch = sectionPattern.exec(text);
 	while (sectionMatch) {
 		const section = String(sectionMatch[1] || "");
@@ -508,92 +469,86 @@ function parseModinfoRelationships(text, path) {
 	return relationships;
 }
 
-function parseModinfoActionEntries(text, modinfoPath) {
-	const entries = [];
-	const actionPattern = MODINFO_ACTION_TAGS.join("|");
-	const tagPattern = new RegExp(`<(${actionPattern})\\b([^>]*)>([\\s\\S]*?)<\\/\\1>|<(${actionPattern})\\b([^>]*)\\/>`, "gi");
-	let match = tagPattern.exec(text);
-	while (match) {
-		const tagName = String(match[1] || match[4] || "");
-		const attrs = parseXmlAttributes(match[2] || match[5] || "");
-		const body = String(match[3] || "")
-			.replace(/<[^>]+>/g, "")
-			.trim();
-		const candidates = [attrs.file, attrs.path, body].filter(Boolean);
-		for (const candidate of candidates) {
-			const resolved = resolveModinfoRelativePath(candidate, modinfoPath);
-			if (!resolved) {
-				continue;
-			}
-			entries.push({
-				tagName,
-				path: resolved,
-				mode: actionModeForTag(tagName),
-			});
-		}
-		match = tagPattern.exec(text);
+// Only inspect path-bearing manifest sections. In particular, reload properties
+// are flags and an EntryPoint's Name and Description are not filenames.
+function* modinfoElements(xml, names, offset = 0) {
+	const pattern = new RegExp(String.raw`<(${names})\b((?:[^>"']|"[^"]*"|'[^']*')*?)(?:\s*/>|>([\s\S]*?)</\1\s*>)`, "gi");
+	for (const match of xml.matchAll(pattern)) {
+		const start = offset + match.index;
+		yield { tagName: match[1], attrs: parseXmlAttributes(match[2]), body: match[3] || "", start, bodyStart: start + 2 + match[1].length + match[2].length };
 	}
-	return entries;
 }
 
-function parseModinfoLoadPaths(text, modinfoPath) {
-	const targets = [];
-	for (const entry of parseModinfoActionEntries(text, modinfoPath)) {
-		if (!/\.(sql|xml|lua)$/i.test(entry.path)) {
+function parseManifestWiring(text, modinfoPath) {
+	const actions = [];
+	const files = [];
+	const uiContextPaths = new Set();
+	const activationUpdates = new Map();
+	const lineAt = sourceLineLookup(text);
+	const xml = text.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\r\n]/g, " "));
+	for (const section of modinfoElements(xml, "Files|Actions|EntryPoints")) {
+		if (section.tagName.toLowerCase() === "files") {
+			for (const { attrs, body } of modinfoElements(section.body, "File")) {
+				const path = resolveModinfoRelativePath(body.trim() || attrs.file || attrs.path, modinfoPath);
+				if (path) files.push({ path, imported: /^(?:1|true)$/i.test(attrs.import || "") });
+			}
 			continue;
 		}
-		targets.push(entry.path);
-	}
-	return unique(targets);
-}
-
-function parseModinfoListedPaths(text, modinfoPath) {
-	const targets = [];
-	const filesPattern = /<Files\b[^>]*>([\s\S]*?)<\/Files>/gi;
-	let filesMatch = filesPattern.exec(text);
-	while (filesMatch) {
-		const body = String(filesMatch[1] || "");
-		const filePattern = /<File\b([^>]*)>([\s\S]*?)<\/File>|<File\b([^>]*)\/>/gi;
-		let fileMatch = filePattern.exec(body);
-		while (fileMatch) {
-			const fileBody = String(fileMatch[2] || "").trim();
-			const attrs = parseXmlAttributes(fileMatch[1] || fileMatch[3] || "");
-			const resolved = resolveModinfoRelativePath(fileBody || attrs.file || attrs.path, modinfoPath);
-			if (resolved) {
-				targets.push(resolved);
+		const tags = section.tagName.toLowerCase() === "entrypoints" ? "EntryPoint" : MODINFO_ACTION_TAGS.join("|");
+		const activations = [...modinfoElements(section.body, "OnModActivated", section.bodyStart)];
+		for (const { tagName, attrs, body, start } of modinfoElements(section.body, tags, section.bodyStart)) {
+			const mode = actionModeForTag(tagName);
+			const targets = attrs.file || attrs.path ? [attrs.file || attrs.path]
+				: mode === "entry" ? []
+				: body.includes("<") ? Array.from(modinfoElements(body, "File"), (file) => file.body.trim() || file.attrs.file || file.attrs.path)
+				: [body];
+			for (const target of targets) {
+				const path = resolveModinfoRelativePath(target, modinfoPath);
+				if (!path) continue;
+				const location = { path: modinfoPath, line: lineAt(start) };
+				actions.push({ tagName, mode, path, location });
+				if (/^UpdateDatabase$/i.test(tagName) && activations.some((event) => start >= event.bodyStart && start < event.bodyStart + event.body.length)) {
+					const key = path.toLowerCase();
+					if (!activationUpdates.has(key)) activationUpdates.set(key, { path, locations: [] });
+					activationUpdates.get(key).locations.push(location);
+				}
+				if (mode === "entry" && /^(?:InGame|FrontEnd)UIAddin$/i.test(attrs.type) && /\.(?:xml|lua)$/i.test(path)) {
+					// LoadNewContext receives the addin path without its extension.
+					uiContextPaths.add(path.toLowerCase().replace(/\.(xml|lua)$/, (_, ext) => ext === "xml" ? ".lua" : ".xml"));
+				}
 			}
-			fileMatch = filePattern.exec(body);
 		}
-		filesMatch = filesPattern.exec(text);
 	}
-	return unique(targets);
+	const uiCompanions = files.filter((file) => uiContextPaths.has(file.path.toLowerCase())).map(({ path }) => ({ mode: "ui", path }));
+	const repeatedUpdates = [...activationUpdates.values()].filter((item) => item.locations.length > 1).map(({ path, locations }) => ({
+		path: modinfoPath, kind: "Modinfo", severity: "high", locations,
+		summary: `${path.slice(modinfoPath.lastIndexOf("/") + 1)} is scheduled ${locations.length} times in OnModActivated.`,
+		advice: "Keep one UpdateDatabase action for this file so its rows are not applied twice.",
+	}));
+	return { actions, files, uiCompanions, repeatedUpdates };
 }
 
 function resolveModinfoRelativePath(target, modinfoPath) {
-	const normalized = normalizeDoctorPath(target)
-		.replace(/^\.\/+/, "")
-		.trim();
-	if (!normalized) {
-		return "";
+	const parts = [];
+	for (const part of normalizeDoctorPath(decodeXmlText(target).trim()).split("/")) {
+		if (!part || part === ".") continue;
+		if (part === "..") {
+			if (parts.length && parts.at(-1) !== "..") parts.pop();
+			else parts.push(".."); // Preserve out-of-package references as missing.
+		} else {
+			parts.push(part);
+		}
 	}
-	const baseDir = directoryName(modinfoPath);
-	if (!baseDir) {
-		return normalized;
-	}
-	if (normalized.startsWith(`${baseDir}/`)) {
-		return normalized;
-	}
-	return normalizeDoctorPath(`${baseDir}/${normalized}`);
+	return parts.length ? [directoryName(modinfoPath), ...parts].filter(Boolean).join("/") : "";
 }
 
-function collectUnwiredFiles(pkg, modinfoLoadPaths) {
+function collectUnwiredFiles(pkg, referencedPaths) {
 	if (!pkg.modinfoRecords.length) {
 		return [];
 	}
-	const loaded = new Set(modinfoLoadPaths.map((entry) => entry.toLowerCase()));
+	const referenced = new Set(referencedPaths.map((entry) => entry.toLowerCase()));
 	return [...pkg.sqlRecords, ...pkg.xmlRecords, ...pkg.luaRecords]
-		.filter((record) => !loaded.has(record.lowerPath))
-		.filter((record) => !/\/(sql|xml|lua)\//i.test(record.lowerPath))
+		.filter((record) => !referenced.has(record.lowerPath))
 		.map((record) => ({
 			path: record.path,
 			kind: record.lowerPath.endsWith(".sql") ? "SQL" : record.lowerPath.endsWith(".xml") ? "XML" : "Lua",
@@ -623,19 +578,18 @@ function collectListedOnlyFiles(pkg, modinfoListedPaths, modinfoLoadPaths) {
 
 function collectMissingProjectFiles(pkg, modinfoActionEntries, modinfoListedPaths) {
 	const knownPaths = new Set(pkg.records.map((record) => record.lowerPath));
-	const referencedPaths = unique([...modinfoListedPaths, ...modinfoActionEntries.map((entry) => entry.path)]);
+	const referencedPaths = uniqueByKey([...modinfoListedPaths, ...modinfoActionEntries.map((entry) => entry.path)], (path) => path.toLowerCase());
 	return referencedPaths
-		.filter((path) => /\.(sql|xml|lua)$/i.test(path))
 		.filter((path) => !knownPaths.has(path.toLowerCase()))
 		.map((path) => ({
 			path,
-			kind: path.toLowerCase().endsWith(".sql") ? "SQL" : path.toLowerCase().endsWith(".xml") ? "XML" : "Lua",
+			kind: baseName(path).match(/\.([^.]+)$/)?.[1].toUpperCase() || "File",
 			severity: "medium",
 			summary: `${baseName(path)} is named in .modinfo, but the file was not found in the uploaded folder.`,
 		}));
 }
 
-function collectWeakLuaBindings(pkg, modinfoActionEntries, modinfoListedPaths) {
+function collectWeakLuaBindings(pkg, modinfoActionEntries, modinfoListedPaths, vfsPaths) {
 	if (!pkg.luaRecords.length) {
 		return [];
 	}
@@ -650,22 +604,17 @@ function collectWeakLuaBindings(pkg, modinfoActionEntries, modinfoListedPaths) {
 	return pkg.luaRecords
 		.filter((record) => {
 			const modes = bindingMap.get(record.lowerPath) || [];
-			if (modes.some((mode) => ["gameplay", "ui", "entry"].includes(mode))) {
+			if (vfsPaths.has(record.lowerPath) || modes.some((mode) => ["gameplay", "ui", "entry"].includes(mode))) {
 				return false;
 			}
 			return listedSet.has(record.lowerPath) || modes.length > 0;
 		})
-		.map((record) => {
-			const modes = bindingMap.get(record.lowerPath) || [];
-			return {
-				path: record.path,
-				kind: "Lua",
-				severity: "low",
-				summary: modes.includes("import")
-					? `${baseName(record.path)} is imported, but it does not look attached to gameplay, UI, or an entry point.`
-					: `${baseName(record.path)} is present in .modinfo, but it does not look attached to gameplay, UI, or an entry point.`,
-			};
-		});
+		.map((record) => ({
+			path: record.path,
+			kind: "Lua",
+			severity: "low",
+			summary: `${baseName(record.path)} is present in .modinfo, but it does not look attached to gameplay, UI, or an entry point.`,
+		}));
 }
 
 function collectActionOrderIssues(pkg, modinfoActionEntries) {
@@ -673,7 +622,7 @@ function collectActionOrderIssues(pkg, modinfoActionEntries) {
 		return [];
 	}
 	const issues = [];
-	const actionEntries = modinfoActionEntries.filter((entry) => /\.(sql|xml|lua)$/i.test(entry.path));
+	const actionEntries = modinfoActionEntries.filter((entry) => entry.mode === "data" && /\.(sql|xml)$/i.test(entry.path));
 	const firstTextIndex = actionEntries.findIndex((entry) => entry.tagName === "UpdateText");
 	const firstDataIndex = actionEntries.findIndex((entry) => ["UpdateDatabase", "UpdateXML", "ReloadGameData"].includes(entry.tagName));
 	if (firstTextIndex >= 0 && (firstDataIndex < 0 || firstTextIndex < firstDataIndex)) {
@@ -707,7 +656,7 @@ function collectActionOrderIssues(pkg, modinfoActionEntries) {
 	return uniqueByKey(issues, (entry) => `${entry.kind}|${entry.path}|${entry.summary}`);
 }
 
-function collectModinfoReasoning(pkg, modinfoActionEntries, modinfoListedPaths) {
+function collectModinfoReasoning(pkg, modinfoActionEntries, modinfoListedPaths, vfsPaths) {
 	const issues = [];
 	const actionByPath = new Map();
 	for (const entry of modinfoActionEntries) {
@@ -716,29 +665,39 @@ function collectModinfoReasoning(pkg, modinfoActionEntries, modinfoListedPaths) 
 
 	for (const record of [...pkg.sqlRecords, ...pkg.xmlRecords, ...pkg.luaRecords]) {
 		const entries = actionByPath.get(record.lowerPath) || [];
-		const first = entries[0];
-		if (record.lowerPath.endsWith(".lua") && first && first.mode === "data") {
+		const dataAction = entries.find((entry) => entry.mode === "data");
+		const scriptAction = entries.find((entry) => ["gameplay", "ui", "entry"].includes(entry.mode));
+		const databaseFile = record.lowerPath.endsWith(".sql") || (record.lowerPath.endsWith(".xml") && /<GameData\b/i.test(record.text));
+		const updateDatabase = entries.find((entry) => /^UpdateDatabase$/i.test(entry.tagName));
+		if (updateDatabase && record.lowerPath.endsWith(".xml") && /^\s*<Context(?=[\s/>])/i.test(record.text.replace(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g, ""))) {
+			issues.push({
+				path: record.path, kind: "Modinfo", severity: "high", locations: [updateDatabase.location],
+				summary: `${baseName(record.path)} is a UI layout, not database XML.`,
+				advice: "Remove its UpdateDatabase action. Load the layout through its UI context, or use an InGameUIAddin entry point for a new in-game screen.",
+			});
+		}
+		if (record.lowerPath.endsWith(".lua") && dataAction) {
 			issues.push({
 				path: record.path,
 				kind: "Modinfo",
 				severity: "medium",
-				summary: `${baseName(record.path)} is Lua, but it is loaded through ${first.tagName}.`,
+				summary: `${baseName(record.path)} is Lua, but it is loaded through ${dataAction.tagName}.`,
 			});
 		}
-		if ((record.lowerPath.endsWith(".sql") || record.lowerPath.endsWith(".xml")) && first && ["gameplay", "ui", "entry"].includes(first.mode)) {
+		if (databaseFile && scriptAction) {
 			issues.push({
 				path: record.path,
 				kind: "Modinfo",
 				severity: "high",
-				summary: `${baseName(record.path)} is data, but it is wired like Lua through ${first.tagName}.`,
+				summary: `${baseName(record.path)} is database content, but it is wired through ${scriptAction.tagName}.`,
 			});
 		}
-		if ((record.lowerPath.endsWith(".sql") || record.lowerPath.endsWith(".xml")) && isLikelyTextDataRecord(record) && first && first.tagName !== "UpdateText") {
+		if (databaseFile && !dataAction && vfsPaths.has(record.lowerPath)) {
 			issues.push({
 				path: record.path,
 				kind: "Modinfo",
 				severity: "low",
-				summary: `${baseName(record.path)} looks like text data, but it does not use UpdateText.`,
+				summary: `${baseName(record.path)} is imported into VFS. Import alone does not apply database changes.`,
 			});
 		}
 	}
@@ -748,11 +707,10 @@ function collectModinfoReasoning(pkg, modinfoActionEntries, modinfoListedPaths) 
 		if (!listedSet.has(record.lowerPath)) {
 			continue;
 		}
-		if (!/\.(dds|gr2|fxsxml|ogg|wav|mp3|bnk)$/i.test(record.lowerPath)) {
+		if (!/\.(dds|gr2|fxsxml|ftsxml|fsmxml|ggxml|dge|ogg|wav|mp3|bnk)$/i.test(record.lowerPath)) {
 			continue;
 		}
-		const actions = actionByPath.get(record.lowerPath) || [];
-		if (actions.some((entry) => entry.mode === "import")) {
+		if (vfsPaths.has(record.lowerPath)) {
 			continue;
 		}
 		issues.push({
@@ -764,20 +722,6 @@ function collectModinfoReasoning(pkg, modinfoActionEntries, modinfoListedPaths) 
 	}
 
 	return uniqueByKey(issues, (entry) => `${entry.path}|${entry.summary}`);
-}
-
-function isLikelyTextDataRecord(record) {
-	if (/\/(?:text|texts|language|locali[sz]ation)\//i.test(record.path)) {
-		return true;
-	}
-	if (/^language_/i.test(extractFirstInsertedTable(record.text))) {
-		return true;
-	}
-	return /\bTXT_KEY_[A-Z0-9_]+\b/.test(record.text);
-}
-
-function extractFirstInsertedTable(text) {
-	return String(text || "").match(/\bINSERT(?:\s+OR\s+\w+)?\s+INTO\s+([A-Za-z_][\w]*)/i)?.[1] || "";
 }
 
 function collectArtAudioIssues({ packageName, sqlRecords, xmlRecords, logIssues }) {
@@ -792,27 +736,30 @@ function collectArtAudioIssues({ packageName, sqlRecords, xmlRecords, logIssues 
 				severity: "high",
 				path: issue.relatedPaths?.[0] || "",
 				summary: "Strategic view rows collide on StrategicViewType and TileType.",
+				sourceLog: issue.logName,
 				detail: "At least one strategic view entry is being inserted more than once.",
 				count: issue.count || 1,
 			});
 		}
-		if (issue.kind === "Invalid reference" && /ArtDefine_Landmarks/i.test(issue.title)) {
+		if (issue.kind === "Invalid reference" && /ArtDefine_Landmarks\.LayoutHandler\b/i.test(issue.title) && /does not exist in ArtDefine_LandmarkTypes\b/i.test(issue.excerpt)) {
 			const missingValue = issue.excerpt.match(/"([^"]+)"/)?.[1] || "";
 			issues.push({
 				kind: "Art",
 				severity: "high",
 				path: issue.relatedPaths?.[0] || "",
 				summary: `ArtDefine_Landmarks points at a missing landmark type${missingValue ? `: ${missingValue}` : ""}.`,
+				sourceLog: issue.logName,
 				detail: "A landmark row uses a LayoutHandler value that is not present in ArtDefine_LandmarkTypes.",
 				count: issue.count || 1,
 			});
 		}
-		if (issue.kind === "Missing entry" && /^Missing entry: UNIT_/i.test(issue.title)) {
+		if (issue.kind === "Missing entry" && /^Missing entry: UNIT_/i.test(issue.title) && /\bUnitGameplay2DScripts\b/i.test(issue.excerpt)) {
 			issues.push({
 				kind: "Audio",
 				severity: "medium",
 				path: issue.relatedPaths?.[0] || "",
 				summary: `${issue.title} in UnitGameplay2DScripts.`,
+				sourceLog: issue.logName,
 				detail: "A unit is missing a UnitGameplay2DScripts entry. This often shows up as a validation problem during XML checks.",
 				count: issue.count || 1,
 			});
@@ -823,78 +770,97 @@ function collectArtAudioIssues({ packageName, sqlRecords, xmlRecords, logIssues 
 
 function collectStrategicViewDataIssues(sqlRecords, xmlRecords) {
 	const byKey = new Map();
-	for (const record of sqlRecords) {
-		for (const statement of splitSqlStatements(record.text)) {
-			const parsed = parseInsertStatement(statement);
-			if (!parsed || parsed.table.toLowerCase() !== "artdefine_strategicview") {
-				continue;
+	for (const [records, readEntries] of [[sqlRecords, strategicViewSqlEntries], [xmlRecords, strategicViewXmlEntries]]) {
+		for (const record of records) {
+			const lineAt = sourceLineLookup(record.text);
+			for (const entry of readEntries(record.text)) {
+				const pair = JSON.stringify([entry.strategicViewType, entry.tileType]);
+				const locations = byKey.get(pair) || [];
+				locations.push({ path: record.path, line: lineAt(entry.offset) });
+				byKey.set(pair, locations);
 			}
-			const strategicViewTypeIndex = parsed.columns.indexOf("strategicviewtype");
-			const tileTypeIndex = parsed.columns.indexOf("tiletype");
-			if (strategicViewTypeIndex < 0 || tileTypeIndex < 0) {
-				continue;
-			}
-			for (const row of parsed.rows) {
-				const strategicViewType = unwrapSqlString(row[strategicViewTypeIndex]);
-				const tileType = unwrapSqlString(row[tileTypeIndex]);
-				if (!strategicViewType || !tileType) {
-					continue;
-				}
-				pushToMapArray(byKey, `${strategicViewType}|${tileType}`, record.path);
-			}
-		}
-	}
-
-	for (const record of xmlRecords) {
-		const rowPattern = /<(?:Row|ArtDefine_StrategicView)\b([^>]*)\/?>/gi;
-		let match = rowPattern.exec(record.text);
-		while (match) {
-			const attrs = parseXmlAttributes(match[1] || "");
-			const strategicViewType = attrs.strategicviewtype || "";
-			const tileType = attrs.tiletype || "";
-			if (strategicViewType && tileType) {
-				pushToMapArray(byKey, `${strategicViewType}|${tileType}`, record.path);
-			}
-			match = rowPattern.exec(record.text);
 		}
 	}
 
 	return [...byKey.entries()]
-		.filter(([, paths]) => unique(paths).length > 1)
-		.map(([key, paths]) => {
-			const [strategicViewType, tileType] = key.split("|");
-			const uniquePaths = unique(paths);
+		.filter(([, locations]) => locations.length > 1)
+		.map(([pair, locations]) => {
+			const [strategicViewType, tileType] = JSON.parse(pair);
 			return {
 				kind: "Art",
 				severity: "medium",
-				path: uniquePaths[0],
+				path: locations[0].path,
 				summary: `Strategic view key ${strategicViewType} / ${tileType} appears more than once.`,
-				detail: uniquePaths.join(" | "),
-				count: uniquePaths.length,
+				detail: locations.map(({ path, line }) => `${path}:${line}`).join(" | "),
+				count: locations.length,
+				locations,
 			};
 		});
+}
+
+function sourceLineLookup(text) {
+	const starts = [0];
+	for (const match of text.matchAll(/\r\n|\r|\n/g)) starts.push(match.index + match[0].length);
+	return (offset) => {
+		let low = 0;
+		let high = starts.length;
+		while (low + 1 < high) {
+			const middle = (low + high) >>> 1;
+			if (starts[middle] <= offset) low = middle;
+			else high = middle;
+		}
+		return low + 1;
+	};
+}
+
+function* strategicViewSqlEntries(text) {
+	for (const { code, start } of splitSqlStatementsWithOffsets(text)) {
+		const parsed = parseInsertStatement(code);
+		if (!parsed || parsed.table.toLowerCase() !== "artdefine_strategicview") continue;
+		const typeIndex = parsed.columns.indexOf("strategicviewtype");
+		const tileIndex = parsed.columns.indexOf("tiletype");
+		if (typeIndex < 0 || tileIndex < 0) continue;
+		for (const [index, row] of parsed.rows.entries()) {
+			const strategicViewType = sqlLiteralText(row[typeIndex]);
+			const tileType = sqlLiteralText(row[tileIndex]);
+			if (strategicViewType !== null && tileType !== null && Number.isInteger(parsed.rowOffsets[index])) {
+				yield { strategicViewType, tileType, offset: start + parsed.rowOffsets[index] };
+			}
+		}
+	}
+}
+
+function sqlLiteralText(value) {
+	const match = /^N?'((?:[^']|'')*)'(?:\s+AS\s+\w+)?\s*;?$/i.exec(String(value ?? "").trim());
+	return match ? match[1].replace(/''/g, "'") : null;
+}
+
+function* strategicViewXmlEntries(text) {
+	for (const { table, fields, offset } of iterateGameDataRows(text)) {
+		if (table.toLowerCase() !== "artdefine_strategicview") continue;
+		if (fields.strategicviewtype !== undefined && fields.tiletype !== undefined) {
+			yield { strategicViewType: fields.strategicviewtype, tileType: fields.tiletype, offset };
+		}
+	}
 }
 
 function collectIconAtlasIssues(sqlRecords, xmlRecords) {
 	const referenced = new Map();
 	const defined = new Set();
+	function reference(atlas, path) {
+		if (!referenced.has(atlas)) referenced.set(atlas, new Set());
+		referenced.get(atlas).add(path);
+	}
 
 	for (const record of xmlRecords) {
-		const referencePattern = /\bIconAtlas="([^"]+)"/gi;
-		let referenceMatch = referencePattern.exec(record.text);
-		while (referenceMatch) {
-			pushToMapArray(referenced, referenceMatch[1], record.path);
-			referenceMatch = referencePattern.exec(record.text);
+		const xml = record.text.replace(/<!--[\s\S]*?-->/g, "");
+		for (const match of xml.matchAll(/\bIconAtlas\s*=\s*["']([^"']+)["']|<IconAtlas>\s*([^<]+?)\s*<\/IconAtlas>/gi)) {
+			reference(match[1] || match[2], record.path);
 		}
-
-		const rowPattern = /<(?:Row|IconTextureAtlases)\b([^>]*)\/?>/gi;
-		let rowMatch = rowPattern.exec(record.text);
-		while (rowMatch) {
-			const attrs = parseXmlAttributes(rowMatch[1] || "");
-			if (attrs.atlas) {
-				defined.add(attrs.atlas);
+		for (const [, rows] of xml.matchAll(/<IconTextureAtlases\b[^>]*>([\s\S]*?)<\/IconTextureAtlases>/gi)) {
+			for (const match of rows.matchAll(/\bAtlas\s*=\s*["']([^"']+)["']|<Atlas>\s*([^<]+?)\s*<\/Atlas>/gi)) {
+				defined.add(match[1] || match[2]);
 			}
-			rowMatch = rowPattern.exec(record.text);
 		}
 	}
 
@@ -920,7 +886,7 @@ function collectIconAtlasIssues(sqlRecords, xmlRecords) {
 				for (const row of parsed.rows) {
 					const atlas = unwrapSqlString(row[iconAtlasIndex]);
 					if (atlas) {
-						pushToMapArray(referenced, atlas, record.path);
+						reference(atlas, record.path);
 					}
 				}
 			}
@@ -928,14 +894,14 @@ function collectIconAtlasIssues(sqlRecords, xmlRecords) {
 	}
 
 	return [...referenced.entries()]
-		.filter(([atlas]) => !defined.has(atlas))
+		.filter(([atlas]) => !defined.has(atlas) && !stockAtlases.has(atlas))
 		.map(([atlas, paths]) => ({
 			kind: "Art",
 			severity: "low",
-			path: unique(paths)[0],
-			summary: `Icon atlas ${atlas} is referenced, but no matching IconTextureAtlases row was found in the upload.`,
-			detail: unique(paths).join(" | "),
-			count: unique(paths).length,
+			path: [...paths][0],
+			summary: `Icon atlas ${atlas} was not found in this package or the stock atlas index. Check whether a dependency supplies it.`,
+			detail: [...paths].join(" | "),
+			count: paths.size,
 		}));
 }
 
@@ -962,10 +928,10 @@ function actionModeForTag(tagName) {
 
 function parseXmlAttributes(source) {
 	const attrs = {};
-	const attrPattern = /([A-Za-z_:][\w:.-]*)="([^"]*)"/g;
+	const attrPattern = /([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 	let match = attrPattern.exec(source);
 	while (match) {
-		attrs[String(match[1] || "").toLowerCase()] = String(match[2] || "");
+		attrs[match[1].toLowerCase()] = match[2] ?? match[3];
 		match = attrPattern.exec(source);
 	}
 	return attrs;
@@ -1014,20 +980,20 @@ function collectMissingTextKeys(pkg, textTagDefinitions) {
 		let match = keyPattern.exec(record.text);
 		while (match) {
 			const key = String(match[0] || "");
-			if (textTagDefinitions.has(key)) {
+			if (textTagDefinitions.has(key) || stockTextKeys.has(key)) {
 				match = keyPattern.exec(record.text);
 				continue;
 			}
-			pushToMapArray(references, key, record.path);
+			if (!references.has(key)) references.set(key, new Set());
+			references.get(key).add(record.path);
 			match = keyPattern.exec(record.text);
 		}
 	}
 
 	return [...references.entries()]
-		.filter(([, paths]) => paths.length)
 		.map(([key, paths]) => ({
 			key,
-			paths,
+			paths: [...paths],
 			severity: "low",
 			summary: `${key} is referenced, but no matching text entry was found in the uploaded files.`,
 		}))
@@ -1051,11 +1017,9 @@ function collectTouchedTables(sqlRecords, xmlRecords) {
 
 function extractSqlTouchedTables(text) {
 	const tables = [];
-	const pattern = /\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|UPDATE|DELETE\s+FROM)\s+([A-Za-z_][\w]*)/gi;
-	let match = pattern.exec(text);
-	while (match) {
-		tables.push(String(match[1] || ""));
-		match = pattern.exec(text);
+	for (const statement of splitSqlStatements(text)) {
+		const mutation = readSqlMutation(statement);
+		if (mutation) tables.push(mutation.table);
 	}
 	return unique(tables);
 }
@@ -1071,18 +1035,46 @@ function extractXmlTouchedTables(text) {
 	return unique(tables);
 }
 
+// The scanner also runs in a worker without DOMParser. Track element depth so
+// only a table's direct Row elements and their direct scalar fields contribute.
+function* iterateGameDataRows(xml) {
+	const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<![^>]*>|<(\/?)([\w:.-]+)\b((?:[^"'<>]|"[^"]*"|'[^']*')*)>|([^<]+)/g;
+	const stack = [];
+	let fields = null;
+	let fieldText = "";
+	let rowOffset = 0;
+	for (const match of xml.matchAll(tokens)) {
+		const [, cdata, closing, name, attrs, text] = match;
+		if (!name) {
+			if (fields && stack.length === 4) fieldText += cdata ?? decodeXmlText(text);
+			continue;
+		}
+		if (!closing) {
+			stack.push(name);
+			if (stack.length === 3 && /^GameData$/i.test(stack[0]) && /^(Row|InsertOrAbort)$/i.test(name)) {
+				fields = Object.create(null);
+				rowOffset = match.index;
+				for (const [key, value] of Object.entries(parseXmlAttributes(attrs))) fields[key] = decodeXmlText(value);
+			} else if (fields && stack.length === 4) {
+				fieldText = "";
+			}
+			if (!attrs.trimEnd().endsWith("/")) continue;
+		}
+		if (stack.at(-1) !== name) return;
+		if (fields && stack.length === 4) fields[name.toLowerCase()] = fieldText.trim();
+		if (fields && stack.length === 3) {
+			yield { table: stack[1], fields, offset: rowOffset, operation: name };
+			fields = null;
+		}
+		stack.pop();
+	}
+}
+
 function collectTypeDefinitions(sqlRecords, xmlRecords) {
 	const definitions = new Map();
 	for (const record of xmlRecords) {
-		const typePattern = /\bType\s*=\s*"([A-Z0-9_]+)"/g;
-		let match = typePattern.exec(record.text);
-		while (match) {
-			pushTypeDefinition(definitions, {
-				type: match[1],
-				path: record.path,
-				source: "XML",
-			});
-			match = typePattern.exec(record.text);
+		for (const { table, fields } of iterateGameDataRows(record.text)) {
+			if (fields.type) pushTypeDefinition(definitions, { table, type: fields.type, path: record.path, source: "XML" });
 		}
 	}
 
@@ -1095,10 +1087,8 @@ function collectTypeDefinitions(sqlRecords, xmlRecords) {
 }
 
 function pushTypeDefinition(definitions, entry) {
-	const key = String(entry.type || "");
-	if (!key) {
-		return;
-	}
+	// SQLite table identifiers are case insensitive; Type column values are data.
+	const key = JSON.stringify([entry.table.toLowerCase(), entry.type]);
 	const list = definitions.get(key) || [];
 	list.push(entry);
 	definitions.set(key, list);
@@ -1112,10 +1102,8 @@ function extractSqlTypeDefinitions(text, path) {
 			continue;
 		}
 		for (const row of parsed.rows) {
-			const rawValue = row[parsed.typeIndex];
-			const direct = unwrapSqlString(rawValue);
-			const fallbackMatch = String(rawValue || "").match(/'([A-Z0-9_]+)'/);
-			const type = /^[A-Z0-9_]+$/.test(direct) ? direct : fallbackMatch?.[1] || "";
+			// A SELECT expression or source column is not a known literal Type.
+			const type = sqlLiteralText(row[parsed.typeIndex]);
 			if (!type) {
 				continue;
 			}
@@ -1130,49 +1118,120 @@ function extractSqlTypeDefinitions(text, path) {
 	return definitions;
 }
 
-function splitSqlStatements(source) {
-	const statements = [];
-	let current = "";
-	let inString = false;
-	for (let index = 0; index < source.length; index += 1) {
-		const char = source[index];
-		const next = source[index + 1];
-		current += char;
-		if (inString) {
-			if (char === "'" && next === "'") {
-				current += next;
-				index += 1;
-				continue;
-			}
-			if (char === "'") {
-				inString = false;
-			}
+// Keep SQLite comments, quoted identifiers, literals, and bind parameters atomic.
+const SQL_TOKEN = /--[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:''|[^'])*(?:'|$)|"(?:""|[^"])*(?:"|$)|\x60(?:\x60\x60|[^\x60])*(?:\x60|$)|\[[^\]]*(?:\]|$)|[:@$]?[\w$\p{L}\p{M}]+|[^\s]/gu;
+
+// Offsets index the original JS string. The optional terminator is included;
+// code masks interior comments without changing character offsets or newlines.
+export function* splitSqlStatementsWithOffsets(source) {
+	let start = -1;
+	let end = 0;
+	let comments = [];
+	let header = "";
+	let trigger = false;
+	let previous = "";
+	function entry() {
+		const statement = source.slice(start, end);
+		let cursor = start;
+		const parts = [];
+		for (const [from, to] of comments) {
+			if (from >= end) break;
+			parts.push(source.slice(cursor, from), source.slice(from, to).replace(/[^\r\n]/g, " "));
+			cursor = to;
+		}
+		return { statement, start, end, code: parts.length ? parts.join("") + source.slice(cursor, end) : statement };
+	}
+	for (const { 0: token, index } of source.matchAll(SQL_TOKEN)) {
+		if (token.startsWith("--") || token.startsWith("/*")) {
+			if (start >= 0) comments.push([index, index + token.length]);
 			continue;
 		}
-		if (char === "'") {
-			inString = true;
-			continue;
+		if (start < 0) {
+			if (token === ";") continue;
+			start = index;
+			header = token.toUpperCase();
+			trigger = false;
+		} else if (header === "CREATE" || header === "CREATE TEMP") {
+			if (/^TRIGGER$/i.test(token)) trigger = true;
+			header = header === "CREATE" && /^(TEMP|TEMPORARY)$/i.test(token) ? "CREATE TEMP" : "";
 		}
-		if (char === ";") {
-			const trimmed = current.trim();
-			if (trimmed) {
-				statements.push(trimmed);
-			}
-			current = "";
+		end = index + token.length;
+		// Trigger programs contain semicolons; the body's final command ends in "; END".
+		if (trigger && previous === ";" && /^END$/i.test(token)) trigger = false;
+		if (token === ";" && !trigger) {
+			yield entry();
+			start = -1;
+			comments = [];
+		}
+		previous = token;
+	}
+	if (start >= 0) yield entry();
+}
+
+function* splitSqlStatements(source) {
+	for (const { code } of splitSqlStatementsWithOffsets(source)) yield code;
+}
+
+function* outerSqlTokens(statement) {
+	let depth = 0;
+	for (const [token] of statement.matchAll(SQL_TOKEN)) {
+		if (token === "(") {
+			if (!depth) yield "()";
+			depth++;
+		} else if (token === ")") {
+			depth--;
+		} else if (!depth) {
+			yield token;
 		}
 	}
-	if (current.trim()) {
-		statements.push(current.trim());
+}
+
+function readSqlMutation(statement) {
+	const tokens = outerSqlTokens(statement);
+	const next = () => tokens.next().value || "";
+	let action = next().toUpperCase();
+	if (action === "WITH") {
+		// CTE bodies have been collapsed; stop at the outer command, even if it's a SELECT.
+		do {
+			action = next().toUpperCase();
+		} while (action && !/^(?:UPDATE|DELETE|INSERT|REPLACE|SELECT|VALUES)$/.test(action));
 	}
-	return statements;
+	if (!["UPDATE", "DELETE", "INSERT", "REPLACE"].includes(action)) return null;
+	let target = next();
+	if (["UPDATE", "INSERT"].includes(action) && /^OR$/i.test(target)) {
+		if (!/^(?:ROLLBACK|ABORT|REPLACE|FAIL|IGNORE)$/i.test(next())) return null;
+		target = next();
+	}
+	if (action === "DELETE" || action === "INSERT" || action === "REPLACE") {
+		if (target.toUpperCase() !== (action === "DELETE" ? "FROM" : "INTO")) return null;
+		target = next();
+	}
+	let afterTable = next();
+	if (afterTable === ".") {
+		target = next();
+		afterTable = next();
+	}
+	let table = target;
+	if (/^["'\x60\[]/.test(table)) {
+		const quote = table[0];
+		table = table.slice(1, -1);
+		if (quote !== "[") table = table.replaceAll(quote + quote, quote);
+	} else if (!/^[\w$\u0080-\uFFFF]+$/u.test(table)) {
+		return null;
+	}
+	if (action === "DELETE" || action === "UPDATE") {
+		while (afterTable && !/^WHERE$/i.test(afterTable)) afterTable = next();
+	}
+	return { table, action: action === "DELETE" ? "DELETE FROM" : action, hasWhere: /^WHERE$/i.test(afterTable) };
 }
 
 function parseInsertStatement(statement) {
-	const headerMatch = statement.match(/INSERT(?:\s+OR\s+\w+)?\s+INTO\s+([A-Za-z_][\w]*)\s*\(([^)]*)\)\s*/i);
+	const identifier = '(?:[A-Za-z_][\\w]*|"(?:""|[^"])+"|`(?:``|[^`])+`|\\[[^\\]]+\\])';
+	const headerMatch = statement.match(new RegExp(`^INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO\\s+(?:${identifier}\\s*\\.\\s*)?(${identifier})\\s*\\(([^)]*)\\)\\s*`, "i"));
 	if (!headerMatch) {
 		return null;
 	}
-	const table = String(headerMatch[1] || "");
+	const table = String(headerMatch[1] || "").replace(/^["`\[]|["`\]]$/g, "").replace(/""/g, '"').replace(/``/g, "`");
 	const columns = String(headerMatch[2] || "")
 		.split(",")
 		.map((column) =>
@@ -1182,35 +1241,46 @@ function parseInsertStatement(statement) {
 				.toLowerCase(),
 		);
 	const typeIndex = columns.indexOf("type");
-	const afterHeader = statement.slice(headerMatch.index + headerMatch[0].length).trim();
+	const headerEnd = headerMatch[0].length;
+	const afterHeader = statement.slice(headerEnd);
+	const rowOffsets = [];
 	if (/^values\b/i.test(afterHeader)) {
+		const valuesEnd = /^values\b\s*/i.exec(afterHeader)[0].length;
+		const rows = parseSqlTuples(afterHeader.slice(valuesEnd), rowOffsets);
 		return {
 			table,
 			columns,
 			typeIndex,
-			rows: parseSqlTuples(afterHeader.replace(/^values\b/i, "").trim()),
+			rows,
+			rowOffsets: rowOffsets.map((offset) => headerEnd + valuesEnd + offset),
 		};
 	}
 	if (/^select\b/i.test(afterHeader)) {
+		const rows = parseInsertSelectRows(afterHeader, rowOffsets);
 		return {
 			table,
 			columns,
 			typeIndex,
-			rows: parseInsertSelectRows(afterHeader),
+			rows,
+			rowOffsets: rowOffsets.map((offset) => headerEnd + offset),
 		};
 	}
 	return null;
 }
 
-function parseInsertSelectRows(source) {
+function parseInsertSelectRows(source, rowOffsets = []) {
 	const rows = [];
 	const segments = splitUnionSelectSegments(source);
+	let cursor = 0;
 	for (const segment of segments) {
+		const offset = source.indexOf(segment, cursor);
+		cursor = offset + segment.length;
 		const clause = extractSelectClause(segment);
 		if (!clause) {
 			continue;
 		}
 		rows.push(splitTopLevelCsv(clause).map((entry) => entry.trim()));
+		rowOffsets.push(offset);
 	}
 	return rows;
 }
@@ -1355,12 +1425,13 @@ function splitTopLevelCsv(source) {
 	return values;
 }
 
-function parseSqlTuples(source) {
+function parseSqlTuples(source, rowOffsets = []) {
 	const tuples = [];
 	let tuple = [];
 	let value = "";
 	let depth = 0;
 	let inString = false;
+	let tupleOffset = 0;
 	for (let index = 0; index < source.length; index += 1) {
 		const char = source[index];
 		const next = source[index + 1];
@@ -1382,6 +1453,7 @@ function parseSqlTuples(source) {
 			continue;
 		}
 		if (char === "(") {
+			if (depth === 0) tupleOffset = index;
 			if (depth > 0) {
 				value += char;
 			}
@@ -1393,6 +1465,7 @@ function parseSqlTuples(source) {
 			if (depth === 0) {
 				tuple.push(value.trim());
 				tuples.push(tuple);
+				rowOffsets.push(tupleOffset);
 				tuple = [];
 				value = "";
 			} else {
@@ -1429,29 +1502,22 @@ function unwrapSqlString(value) {
 function collectSqlOverrides(sqlRecords) {
 	const issues = [];
 	for (const record of sqlRecords) {
-		for (const statement of splitSqlStatements(record.text)) {
-			const match = statement.match(/^(UPDATE|DELETE\s+FROM)\s+([A-Za-z_][\w]*)\b([\s\S]*)$/i);
-			if (!match) {
-				continue;
-			}
-			const action = String(match[1] || "").toUpperCase();
-			const table = String(match[2] || "");
-			const tail = String(match[3] || "");
-			const hasWhere = /\bWHERE\b/i.test(tail);
-			const hasExists = /\bEXISTS\s*\(/i.test(statement);
-			const riskyTable = HIGH_CONFLICT_TABLES.has(table.toLowerCase());
-			const severity = !hasWhere ? "high" : riskyTable && !hasExists ? "medium" : "";
-			if (!severity) {
-				continue;
-			}
+		let lineAt;
+		for (const { statement, start, code } of splitSqlStatementsWithOffsets(record.text)) {
+			const mutation = readSqlMutation(code);
+			if (!mutation || mutation.hasWhere || !["UPDATE", "DELETE FROM"].includes(mutation.action)) continue;
+			const { action, table } = mutation;
+			lineAt ??= sourceLineLookup(record.text);
 			issues.push({
 				kind: "SQL override",
-				severity,
+				severity: "high",
 				path: record.path,
+				line: lineAt(start),
+				excerpt: statement.length > 240 ? statement.slice(0, 237) + "..." : statement,
 				table,
 				action,
-				needsGuard: riskyTable && hasWhere && !hasExists,
-				summary: !hasWhere ? `${action} on ${table} runs without a WHERE clause.` : `${action} on ${table} has no EXISTS safety check.`,
+				needsGuard: true,
+				summary: `${action} on ${table} runs without an outer WHERE clause.`,
 				links: buildSchemaLink(table),
 			});
 		}
@@ -1487,60 +1553,31 @@ function collectXmlOverrides(xmlRecords) {
 	return issues;
 }
 
-function buildEcosystemNotes({ packageName, detectedEcosystems, modinfoRelations, sqlRecords, xmlRecords, luaRecords, riskyOverrides }) {
+function buildEcosystemNotes({ packageName, detectedEcosystems, ecosystemRelations, hasManifest }) {
 	const notes = [];
-	const hasCpRelation = modinfoRelations.some((relation) => relation.id === COMMUNITY_PATCH_SHARED_ID || /community patch/i.test(relation.title));
-	const hasVmcRelation = modinfoRelations.some((relation) => relation.id === COMMUNITY_PATCH_SHARED_ID && (Number(relation.minversion || 0) >= 72 || /various mod components/i.test(relation.title)));
-	const hasCbpRelation = modinfoRelations.some((relation) => relation.id === COMMUNITY_BALANCE_PATCH_ID || /community balance patch|vox populi/i.test(relation.title));
-	const hasJfdRelation = modinfoRelations.some(
-		(relation) =>
-			[JFD_CULTURAL_DIVERSITY_ID, JFD_EVENTS_DECISIONS_ID, JFD_RTP_ID, JFD_CID_ID].includes(relation.id) || /jfd|rise to power|cultural diversity|cities in development/i.test(relation.title),
-	);
-	const touchedTables = unique([...sqlRecords, ...xmlRecords].flatMap((record) => extractSqlTouchedTables(record.text))).filter(Boolean);
-
-	if (touchedTables.some((table) => HIGH_CONFLICT_TABLES.has(String(table).toLowerCase()))) {
-		notes.push({
-			severity: riskyOverrides.some((entry) => entry.severity === "high") ? "high" : "medium",
-			title: packageName ? `${packageName}: touches high-conflict core tables` : "Touches high-conflict core tables",
-			copy: `This package edits shared core tables such as ${touchedTables
-				.filter((table) => HIGH_CONFLICT_TABLES.has(String(table).toLowerCase()))
-				.slice(0, 6)
-				.join(", ")}${touchedTables.length > 6 ? ", and more" : ""}.`,
-		});
+	for (const { key, label, files } of detectedEcosystems) {
+		// A block is not support, but it is an explicit decision about that ecosystem.
+		const signaled = ecosystemRelations.some((rel) =>
+			rel.key === key || (key === "sharedDll" && rel.key !== "jfd") ||
+			(rel.key === "sharedDll" && ["communityPatch", "vmc"].includes(key)) ||
+			(rel.key === "voxPopuli" && key === "communityPatch"));
+		if (hasManifest && !signaled) {
+			notes.push({
+				severity: "low",
+				title: `${packageName}: review ${label} compatibility metadata`,
+				copy: `${files.join(", ")} uses a recognizable API or table, but the manifest has no matching relation. Optional compatibility code does not imply a required dependency.`,
+			});
+		}
 	}
-
-	if ((hasCpRelation || hasCbpRelation) && !luaRecords.some((record) => /\bModding\.GetActivatedMods\b|\bGame_IsCPActive\b|\bGame_IsVMCActive\b/i.test(record.text))) {
-		notes.push({
-			severity: "low",
-			title: `${packageName}: DLL relation present, but no active mod check found`,
-			copy: "This may be fine for SQL only support, but mixed Lua behavior usually benefits from an active mod safety check.",
-		});
+	for (const rel of ecosystemRelations) {
+		if (rel.key === "vmc" && !/^blocks$/i.test(rel.section) && rel.id.toLowerCase() === COMMUNITY_PATCH_SHARED_ID && Number(rel.minversion) < 72) {
+			notes.push({
+				severity: "low",
+				title: `${packageName}: VMC relation may be ambiguous`,
+				copy: `${rel.path}: VMC and Community Patch share this mod ID. Check the minimum version on this relation.`,
+			});
+		}
 	}
-
-	if (detectedEcosystems.some((entry) => entry.key === "jfd") && !hasJfdRelation) {
-		notes.push({
-			severity: "medium",
-			title: `${packageName}: JFD-related code detected without modinfo signaling`,
-			copy: "Files mention JFD ecosystem content, but the .modinfo does not clearly advertise the compatibility path.",
-		});
-	}
-
-	if (detectedEcosystems.some((entry) => ["communityPatch", "vmc", "voxPopuli"].includes(entry.key)) && !hasCpRelation && !hasVmcRelation && !hasCbpRelation) {
-		notes.push({
-			severity: "medium",
-			title: `${packageName}: DLL related code found without a matching modinfo relation`,
-			copy: "The uploaded files mention CP, VMC, or VP behavior, but the .modinfo does not expose a matching dependency or reference.",
-		});
-	}
-
-	if (hasVmcRelation && !modinfoRelations.some((relation) => Number(relation.minversion || 0) >= 72)) {
-		notes.push({
-			severity: "low",
-			title: `${packageName}: VMC relation may be ambiguous`,
-			copy: "VMC and Community Patch can share the same base mod ID. If you mean VMC, keep the minversion high enough to distinguish it.",
-		});
-	}
-
 	return notes;
 }
 
@@ -1550,12 +1587,12 @@ function collectLogIssues(logRecords, records, touchedTables, packageNameByPath 
 	const correlationIndex = buildCorrelationIndex(records, touchedTables, packageNameByPath);
 	for (const record of logRecords) {
 		const lines = record.text.split(/\r?\n/);
-		for (const line of lines) {
+		for (const [index, line] of lines.entries()) {
 			const issue = parseLogLine(line, record.path, correlationIndex);
 			if (!issue) {
 				continue;
 			}
-			const key = issue.groupKey || `${issue.kind}|${issue.table || ""}|${issue.fileHint || ""}|${issue.excerpt}`;
+			const key = record.path + "|" + (issue.groupKey || issue.excerpt);
 			const existing = seen.get(key);
 			if (existing) {
 				existing.count += 1;
@@ -1563,7 +1600,7 @@ function collectLogIssues(logRecords, records, touchedTables, packageNameByPath 
 				existing.relatedPackages = unique([...(existing.relatedPackages || []), ...(issue.relatedPackages || [])]);
 				continue;
 			}
-			const next = { ...issue, count: 1 };
+			const next = { ...issue, excerpt: line.trim(), count: 1, logPath: record.path, lineNumber: index + 1, partialLog: Boolean(record.partialLog) };
 			seen.set(key, next);
 			issues.push(next);
 		}
@@ -1580,7 +1617,6 @@ function buildCorrelationIndex(records, touchedTables, packageNameByPath = new M
 		fileByBase,
 		touchedTables,
 		packageNameByPath,
-		knownPackageNames: unique([...packageNameByPath.values()]).sort(),
 	};
 }
 
@@ -1623,7 +1659,7 @@ function parseLogLine(line, path, correlationIndex) {
 		);
 	}
 
-	const noColumn = text.match(/(?:has no column named|no such column[:\s]+)([A-Za-z_][\w]*)/i);
+	const noColumn = text.match(/(?:has no column named\s+|no such column[:\s]+)([A-Za-z_][\w.]*)/i);
 	if (noColumn) {
 		return withCorrelatedPackages(
 			{
@@ -1638,7 +1674,7 @@ function parseLogLine(line, path, correlationIndex) {
 				links: buildIssueLinks({ table: tableFromText, isLua: false }),
 				nextSteps: [
 					"Check the target table in Schema Browser and confirm the column name matches the current schema.",
-					"If this column only exists under VP, CP, or VMC, move it into a guarded compatibility file.",
+					"If a dependency adds the column, confirm it is active and creates the column before this statement runs.",
 				],
 			},
 			unique([...fileMatches, ...tableMatches]),
@@ -1646,7 +1682,7 @@ function parseLogLine(line, path, correlationIndex) {
 		);
 	}
 
-	const constraint = text.match(/constraint failed[:\s]+([A-Za-z_][\w.]*)/i);
+	const constraint = text.match(/constraint failed:\s*([A-Za-z_][\w.]*(?:,\s*[A-Za-z_][\w.]*)*)/i);
 	if (constraint) {
 		return withCorrelatedPackages(
 			{
@@ -1659,7 +1695,9 @@ function parseLogLine(line, path, correlationIndex) {
 				table: tableFromText,
 				fileHint,
 				links: buildIssueLinks({ table: tableFromText, isLua: false }),
-				nextSteps: ["Check whether the row points at a Type or text key that does not exist yet.", "Confirm required parent rows load before the row that references them."],
+				nextSteps: /\bUNIQUE constraint/i.test(text)
+					? ["Find the INSERT for the reported key. Check whether the same key already exists in the game database or is inserted twice."]
+					: ["Check the constraint named in the log and inspect the values supplied by the failing statement."],
 			},
 			unique([...fileMatches, ...tableMatches]),
 			correlationIndex,
@@ -1743,7 +1781,7 @@ function parseLogLine(line, path, correlationIndex) {
 				logName: baseName(path),
 				severity: "high",
 				kind: "Lua runtime error",
-				groupKey: `lua-runtime|${fileHint || baseName(path)}`,
+				groupKey: "lua-runtime|" + normalizeLogExcerpt(text),
 				title: "Lua runtime error",
 				excerpt: text,
 				table: "",
@@ -1871,16 +1909,12 @@ function resolvePackageNames(paths, correlationIndex) {
 			relatedPackages.push(packageName);
 		}
 	}
-	if (!relatedPackages.length && correlationIndex.knownPackageNames.length === 1) {
-		return correlationIndex.knownPackageNames;
-	}
 	return unique(relatedPackages).sort();
 }
 
 function normalizeLogExcerpt(text) {
 	return String(text || "")
-		.toLowerCase()
-		.replace(/\d+/g, "#")
+		.replace(/^(?:\[[\d.]+\]\s*|\d+\t)/, "")
 		.replace(/\s+/g, " ")
 		.trim();
 }
@@ -1923,88 +1957,43 @@ function extractTableHint(text) {
 	return match ? match[1] : "";
 }
 
-function buildDllFindings({ packageName, detectedEcosystems, modinfoRelations, luaRecords, sqlRecords }) {
-	const findings = [];
-	const cpRefs = modinfoRelations.filter((relation) => relation.id === COMMUNITY_PATCH_SHARED_ID || /community patch/i.test(relation.title));
-	const vmcRefs = modinfoRelations.filter((relation) => (relation.id === COMMUNITY_PATCH_SHARED_ID && Number(relation.minversion || 0) >= 72) || /various mod components/i.test(relation.title));
-	const cbpRefs = modinfoRelations.filter((relation) => relation.id === COMMUNITY_BALANCE_PATCH_ID || /community balance patch|vox populi/i.test(relation.title));
-	const hasLuaChecks = luaRecords.some((record) => /\bModding\.GetActivatedMods\b|\bGame_IsCPActive\b|\bGame_IsVMCActive\b/i.test(record.text));
-	const usesDllKeywords = detectedEcosystems.some((entry) => ["communityPatch", "vmc", "voxPopuli"].includes(entry.key));
-
-	if (vmcRefs.length) {
-		findings.push({
+function buildDllFindings({ packageName, detectedEcosystems, ecosystemRelations }) {
+	return detectedEcosystems.filter(({ key }) => key !== "jfd").map(({ key, label, files }) => {
+		const relations = ecosystemRelations.filter((rel) => rel.key === key && !/^blocks$/i.test(rel.section));
+		if (relations.length) {
+			return {
+				severity: "low",
+				title: `${packageName}: ${label} relation detected`,
+				copy: relations.map((rel) => `${rel.path}: <${rel.section}> (${rel.title || rel.id})`).join("; "),
+			};
+		}
+		return {
 			severity: "low",
-			title: `${packageName}: VMC relation detected`,
-			copy: `Found ${vmcRefs.length} modinfo relation${vmcRefs.length === 1 ? "" : "s"} pointing at Various Mod Components.`,
-		});
-	}
-	if (cpRefs.length) {
-		findings.push({
-			severity: "low",
-			title: `${packageName}: Community Patch relation detected`,
-			copy: `Found ${cpRefs.length} modinfo relation${cpRefs.length === 1 ? "" : "s"} pointing at Community Patch.`,
-		});
-	}
-	if (cbpRefs.length) {
-		findings.push({
-			severity: "low",
-			title: `${packageName}: Community Balance Patch / VP relation detected`,
-			copy: `Found ${cbpRefs.length} modinfo relation${cbpRefs.length === 1 ? "" : "s"} pointing at Community Balance Patch or Vox Populi.`,
-		});
-	}
-	if (usesDllKeywords && !hasLuaChecks) {
-		findings.push({
-			severity: "medium",
-			title: `${packageName}: DLL related content, but no active mod safety check found`,
-			copy: "The files mention VMC, CP, or VP, but no clear Modding.GetActivatedMods check was found in Lua.",
-		});
-	}
-	if (!cpRefs.length && !vmcRefs.length && !cbpRefs.length) {
-		findings.push({
-			severity: "low",
-			title: `${packageName}: no DLL relation found in .modinfo`,
-			copy: "No VMC, Community Patch, or Community Balance Patch dependency or reference was found in uploaded .modinfo files.",
-		});
-	}
-	if (sqlRecords.some((record) => /\b(Defines|Policies|Traits|Beliefs|Technologies|Units|Buildings)\b/i.test(record.text)) && !cpRefs.length && !cbpRefs.length) {
-		findings.push({
-			severity: "low",
-			title: `${packageName}: shared balance tables touched`,
-			copy: "This package edits tables that overhauls often rebalance. If a VP or CP compatibility file is planned, keep those edits isolated and guarded.",
-		});
-	}
-
-	return findings;
+			title: `${packageName}: ${label} API or table detected`,
+			copy: `Source: ${files.join(", ")}. This indicates a compatibility path, not necessarily a required DLL.`,
+		};
+	});
 }
 
 function buildModpackCollisions(packageAnalyses) {
 	const typeMap = new Map();
 	for (const pkg of packageAnalyses) {
-		for (const [type, entries] of pkg.typeDefinitions.entries()) {
-			const bucket = typeMap.get(type) || [];
-			for (const entry of entries) {
-				bucket.push({
-					...entry,
-					packageName: pkg.name,
-				});
-			}
-			typeMap.set(type, bucket);
+		for (const [key, entries] of pkg.typeDefinitions) {
+			const bucket = typeMap.get(key) || { type: entries[0].type, table: entries[0].table, entries: [], packageNames: [] };
+			// One contribution per package root, even when two manifests share a title.
+			bucket.packageNames.push(pkg.name);
+			for (const entry of entries) bucket.entries.push({ ...entry, packageName: pkg.name, packageRoot: pkg.rootPath });
+			typeMap.set(key, bucket);
 		}
 	}
 
-	return [...typeMap.entries()]
-		.map(([type, entries]) => ({
-			type,
-			entries,
-			packageNames: unique(entries.map((entry) => entry.packageName)),
-		}))
+	return [...typeMap.values()]
 		.filter((entry) => entry.packageNames.length > 1)
 		.sort((left, right) => right.packageNames.length - left.packageNames.length || left.type.localeCompare(right.type));
 }
 
 function buildLikelyRootCauses({ logIssues, riskyOverrides, missingProjectFiles, actionOrderIssues, artAudioIssues, modinfoReasoning }) {
 	const causes = [];
-	const validationStage = (logIssues || []).find((issue) => issue.kind === "Validation stage");
 	const dllLoadStage = (logIssues || []).find((issue) => issue.kind === "DLL load stage");
 	const invalidReferences = collapseCauseEntries(
 		(logIssues || []).filter((issue) => issue.kind === "Invalid reference"),
@@ -2049,9 +2038,9 @@ function buildLikelyRootCauses({ logIssues, riskyOverrides, missingProjectFiles,
 			signature: `root|invalid-reference|${top.summary}`,
 			severity: "high",
 			score: 160 + top.count * 4,
-			title: "Broken table reference is the most likely crash cause",
-			copy: `${top.count} invalid reference issue${top.count === 1 ? "" : "s"} point at missing parent rows. ${validationStage ? `The stopwatch log shows the break during foreign key validation.` : "This usually breaks during foreign key validation."}`,
-			evidence: [top.summary, top.path ? `First file: ${top.path}` : "", top.packageNames.length ? `Likely mod: ${top.packageNames.join(", ")}` : ""].filter(Boolean),
+			title: "Check the unresolved database reference",
+			copy: "The log names a reference the game could not resolve. Check the exact key and whether the file or dependency that defines it loaded.",
+			evidence: [top.summary, top.path ? `Related file: ${top.path}` : "", top.packageNames.length ? `Related packages: ${top.packageNames.join(", ")}` : ""].filter(Boolean),
 		});
 	}
 
@@ -2073,8 +2062,8 @@ function buildLikelyRootCauses({ logIssues, riskyOverrides, missingProjectFiles,
 			signature: `root|strategic-view|${top.summary}`,
 			severity: "high",
 			score: 145 + top.count * 3,
-			title: "Strategic view rows are colliding",
-			copy: `The scan found repeated strategic view keys or constraint failures. Remove duplicate ArtDefine_StrategicView rows so each StrategicViewType and TileType pair is only inserted once.`,
+			title: "Check repeated Strategic View keys",
+			copy: "Compare the rows for the same StrategicViewType and TileType. Check whether both run and whether the second insert intentionally ignores or replaces the first.",
 			evidence: [top.summary, top.path ? `First file: ${top.path}` : ""].filter(Boolean),
 		});
 	}
@@ -2098,7 +2087,7 @@ function buildLikelyRootCauses({ logIssues, riskyOverrides, missingProjectFiles,
 			severity: "medium",
 			score: 120 + top.count * 2,
 			title: "One or more icon atlases look undefined",
-			copy: `The scan found icon atlas names that are referenced but not defined in the uploaded data. Add the atlas row, fix the atlas name, or load the atlas file earlier.`,
+			copy: "Check whether a dependency provides the atlas before adding a row. The scanner can only confirm names in this package and its stock atlas index.",
 			evidence: [top.summary, top.path ? `First file: ${top.path}` : ""].filter(Boolean),
 		});
 	}
@@ -2109,8 +2098,8 @@ function buildLikelyRootCauses({ logIssues, riskyOverrides, missingProjectFiles,
 			signature: `root|override|${top.summary}`,
 			severity: "medium",
 			score: 105 + top.count * 2,
-			title: "A broad data override may be breaking shared content",
-			copy: `One or more UPDATE or DELETE statements run without a narrow safety check. These broad edits can break other mods, DLL paths, or base data assumptions.`,
+			title: "Review the unfiltered SQL edit",
+			copy: top.summary + " Check whether the edit should apply to every row.",
 			evidence: [top.summary, top.path ? `First file: ${top.path}` : ""].filter(Boolean),
 		});
 	}
@@ -2177,68 +2166,53 @@ function collapseCauseEntries(entries, keySelector) {
 	return [...groups.values()].sort((left, right) => right.count - left.count || left.summary.localeCompare(right.summary));
 }
 
-function buildPrioritySummary({
-	issues,
-	riskyOverrides,
-	unwiredFiles,
-	listedOnlyFiles,
-	missingProjectFiles,
-	weakLuaBindings,
-	actionOrderIssues,
-	missingTextKeys,
-	artAudioIssues,
-	modinfoReasoning,
-	modpackCollisions,
-	rootCauses,
+function buildPriorityChecks({
+	issues, riskyOverrides, unwiredFiles, listedOnlyFiles, missingProjectFiles, weakLuaBindings,
+	actionOrderIssues, missingTextKeys, artAudioIssues, modinfoReasoning, modpackCollisions,
 }) {
-	const summary = [];
-	const topRootCause = (rootCauses || [])[0];
-	if (topRootCause) {
-		summary.push(topRootCause.copy);
+	const checks = [];
+	const add = (title, advice, sources) => checks.push({ title, advice, sources });
+	const file = (entry) => ({ path: entry.path });
+
+	for (const entry of modinfoReasoning.filter((item) => item.advice).slice(0, 2)) add(entry.summary, entry.advice, entry.locations);
+
+	const log = [...issues].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.count - a.count)[0];
+	if (log) checks.push({ title: log.title, advice: log.nextSteps[0], sources: [{ path: log.logPath, line: log.partialLog ? "tail " + log.lineNumber : log.lineNumber }], logEvidence: true });
+
+	const overrides = riskyOverrides.filter((entry) => entry.kind === "SQL override");
+	if (overrides.length) {
+		const first = overrides[0];
+		const deleting = first.action === "DELETE FROM";
+		add(`${deleting ? "DELETE" : "UPDATE"} targets every row in ${first.table}`,
+			"If this edit is intentional, keep it. To affect only specific rows, add a WHERE clause that selects them.",
+			overrides.map(({ path, line, excerpt }) => ({ path, line, excerpt })));
 	}
-	const topIssue = [...(issues || [])].sort((left, right) => severityRank(right.severity) - severityRank(left.severity) || right.count - left.count)[0];
-	if (topIssue && !topRootCause) {
-		summary.push(`Start with ${topIssue.title.toLowerCase()} in ${topIssue.packageName || topIssue.logName}.`);
-	}
-	const topArtAudio = [...(artAudioIssues || [])].sort((left, right) => severityRank(right.severity) - severityRank(left.severity) || (right.count || 1) - (left.count || 1))[0];
-	if (topArtAudio) {
-		summary.push(`Check ${baseName(topArtAudio.path || "") || "the art files"} because ${topArtAudio.summary.toLowerCase()}`);
-	}
-	const topOverride = (riskyOverrides || []).find((entry) => entry.severity === "high");
-	if (topOverride) {
-		summary.push(`Check ${baseName(topOverride.path)} next because it contains a broad override that may break other content.`);
-	}
-	const topUnwired = (unwiredFiles || []).find((entry) => entry.severity === "high");
-	if (topUnwired) {
-		summary.push(`Make sure ${baseName(topUnwired.path)} is actually loaded by the .modinfo actions.`);
-	}
-	const topListedOnly = (listedOnlyFiles || [])[0];
-	if (topListedOnly) {
-		summary.push(`Check whether ${baseName(topListedOnly.path)} should only be listed, or whether it should also be set to load or run.`);
-	}
-	const topMissingFile = (missingProjectFiles || [])[0];
-	if (topMissingFile) {
-		summary.push(`Check whether ${baseName(topMissingFile.path)} was renamed, moved, or left out of the uploaded folder.`);
-	}
-	const topLuaBinding = (weakLuaBindings || [])[0];
-	if (topLuaBinding) {
-		summary.push(`Check whether ${baseName(topLuaBinding.path)} is actually attached to gameplay, UI, or an entry point.`);
-	}
-	const topModinfoReasoning = (modinfoReasoning || []).find((entry) => entry.severity === "high" || entry.severity === "medium");
-	if (topModinfoReasoning) {
-		summary.push(`Check ${baseName(topModinfoReasoning.path)} because the .modinfo action does not match the file type.`);
-	}
-	const topOrderIssue = (actionOrderIssues || [])[0];
-	if (topOrderIssue) {
-		summary.push(`Check the .modinfo load order because ${baseName(topOrderIssue.path)} may be loading at the wrong time.`);
-	}
-	if ((modpackCollisions || []).length) {
-		summary.push(`Review clashes between packages before combining these uploads into one mod pack.`);
-	}
-	if (!summary.length && (missingTextKeys || []).length) {
-		summary.push(`The scan found missing text keys, so check whether your custom text rows are loaded and spelled correctly.`);
-	}
-	return unique(summary).slice(0, 6);
+	const missing = missingProjectFiles[0];
+	if (missing) add("Manifest file not found", "Check the path in .modinfo against the packaged folder. Restore the file or correct the manifest entry.", [file(missing)]);
+
+	const art = [...artAudioIssues].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || (b.count || 1) - (a.count || 1))[0];
+	if (art) add(art.summary, art.locations?.length ? "Compare these rows and check whether both are meant to load." : "", art.locations || (art.path ? [file(art)] : []));
+
+	const unwired = unwiredFiles.find((entry) => entry.severity === "high");
+	if (unwired) add("File is not referenced by the manifest", "If this file belongs in the release, list it in .modinfo and register the action that loads it.", [file(unwired)]);
+
+	const wiring = modinfoReasoning.find((entry) => !entry.advice && entry.severity !== "low");
+	if (wiring) add(wiring.summary, "Check the action for this file in .modinfo.", [file(wiring)]);
+	const order = actionOrderIssues[0];
+	if (order) add(order.summary, "Load any file that supplies required rows before the file that uses them.", [file(order)]);
+
+	const listed = listedOnlyFiles[0];
+	if (listed) add("File is listed without a load action", listed.kind === "SQL"
+		? "If the game should run this SQL, add it to UpdateDatabase in .modinfo. A reference file can stay listed without an action."
+		: "If this file is only a reference, no change is needed. Otherwise, check how it should load in .modinfo.", [file(listed)]);
+	const lua = weakLuaBindings.find((entry) => entry.path !== listed?.path);
+	if (lua) add("Check how this Lua file starts", "Check whether another script includes it or a UI entry point loads it.", [file(lua)]);
+
+	const collision = modpackCollisions[0];
+	if (collision) add(`${collision.type} is defined in multiple packages`, "Compare the definitions in " + collision.table + " before enabling these packages together.", unique(collision.entries.map((entry) => entry.path)).map((path) => ({ path })));
+	const key = missingTextKeys[0];
+	if (!checks.length && key) add("Check " + key.key, "Look for this translation in the mod's dependencies before adding a new text row.", key.paths.map((path) => ({ path })));
+	return checks.slice(0, 6);
 }
 
 function buildSchemaLink(table) {

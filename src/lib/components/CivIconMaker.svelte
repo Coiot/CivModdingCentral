@@ -2170,7 +2170,7 @@
 	}
 </script>
 
-<section class="civ-icon-maker-page">
+<section class="civ-icon-maker-page themed-controls">
 	{#if !hasSource}
 		<section class="civ-icon-upload-panel stack">
 			<h1 class="civ-icon-title">Civ Icon Maker</h1>
@@ -2555,6 +2555,7 @@
 
 <style>
 	.civ-icon-maker-page {
+		--control-accent: var(--civ-icon-accent-highlight);
 		display: grid;
 		--civ-icon-accent-border: var(--surface-ui-border);
 		--civ-icon-accent-highlight: var(--surface-ui-highlight);

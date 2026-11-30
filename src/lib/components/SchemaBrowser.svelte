@@ -1325,7 +1325,7 @@
 
 <svelte:window onkeydown={handleWindowKeyDown} />
 
-<section class="schema-page">
+<section class="schema-page themed-controls">
 	<header class="page-hero page-hero--schema schema-hero">
 		<h1>Schema Browser</h1>
 		<p>
@@ -1973,6 +1973,7 @@
 
 <style>
 	.schema-page {
+		--control-accent: var(--schema-highlight);
 		display: grid;
 		gap: 1.15rem;
 		--schema-bg: linear-gradient(145deg, color-mix(in srgb, var(--page-bg) 82%, black) 0%, color-mix(in srgb, var(--page-bg) 40%, #35658c 80%) 100%);

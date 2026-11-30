@@ -2577,8 +2577,8 @@
 	.wizard-example-preview {
 		display: grid;
 		gap: 0.75rem;
-		--wizard-highlight: color-mix(in oklch, var(--surface-generator-highlight, #d4b2ff) 76%, var(--accent) 24%);
-		--wizard-strong-highlight: color-mix(in oklch, var(--surface-generator-highlight-strong, #f4e8ff) 82%, white 18%);
+		--wizard-highlight: var(--wizard-accent-highlight);
+		--wizard-strong-highlight: var(--wizard-accent-highlight-strong);
 		--wizard-touchpoint-border: color-mix(in oklch, var(--border-color, rgba(255, 255, 255, 0.14)) 72%, oklch(0.56 0.14 301) 28%);
 		--wizard-touchpoint-panel: color-mix(in oklch, var(--surface-color, rgba(14, 18, 24, 0.94)) 60%, oklch(0.31 0.06 302) 20%);
 	}
@@ -2647,10 +2647,14 @@
 			color: color-mix(in oklch, white 86%, var(--ink));
 			font: inherit;
 			background: color-mix(in oklch, var(--wizard-touchpoint-panel) 40%, var(--control-bg)) !important;
-			border: 1px solid color-mix(in oklch, var(--wizard-touchpoint-border) 40%, transparent) !important;
+			border: 1px solid var(--wizard-touchpoint-border);
 			border-radius: 0.7rem;
 			padding-block: 0.7rem;
 			padding-inline: 0.8rem;
+
+			&:hover {
+				border-color: var(--wizard-highlight);
+			}
 		}
 
 		& select {
@@ -2812,7 +2816,7 @@
 		display: grid;
 		gap: 0.6rem;
 
-		background: color-mix(in oklch, var(--panel-bg) 80%, var(--accent-panel));
+		background: color-mix(in oklch, var(--panel-bg) 80%, var(--wizard-accent-panel));
 		border: 1px solid color-mix(in oklch, var(--panel-border) 34%, transparent);
 		border-radius: 0.85rem;
 
@@ -2952,7 +2956,7 @@
 	.wizard-analysis-card {
 		display: grid;
 		gap: 0.75rem;
-		background: linear-gradient(140deg, color-mix(in oklch, var(--wizard-highlight) 30%, transparent), transparent 65%), color-mix(in oklch, var(--accent-panel) 80%, var(--panel-bg));
+		background: linear-gradient(140deg, color-mix(in oklch, var(--wizard-highlight) 30%, transparent), transparent 65%), color-mix(in oklch, var(--wizard-accent-panel) 80%, var(--panel-bg));
 		border: 1px solid color-mix(in oklch, var(--panel-border) 44%, transparent);
 		border-radius: 1rem;
 		padding-block: 1.25rem;
@@ -2996,7 +3000,7 @@
 		grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
 		align-items: center;
 		gap: 1rem;
-		background: linear-gradient(140deg, color-mix(in oklch, var(--wizard-highlight) 24%, transparent), transparent 68%), color-mix(in oklch, var(--accent-panel) 74%, var(--panel-bg));
+		background: linear-gradient(140deg, color-mix(in oklch, var(--wizard-highlight) 24%, transparent), transparent 68%), color-mix(in oklch, var(--wizard-accent-panel) 74%, var(--panel-bg));
 		border: 1px solid color-mix(in oklch, var(--panel-border) 44%, transparent);
 		border-radius: 1rem;
 		padding-block: 1.1rem;
@@ -3119,7 +3123,7 @@
 		display: grid;
 		gap: 0.75rem;
 
-		background: color-mix(in oklch, var(--panel-bg) 90%, var(--accent-panel));
+		background: color-mix(in oklch, var(--panel-bg) 90%, var(--wizard-accent-panel));
 		box-shadow: inset 0 1px 0 color-mix(in oklch, white 6%, transparent);
 		border: 1px solid color-mix(in oklch, var(--panel-border) 36%, transparent);
 		border-radius: 1rem;

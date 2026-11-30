@@ -525,6 +525,7 @@ export const plannerDeliverables = [
 		],
 		dependencies: ["core-code"],
 		resourceIds: ["ui-screen-viewer", "map-viewer", "dds-converter", "community-links"],
+		resourceHrefs: { "ui-screen-viewer": "/ui-screen-viewer?screen=game-setup" },
 		tutorialIds: ["map-art", "ingame-ui"],
 	},
 	{
@@ -542,6 +543,7 @@ export const plannerDeliverables = [
 		],
 		dependencies: ["art-defines"],
 		resourceIds: ["ui-screen-viewer", "dds-converter", "community-links"],
+		resourceHrefs: { "ui-screen-viewer": "/ui-screen-viewer?screen=diplomacy" },
 		tutorialIds: ["leaderscene-art"],
 	},
 	{

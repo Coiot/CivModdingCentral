@@ -67,6 +67,19 @@
 	--surface-tool-panel: color-mix(in srgb, var(--surface-color) 82%, oklch(0.2373 0.0454 53.59) 18%);
 }
 
+.themed-controls {
+	--button-hover-bg: color-mix(in srgb, var(--control-accent) 16%, var(--control-bg));
+	--button-hover-border: color-mix(in srgb, var(--control-accent) 65%, var(--panel-border));
+	--scrollbar-thumb: color-mix(in oklch, var(--control-accent) 65%, var(--panel-bg));
+	--scrollbar-thumb-hover: var(--control-accent);
+	accent-color: var(--control-accent);
+}
+
+.themed-controls :focus-visible {
+	outline: 2px solid var(--control-accent);
+	outline-offset: 2px;
+}
+
 html {
 	scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 	scrollbar-width: thin;

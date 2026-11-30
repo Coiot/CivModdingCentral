@@ -63,7 +63,7 @@
 	];
 </script>
 
-<section class="workshop-app-page stack">
+<section class="workshop-app-page themed-controls stack">
 	<header class="page-hero page-hero--publish workshop-app-hero">
 		<p class="eyebrow">Standalone Desktop App</p>
 		<h1>CMC Workshop Uploader</h1>
@@ -146,6 +146,7 @@
 
 <style>
 	.workshop-app-page {
+		--control-accent: var(--workshop-accent-highlight);
 		display: grid;
 		gap: 1rem;
 		--workshop-accent-border: var(--surface-publish-border);

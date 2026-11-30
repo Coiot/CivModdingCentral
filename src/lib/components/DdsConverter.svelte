@@ -4,6 +4,7 @@
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
 	import IconAtlasPlaceholderGenerator from "./IconAtlasPlaceholderGenerator.svelte";
 	import { ddsPreferences, syncDdsPreferences } from "../stores/toolPreferences.js";
+	import { recommendDdsPreset, SCREEN_PRESETS, SV_PRESETS } from "../utils/ddsPresets.js";
 
 	const CONVERTER_ENDPOINT = resolveConverterEndpoint();
 	const ENCODER_BACKEND_DXTJS = "dxtjs";
@@ -92,18 +93,6 @@
 		// },
 	};
 
-	const SCREEN_PRESETS = [
-		{ id: "diplo-wide", label: "Leaderscene", width: 1600, height: 900 },
-		{ id: "map-load", label: "Map", width: 360, height: 412 },
-		{ id: "dom-standard", label: "Dawn of Man (DOM)", width: 1024, height: 768 },
-		{ id: "wonder-splash", label: "Wonder", width: 972, height: 568 },
-		{ id: "city-state-bg", label: "City-State", width: 523, height: 300 },
-		{ id: "era-change", label: "Era Change", width: 924, height: 472 },
-		{ id: "ideology-tab", label: "Ideology Tab", width: 964, height: 668 },
-		{ id: "policy-panel", label: "Policy Panel", width: 192, height: 292 },
-		{ id: "victory", label: "Victory", width: 956, height: 532 },
-	];
-
 	const ICON_PRESETS = [
 		{ id: "buildings", label: "Buildings", sizes: [256, 128, 80, 64, 45], mipmapSizes: [] },
 		{ id: "techs", label: "Techs", sizes: [256, 214, 128, 80, 64, 45], mipmapSizes: [] },
@@ -111,11 +100,6 @@
 		{ id: "civs", label: "Civs", sizes: [256, 128, 80, 64, 45, 32], mipmapSizes: [] },
 		{ id: "leaders", label: "Leaders", sizes: [256, 128, 64], mipmapSizes: [] },
 		{ id: "resources", label: "Resources", sizes: [256, 80, 64, 45], mipmapSizes: [] },
-	];
-	const SV_PRESETS = [
-		{ id: "unit-sv", label: "Unit SV", size: 128 },
-		{ id: "improvement-sv", label: "Improvement SV", size: 256 },
-		{ id: "resource-sv", label: "Resource SV", size: 256 },
 	];
 
 	const ICON_ATLAS_SIZE_OPTIONS = [16, 22, 24, 32, 45, 48, 64, 80, 128, 214, 256];
@@ -403,6 +387,7 @@
 	const hasDimensionMismatch = $derived(
 		Boolean(expectedDimensions && selectedFileInfo && (expectedDimensions.width !== selectedFileInfo.width || expectedDimensions.height !== selectedFileInfo.height)),
 	);
+	const recommendedPreset = $derived(recommendDdsPreset(workflow, selectedFileInfo, workflow === "sv" ? activeSvPreset?.id : activeScreenPreset?.id));
 	const canConvertWithDimensions = $derived(Boolean(!expectedDimensions || (selectedFileInfo && !hasDimensionMismatch)));
 	const canSubmit = $derived(Boolean(selectedFile && canConvertWithDimensions && (!isAtlasBundleWorkflow || atlasSelectedSizes.length >= bundleMinSelectedSizes)));
 	const copySqlDisabledReason = $derived(!sqlIconTextureAtlasesText && !sqlStrategicRowsText ? "Generate SQL output first by completing a DDS export workflow." : "");
@@ -690,7 +675,9 @@
 	}
 
 	function onFileChange(fileList) {
-		selectedFile = fileList?.[0] || null;
+		const file = fileList?.[0] || null;
+		selectedFile = file;
+		selectedFileInfo = null;
 		errorMessage = "";
 		successMessage = "";
 		conversionMeta = null;
@@ -698,7 +685,6 @@
 		revokeSourcePreviewUrl();
 
 		if (!selectedFile) {
-			selectedFileInfo = null;
 			return;
 		}
 		sourcePreviewUrl = URL.createObjectURL(selectedFile);
@@ -707,15 +693,12 @@
 			atlasExportName = `${baseFileName(selectedFile.name)}_IconAtlas`;
 		}
 
-		void readPngDimensions(selectedFile)
+		void readPngDimensions(file)
 			.then((dimensions) => {
-				if (selectedFile !== fileList?.[0]) {
-					return;
-				}
-				selectedFileInfo = dimensions;
+				if (selectedFile === file) selectedFileInfo = dimensions;
 			})
 			.catch(() => {
-				selectedFileInfo = null;
+				if (selectedFile === file) errorMessage = "Could not read PNG dimensions. Check that the file is a valid PNG.";
 			});
 	}
 
@@ -1032,7 +1015,7 @@
 	}
 </script>
 
-<section class="dds-page stack">
+<section class="dds-page themed-controls stack">
 	<header class="hero dds-hero">
 		<h1>PNG to DDS Converter</h1>
 		<p>Choose a workflow and export Civ5-ready DDS outputs.</p>
@@ -1061,7 +1044,7 @@
 						Screen Type
 						<select value={activeScreenPreset?.id || ""} onchange={(event) => (selectedScreenPresetId = event.currentTarget.value)}>
 							{#each SCREEN_PRESETS as preset (preset.id)}
-								<option value={preset.id}>{preset.label} ({preset.width}x{preset.height})</option>
+								<option value={preset.id}>{preset.label} ({preset.width}x{preset.height}){recommendedPreset?.id === preset.id ? " (recommended)" : ""}</option>
 							{/each}
 						</select>
 					</label>
@@ -1072,7 +1055,7 @@
 						SV Type
 						<select value={activeSvPreset?.id || ""} onchange={(event) => (selectedSvPresetId = event.currentTarget.value)}>
 							{#each SV_PRESETS as preset (preset.id)}
-								<option value={preset.id}>{preset.label} ({preset.size}x{preset.size})</option>
+								<option value={preset.id}>{preset.label} ({preset.size}x{preset.size}){recommendedPreset?.id === preset.id ? " (recommended)" : ""}</option>
 							{/each}
 						</select>
 					</label>
@@ -1184,6 +1167,16 @@
 				{/if}
 				<input type="file" accept="image/png" onchange={(event) => onFileChange(event.currentTarget.files)} />
 			</label>
+			<div aria-live="polite">
+				{#if hasDimensionMismatch}
+					<p class="dds-warning">
+						Expected {expectedDimensions.width}x{expectedDimensions.height}; uploaded PNG is {selectedFileInfo.width}x{selectedFileInfo.height}. Conversion is blocked until dimensions match.
+						{#if recommendedPreset}
+							Recommended {workflow === "sv" ? "SV Type" : "Screen Type"}: {recommendedPreset.label}.
+						{/if}
+					</p>
+				{/if}
+			</div>
 		</section>
 
 		<section class="dds-section">
@@ -1259,13 +1252,6 @@
 
 			{#if isAtlasBundleWorkflow && atlasSelectedSizes.length < bundleMinSelectedSizes}
 				<p class="dds-warning">Select at least {bundleMinSelectedSizes} output icon size{bundleMinSelectedSizes === 1 ? "" : "s"} for bundle export.</p>
-			{/if}
-
-			{#if hasDimensionMismatch && expectedDimensions && selectedFileInfo}
-				<p class="dds-warning">
-					Selected preset requires {expectedDimensions.width}x{expectedDimensions.height}, but PNG is {selectedFileInfo.width}x{selectedFileInfo.height}. Conversion is blocked until
-					dimensions match.
-				</p>
 			{/if}
 
 			<div class="dds-encoder-status" data-state={nativeEncoderCheckFailed ? "check-failed" : nativeEncoderAvailable === false ? "unavailable" : nativeEncoderChecking ? "checking" : "available"}>
@@ -1373,6 +1359,7 @@
 
 <style>
 	.dds-page {
+		--control-accent: var(--dds-accent-highlight);
 		inline-size: 100%;
 		--dds-accent-border: var(--surface-ui-border);
 		--dds-accent-highlight: var(--surface-ui-highlight);

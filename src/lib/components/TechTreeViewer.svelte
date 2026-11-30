@@ -76,6 +76,7 @@
 	let techTreeDataError = $state("");
 	let overlayLoading = $state(false);
 	let overlayError = $state("");
+	let navigationId = 0;
 	let techTreeBaseDataPromise = null;
 	const TECH_TREE_RELATED_TOOLS = [
 		{
@@ -259,21 +260,58 @@
 		return techTreeBaseDataPromise;
 	}
 
-	async function selectDataset(next) {
-		if (overlayLoading || dataset === next) return;
-		overlayLoading = true;
+	function selectDataset(next) {
+		const url = new URL(window.location.href);
+		const previous = url.searchParams.get("dataset");
+		if (next === "base") url.searchParams.delete("dataset");
+		else url.searchParams.set("dataset", next);
+		if (previous !== url.searchParams.get("dataset")) {
+			window.history.pushState(window.history.state, "", url);
+		} else if (!overlayError && !techTreeDataError) {
+			return;
+		}
+		void restoreLocation();
+	}
+
+	async function restoreLocation() {
+		const id = ++navigationId;
+		const url = new URL(window.location.href);
+		const requested = url.searchParams.get("dataset");
+		const next = Object.hasOwn(datasets, requested) ? requested : "base";
+		overlayLoading = dataset !== next;
 		overlayError = "";
 		try {
-			const data = next === "base" ? null : next === "cbrx"
-				? await import("../data/cbrx-s5-tech-tree.json")
-				: await import("../data/enlightenment-era-tech-tree.json");
-			overlay = data?.default ?? null;
-			dataset = next;
-			clearEraFilter();
-		} catch {
-			overlayError = `Could not load ${datasets[next]}. Select it again to retry.`;
-		} finally {
+			const [base, data] = await Promise.all([
+				ensureTechTreeBaseDataLoaded(),
+				next === dataset || next === "base" ? null : next === "cbrx"
+					? import("../data/cbrx-s5-tech-tree.json")
+					: import("../data/enlightenment-era-tech-tree.json"),
+			]);
+			if (id !== navigationId) return;
 			overlayLoading = false;
+			if (!base) return;
+			if (next !== dataset) {
+				overlay = data?.default ?? null;
+				dataset = next;
+				clearEraFilter();
+			}
+		} catch {
+			if (id !== navigationId) return;
+			overlayLoading = false;
+			overlayError = `Could not load ${datasets[next]}. Select it again to retry.`;
+			return;
+		}
+
+		const hash = url.hash.slice(1);
+		if (hash) {
+			if (TECH_ROW_BY_TYPE.has(hash) && !visibleTechTypes.includes(hash)) {
+				searchQuery = "";
+				clearEraFilter();
+			}
+			await tick();
+			if (id === navigationId && window.location.href === url.href) {
+				document.getElementById(hash)?.scrollIntoView({ block: "start", behavior: "smooth" });
+			}
 		}
 	}
 
@@ -289,23 +327,15 @@
 			}
 		};
 
-		const handleHashNavigation = async () => {
-			const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
-			if (!hash) {
-				return;
-			}
-
-			await tick();
-			const target = document.getElementById(hash);
-			target?.scrollIntoView({ block: "start", behavior: "smooth" });
-		};
-
 		syncEraFlowForViewport();
-		void ensureTechTreeBaseDataLoaded().then(() => handleHashNavigation());
-		window.addEventListener("hashchange", handleHashNavigation);
+		void restoreLocation();
+		window.addEventListener("popstate", restoreLocation);
+		window.addEventListener("hashchange", restoreLocation);
 		mobileEraFlowQuery.addEventListener("change", syncEraFlowForViewport);
 		return () => {
-			window.removeEventListener("hashchange", handleHashNavigation);
+			navigationId++;
+			window.removeEventListener("popstate", restoreLocation);
+			window.removeEventListener("hashchange", restoreLocation);
 			mobileEraFlowQuery.removeEventListener("change", syncEraFlowForViewport);
 		};
 	});
@@ -1180,23 +1210,20 @@
 			<span class="toolbar-label uppercase">Tech tree</span>
 			<div class="toggle-row inline half flex-wrap" role="group" aria-label="Tech tree dataset" aria-busy={overlayLoading}>
 				{#each Object.entries(datasets) as [id, label] (id)}
-					<button class:selected={dataset === id} aria-pressed={dataset === id} type="button" onclick={() => selectDataset(id)} disabled={overlayLoading}>{label}</button>
+					<button class:selected={dataset === id} aria-pressed={dataset === id} type="button" onclick={() => selectDataset(id)}>{label}</button>
 				{/each}
 			</div>
-			{#if overlayError}
-				<p class="toolbar-copy">{overlayError}</p>
-			{/if}
 		</div>
 	</div>
 </section>
 
-{#if techTreeDataLoading}
+{#if techTreeDataLoading || overlayLoading}
 	<p class="status status-loading" role="status" aria-live="polite">
 		<span class="status-spinner" aria-hidden="true"></span>
 		<span>Loading tech tree data...</span>
 	</p>
-{:else if techTreeDataError}
-	<p class="status error">{techTreeDataError}</p>
+{:else if techTreeDataError || overlayError}
+	<p class="status error">{techTreeDataError || overlayError}</p>
 {:else if !filteredTechs.length}
 	<p class="status">No technologies matched that search.</p>
 {:else}
@@ -1246,7 +1273,7 @@
 									{#if tech.prereqs.length}
 										<span class="text-sm">Prereqs:</span>
 										{#each tech.prereqs as prereq (prereq.type)}
-											<a class:current-era={tech.sameEraPrereqs.some((entry) => entry.type === prereq.type)} class="mini-pill" href={`/tech-tree-viewer#${prereq.type}`}>
+											<a class:current-era={tech.sameEraPrereqs.some((entry) => entry.type === prereq.type)} class="mini-pill" href={`#${prereq.type}`}>
 												{prereq.label}
 											</a>
 										{/each}

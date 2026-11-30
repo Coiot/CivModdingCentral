@@ -1,10 +1,12 @@
 <script>
- import { onDestroy } from "svelte";
+ import { onDestroy, onMount } from "svelte";
  import UiGamePreview from "./UiGamePreview.svelte";
  import { DEFAULT_DATA, SCREEN_DEFINITIONS, buildScreen } from "../ui-preview/index.js";
  import { resolveFandomImageUrl } from "../utils/fandomImages.js";
  let data = $state({ ...DEFAULT_DATA });
- let screenId = $state(SCREEN_DEFINITIONS[0].id);
+ let pageUrl = $state(typeof window === "undefined" ? null : new URL(window.location.href));
+ const requestedScreen = $derived(pageUrl?.searchParams.get("screen"));
+ const screenId = $derived(SCREEN_DEFINITIONS.find(s => s.id === requestedScreen)?.id ?? SCREEN_DEFINITIONS[0].id);
  let resolution = $state("1920x1080");
  let mode = $state("fit");
  let states = $state(Object.fromEntries(SCREEN_DEFINITIONS.map(s => [s.id, { ...s.defaultState }])));
@@ -49,6 +51,16 @@
    if (uploads[key]) URL.revokeObjectURL(uploads[key]);
    delete uploads[key]; uploadErrors[key] = ""; resetVersion += 1;
  }
+ function screenHref(id) {
+   const params = new URLSearchParams(pageUrl?.search);
+   params.set("screen", id);
+   return (pageUrl?.pathname ?? "/ui-screen-viewer") + "?" + params + (pageUrl?.hash ?? "");
+ }
+ onMount(() => {
+   const syncLocation = () => { pageUrl = new URL(window.location.href); };
+   window.addEventListener("popstate", syncLocation);
+   return () => window.removeEventListener("popstate", syncLocation);
+ });
  function tabKey(event, index) {
    const length = SCREEN_DEFINITIONS.length;
    let next;
@@ -56,9 +68,12 @@
    else if (event.key === "ArrowLeft") next = (index + length - 1) % length;
    else if (event.key === "Home") next = 0;
    else if (event.key === "End") next = length - 1;
+   else if (event.key === " ") next = index;
    else return;
-   event.preventDefault(); screenId = SCREEN_DEFINITIONS[next].id;
-   document.getElementById("screen-tab-" + screenId)?.focus();
+   event.preventDefault();
+   const tab = document.getElementById("screen-tab-" + SCREEN_DEFINITIONS[next].id);
+   tab.focus();
+   tab.click();
  }
  onDestroy(releaseUploads);
 </script>
@@ -80,7 +95,7 @@
  <header class="hero"><h1>UI Screen Helper</h1><p>Preview how your mod's artwork, text, and colors look in the game.</p></header>
  <div class="screen-tabs" role="tablist" aria-label="Game screens">
    {#each SCREEN_DEFINITIONS as screen, index}
-     <button type="button" role="tab" id={"screen-tab-" + screen.id} aria-selected={screenId === screen.id} aria-controls="game-screen-panel" tabindex={screenId === screen.id ? 0 : -1} onclick={() => screenId = screen.id} onkeydown={event => tabKey(event, index)}>{screen.label}</button>
+     <a href={screenHref(screen.id)} role="tab" id={"screen-tab-" + screen.id} aria-selected={screenId === screen.id} aria-controls="game-screen-panel" tabindex={screenId === screen.id ? 0 : -1} onkeydown={event => tabKey(event, index)}>{screen.label}</a>
    {/each}
  </div>
  <div class="screen-toolbar">
@@ -130,15 +145,29 @@
 </section>
 
 <style>
- .ui-helper-page { --helper-accent: var(--surface-ui-highlight, #d89bab); min-inline-size: 0; }
+ .ui-helper-page {
+   --accent: var(--surface-ui-highlight);
+   --panel-border: var(--surface-ui-border);
+   --button-hover-bg: color-mix(in srgb, var(--accent) 16%, var(--control-bg));
+   --button-hover-border: var(--accent);
+   --scrollbar-thumb: color-mix(in oklch, var(--accent) 65%, var(--surface-ui-panel));
+   --scrollbar-thumb-hover: var(--accent);
+   accent-color: var(--accent);
+   min-inline-size: 0;
+ }
+ .hero {
+   --page-hero-border: var(--surface-ui-border);
+   --page-hero-bg: linear-gradient(135deg, var(--surface-ui-panel), color-mix(in srgb, var(--surface-ui-panel) 90%, var(--accent)));
+ }
  .screen-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; border-bottom: 1px solid var(--panel-border); padding-block-end: 0.75rem; }
- button, select, input, textarea { font: inherit; color: var(--ink); }
- button, select { background-color: var(--control-bg); border: 1px solid var(--panel-border); border-radius: 6px; padding: 0.5rem 0.7rem; }
+ button, select, input, textarea, .screen-tabs a { font: inherit; color: var(--ink); }
+ button, select, .screen-tabs a { background-color: var(--control-bg); border: 1px solid var(--panel-border); border-radius: 6px; padding: 0.5rem 0.7rem; }
+ .screen-tabs a { text-decoration: none; }
  select { padding-inline-end: 2rem; }
  button { cursor: pointer; }
- button:hover, button[aria-selected="true"] { border-color: var(--helper-accent); background: color-mix(in srgb, var(--helper-accent) 16%, var(--control-bg)); }
- button[aria-selected="true"] { box-shadow: inset 0 -2px var(--helper-accent); }
- :focus-visible { outline: 2px solid var(--helper-accent); outline-offset: 3px; }
+ .screen-tabs a:hover, .screen-tabs a[aria-selected="true"] { border-color: var(--accent); background: var(--button-hover-bg); }
+ .screen-tabs a[aria-selected="true"] { color: var(--surface-ui-highlight-strong); box-shadow: inset 0 -2px var(--accent); }
+ .ui-helper-page :global(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
  .screen-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 1rem; }
  .screen-toolbar > label { font-size: 0.8rem; }
  .scale-options { display: flex; gap: 0.8rem; border: 0; padding: 0; margin: 0; }
@@ -146,20 +175,30 @@
  .scale-options label { display: flex; align-items: center; }
  .reset-button { margin-inline-start: auto; }
  .screen-workspace { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 1rem; align-items: start; }
- .screen-controls { max-block-size: 80vh; overflow-y: auto; padding: 1rem; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--panel-bg); }
+ .screen-controls { max-block-size: 80vh; overflow-y: auto; padding: 1rem; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--surface-ui-panel); }
  h2 { font-size: 1.05rem; margin: 0 0 1rem; }
  fieldset { min-inline-size: 0; border: 0; border-top: 1px solid var(--panel-border); padding: 0.7rem 0 0; margin: 0 0 1rem; display: grid; gap: 0.65rem; }
- legend { font-weight: 700; font-size: 0.9rem; padding-inline-end: 0.5rem; }
+ legend { color: var(--surface-ui-highlight-strong); font-weight: 700; font-size: 0.9rem; padding-inline-end: 0.5rem; }
  .optional-settings { margin-block-end: 1rem; }
  .optional-settings details { border-top: 1px solid var(--panel-border); }
  .optional-settings summary { cursor: pointer; padding-block: 0.55rem; font-weight: 700; font-size: 0.85rem; }
- .optional-settings summary:hover { color: var(--helper-accent); }
+ .optional-settings summary:hover, .scale-options label:hover { color: var(--accent); }
  .optional-settings details > div { display: grid; gap: 0.65rem; padding-block: 0.25rem 0.75rem; }
  label { display: grid; gap: 0.3rem; font-size: 0.85rem; }
  input:not([type="radio"]), textarea, select { min-inline-size: 0; inline-size: 100%; }
  input:not([type="radio"]), textarea { background: var(--control-bg); border: 1px solid var(--panel-border); border-radius: 5px; padding: 0.45rem; }
+ input:not([type="radio"]):hover, textarea:hover, select:hover { border-color: var(--accent); }
  input[type="color"] { block-size: 2.5rem; padding: 0.2rem; }
  input[type="file"] { font-size: 0.75rem; }
+ input[type="file"]::file-selector-button {
+   font: inherit;
+   color: var(--surface-ui-highlight-strong);
+   background: var(--surface-ui-panel);
+   border: 1px solid var(--panel-border);
+   border-radius: 4px;
+   padding: 0.2rem 0.45rem;
+ }
+ input[type="file"]:hover::file-selector-button { border-color: var(--accent); background: var(--button-hover-bg); }
  textarea { resize: vertical; }
  .image-field { display: grid; gap: 0.4rem; padding-block: 0.3rem; }
  .image-field button { font-size: 0.8rem; }

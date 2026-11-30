@@ -179,7 +179,7 @@
 
 <svelte:window onpopstate={handleWindowPopState} onkeydown={handleWindowKeyDown} />
 
-<section class="wizard-page">
+<section class="wizard-page themed-controls">
 	<header class="hero wizard-hero">
 		<h1>Template Generators</h1>
 		<p>Each builder targets one repeatable slice of new setup work, from a new blank civilization to focused follow-ups.</p>
@@ -270,6 +270,8 @@
 
 <style>
 	.wizard-page {
+		--accent: var(--control-accent);
+		--control-accent: var(--wizard-accent-highlight);
 		display: grid;
 		gap: 1.25rem;
 		min-inline-size: 0;
@@ -632,10 +634,6 @@
 			background-color 140ms ease,
 			box-shadow 140ms ease;
 		cursor: pointer;
-	}
-
-	.wizard-quick-card--button.is-active {
-		outline: 1px solid color-mix(in srgb, var(--wizard-accent-highlight) 30%, var(--panel-border));
 	}
 
 	.wizard-quick-card--button.is-active,

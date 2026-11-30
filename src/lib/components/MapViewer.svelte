@@ -4309,7 +4309,7 @@
 	}
 </script>
 
-<section class="viewer-page tile-map" aria-live="polite">
+<section class="viewer-page tile-map themed-controls" aria-live="polite">
 	<header class="hero">
 		<h1>Interactive Map Viewer</h1>
 		<p>Browse community Civ5 maps with modded Civilization starting location pins.</p>
@@ -5570,15 +5570,10 @@
 	}
 
 	.tile-map {
+		--control-accent: var(--surface-support-highlight);
 		& .viewport {
 			background: oklch(0.25 0.005 200);
 			box-shadow: 0 18px 32px hsl(35deg 22% 4% / 0.38);
-		}
-
-		& .tab-row button.active {
-			color: oklch(0.98 0.004 85);
-			background: linear-gradient(145deg, var(--accent), var(--accent-strong));
-			text-shadow: 0 1px 2px oklch(0.19 0.2 85);
 		}
 
 		& .tile-map-control-group {
@@ -6180,7 +6175,7 @@
 			padding-inline: 0.4rem;
 			cursor: pointer;
 
-			&:not(:disabled):hover {
+			&:not(:disabled, .active):hover {
 				background: color-mix(in oklch, var(--control-bg) 70%, var(--surface-support-highlight) 12%);
 				border-color: color-mix(in oklch, var(--surface-support-highlight) 30%, var(--surface-support-border));
 			}

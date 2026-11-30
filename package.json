@@ -11,6 +11,7 @@
 		"test:ui-preview": "node scripts/test-ui-preview-browser.mjs",
 		"build:seo-discovery": "node scripts/build-seo-discovery-files.mjs",
 		"build:text-index": "node scripts/build-civ-text-index.mjs",
+		"build:mod-doctor-reference": "node scripts/build-mod-doctor-reference.mjs",
 		"build:tech-tree-data": "node scripts/build-tech-tree-base-data.mjs",
 		"build:religion-support-data": "node scripts/build-religion-support-data.mjs",
 		"build:reference-data": "python3 scripts/build-reference-data.py",

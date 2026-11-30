@@ -483,7 +483,7 @@
 
 <svelte:window onpopstate={handleWindowPopState} onkeydown={handleWindowKeyDown} />
 
-<section class="recipe-page">
+<section class="recipe-page themed-controls">
 	<header class="hero recipe-hero">
 		<h1>Pattern Library</h1>
 		<p>Practical starter recipes and workflow guides for making your own mods.</p>
@@ -521,7 +521,7 @@
 				</div>
 				<div class="recipe-filter-group inline half flex-wrap" role="group" aria-label="Pattern categories">
 					{#each RECIPE_FILTER_CATEGORY_DEFS as category (category.id)}
-						<button type="button" class={`recipe-filter-chip ${activeRecipeCategory === category.id ? "is-active" : ""}`} onclick={() => setRecipeCategory(category.id)}>
+						<button type="button" aria-pressed={activeRecipeCategory === category.id} class={`recipe-filter-chip ${activeRecipeCategory === category.id ? "is-active" : ""}`} onclick={() => setRecipeCategory(category.id)}>
 							<span>{category.label}</span>
 							<small>{recipeCategoryCount(category.id)}</small>
 						</button>
@@ -607,6 +607,8 @@
 
 <style>
 	.recipe-page {
+		--accent: var(--control-accent);
+		--control-accent: var(--recipe-accent-highlight);
 		display: grid;
 		gap: 1.25rem;
 		--recipe-accent-border: color-mix(in srgb, var(--border-color, rgba(255, 255, 255, 0.14)) 70%, #a8861f 30%);

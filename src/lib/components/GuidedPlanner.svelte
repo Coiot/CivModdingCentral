@@ -522,7 +522,7 @@
 	{/if}
 {/snippet}
 
-<section class="planner-page" class:lane-first={laneFirst}>
+<section class="planner-page themed-controls" class:lane-first={laneFirst}>
 	{#if laneFirst && view === "intro"}
 		{@render plannerGuide()}
 	{:else}
@@ -788,7 +788,7 @@
 											<p class="card-copy">{resource.description}</p>
 										</div>
 									{:else}
-										<a class={["resource-card", resourceTone(resource), resourceAccentClass(resource)]} href={resource.href} target="_blank" rel="noopener noreferrer">
+										<a class={["resource-card", resourceTone(resource), resourceAccentClass(resource)]} href={activeDeliverable.resourceHrefs?.[resource.id] ?? resource.href} target="_blank" rel="noopener noreferrer">
 											<div class="resource-card-head resource-card-head--reference">
 												<h4 class="card-title">{resource.label}</h4>
 												<span class="resource-card-kind">{resourceSurfaceLabel(resource)}</span>
@@ -906,6 +906,7 @@
 	.planner-directory-summary:hover { color: var(--planner-brass); }
 	.lane-first :is(a, select, summary):focus-visible { outline: 2px solid var(--hero-track-accent-soft, var(--planner-brass)); outline-offset: 2px; }
 	.planner-page {
+		--control-accent: var(--planner-highlight);
 		display: grid;
 		gap: 1.75rem;
 		--planner-border: var(--surface-planner-border);

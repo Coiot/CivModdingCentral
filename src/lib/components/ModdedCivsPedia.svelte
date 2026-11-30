@@ -3205,7 +3205,7 @@
 	}
 </script>
 
-<section class="pedia-page stack">
+<section class="pedia-page themed-controls stack">
 	<header class="hero pedia-hero">
 		<div class="stack half">
 			<h1>Civ Mod Pedia</h1>
@@ -5765,6 +5765,7 @@
 
 <style>
 	.pedia-page {
+		--control-accent: var(--pedia-accent);
 		display: grid;
 		gap: 1rem;
 		--pedia-accent: var(--surface-pedia-highlight);

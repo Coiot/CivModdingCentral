@@ -1,9 +1,8 @@
 <script>
-	import { tick } from "svelte";
+	import { tick, onDestroy } from "svelte";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
-	import { isTextLikeDoctorFile, normalizeDoctorPath } from "../utils/modDoctor.js";
-
-	const MAX_READ_BYTES = 1024 * 1024 * 2;
+	import { isDoctorLog, readDoctorFile, normalizeDoctorPath } from "../utils/modDoctorInput.js";
+	import { compareDoctorFindings } from "../utils/modDoctorCompare.js";
 	const MOD_DOCTOR_LINKS = [
 		{
 			label: "Schema Browser",
@@ -29,10 +28,12 @@
 
 	let folderInputEl;
 	let beforeFolderInputEl;
+	let beforeLogInputEl;
 	let logInputEl;
 	let statusMessage = "";
 	let busy = false;
 	let analysis = null;
+	$: visiblePriorityChecks = (analysis?.overview.priorityChecks || []).filter((check) => !check.logEvidence).slice(0, 3);
 	let beforeSnapshot = null;
 	let compareMode = false;
 	let scannedProjectName = "";
@@ -44,6 +45,10 @@
 	let currentFolderFiles = [];
 	let currentLogFiles = [];
 	let beforeFolderFiles = [];
+	let beforeLogFiles = [];
+	$: comparison = compareDoctorFindings(beforeSnapshot?.analysis, analysis, beforeSnapshot?.folderName, scannedProjectName);
+	$: reportText = llmSummaryText(analysis, comparison, beforeSnapshot, scannedProjectName, skippedFiles, scannedTextFileCount);
+	onDestroy(() => doctorWorker?.terminate());
 
 	function triggerFolderUpload() {
 		folderInputEl?.click();
@@ -64,6 +69,7 @@
 		}
 		beforeSnapshot = null;
 		beforeFolderFiles = [];
+		beforeLogFiles = [];
 	}
 
 	function ensureDoctorWorker() {
@@ -120,21 +126,40 @@
 	}
 
 	async function handleFolderChange(event) {
-		currentFolderFiles = Array.from(event.currentTarget.files || []);
-		await runCurrentScan();
+		const files = Array.from(event.currentTarget.files || []);
 		event.currentTarget.value = "";
+		if (!files.length) return;
+		if (currentFolderFiles.length) currentLogFiles = [];
+		currentFolderFiles = files;
+		await runCurrentScan();
 	}
 
 	async function handleBeforeFolderChange(event) {
-		beforeFolderFiles = Array.from(event.currentTarget.files || []);
-		await runBeforeScan();
+		const files = Array.from(event.currentTarget.files || []);
 		event.currentTarget.value = "";
+		if (!files.length) return;
+		if (beforeFolderFiles.length) beforeLogFiles = [];
+		beforeFolderFiles = files;
+		await runBeforeScan();
 	}
 
-	async function handleLogChange(event) {
-		currentLogFiles = dedupeFiles([...currentLogFiles, ...Array.from(event.currentTarget.files || [])]);
-		await runCurrentScan();
+	async function handleLogChange(event, baseline = false) {
+		const logs = Array.from(event.currentTarget.files || []).filter((file) => isDoctorLog(file.name));
 		event.currentTarget.value = "";
+		if (!logs.length) {
+			statusMessage = "Choose Database.log, xml.log, Lua.log, Modding.log, or stopwatch.log.";
+			return;
+		}
+		const names = new Set(logs.map((file) => file.name.toLowerCase()));
+		const previous = baseline ? beforeLogFiles : currentLogFiles;
+		const next = [...previous.filter((file) => !names.has(file.name.toLowerCase())), ...logs];
+		if (baseline) {
+			beforeLogFiles = next;
+			await runBeforeScan();
+		} else {
+			currentLogFiles = next;
+			await runCurrentScan();
+		}
 	}
 
 	function dedupeFiles(files) {
@@ -159,38 +184,26 @@
 		}
 
 		const records = [];
+		let textCount = 0;
 		const skipped = [];
 		const folderName = inferFolderName(folderFiles);
-		const allFiles = [...folderFiles, ...looseLogFiles];
+		const allFiles = dedupeFiles([...folderFiles, ...looseLogFiles]);
 
 		for (let index = 0; index < allFiles.length; index += 1) {
 			const file = allFiles[index];
-			const path = normalizeDoctorPath(file.webkitRelativePath || file.name || "");
-			if (!isTextLikeDoctorFile(path)) {
-				if (index > 0 && index % 100 === 0) {
-					await yieldToBrowser();
-				}
-				continue;
-			}
 			if (index === 0 || index % 25 === 0 || index === allFiles.length - 1) {
 				statusMessage = `Reading ${label} files (${Math.min(index + 1, allFiles.length)}/${allFiles.length})...`;
 				await tick();
 				await yieldToBrowser();
 			}
-			if (Number(file.size || 0) > MAX_READ_BYTES) {
-				skipped.push(`${path} skipped because it is larger than 2 MB.`);
-				continue;
-			}
-			const text = await file.text();
-			records.push({
-				name: file.name,
-				path,
-				size: file.size || 0,
-				text,
-			});
+			const input = await readDoctorFile(file);
+			if (!input) continue;
+			records.push(input.record);
+			if (typeof input.record.text === "string") textCount++;
+			if (input.notice) skipped.push(input.notice);
 		}
 
-		if (!records.length) {
+		if (!records.some((record) => typeof record.text === "string" && (isDoctorLog(record.path) || /\.(modinfo|sql|xml|lua)$/i.test(record.path)))) {
 			throw new Error("No readable .modinfo, .sql, .xml, .lua, or supported log files were found in the upload.");
 		}
 
@@ -201,26 +214,28 @@
 			analysis: nextAnalysis,
 			folderName,
 			skipped,
-			recordsCount: records.length,
+			recordsCount: textCount,
 		};
 	}
 
 	async function runBeforeScan() {
-		if (!beforeFolderFiles.length) {
+		if (!beforeFolderFiles.length && !beforeLogFiles.length) {
 			return;
 		}
 		busy = true;
+		beforeSnapshot = null;
 		statusMessage = "";
 		summaryCopyMessage = "";
 		try {
-			const result = await scanUploadedFiles(beforeFolderFiles, [], "before");
+			const result = await scanUploadedFiles(beforeFolderFiles, beforeLogFiles, "before");
 			beforeSnapshot = {
 				analysis: result.analysis,
-				projectName: result.folderName || "Before upload",
+				folderName: result.folderName,
+				projectName: result.folderName || "Baseline logs",
 				scannedTextFileCount: result.recordsCount,
 				skippedFiles: result.skipped,
 			};
-			statusMessage = `Loaded baseline scan from ${beforeSnapshot.projectName}. Upload the current folder to compare what changed.`;
+			statusMessage = analysis ? "Comparison updated." : "Baseline ready. Add the current folder or logs to compare.";
 		} catch (error) {
 			statusMessage = error?.message || "Unable to analyze the baseline files.";
 		} finally {
@@ -243,7 +258,7 @@
 		try {
 			const result = await scanUploadedFiles(currentFolderFiles, currentLogFiles, "current");
 			analysis = result.analysis;
-			scannedProjectName = result.folderName || scannedProjectName;
+			scannedProjectName = result.folderName;
 			scannedTextFileCount = result.recordsCount;
 			skippedFiles = result.skipped;
 			const findingCount = totalFindingCount(analysis);
@@ -271,6 +286,7 @@
 		currentFolderFiles = [];
 		currentLogFiles = [];
 		beforeFolderFiles = [];
+		beforeLogFiles = [];
 	}
 
 	function inferFolderName(files) {
@@ -327,22 +343,20 @@
 			const existing = groups.get(key);
 			if (existing) {
 				existing.count += 1;
-				existing.links = uniqueValues([...(existing.links || []), ...(entry.links || []).map((link) => `${link.label}|${link.href}`)]);
+				if (entry.line) existing.lines.push(entry.line);
 				continue;
 			}
 			groups.set(key, {
 				...entry,
 				count: 1,
-				links: uniqueValues((entry.links || []).map((link) => `${link.label}|${link.href}`)),
+				lines: entry.line ? [entry.line] : [],
 			});
 		}
-		return Array.from(groups.values()).map((entry) => ({
-			...entry,
-			links: (entry.links || []).map((value) => {
-				const [label, href] = value.split("|");
-				return { label, href };
-			}),
-		}));
+		return Array.from(groups.values());
+	}
+
+	function sourceLocation(source) {
+		return source.line ? `${source.path}:${source.line}` : source.path;
 	}
 
 	function groupedGenericEntries(entries, signatureBuilder) {
@@ -378,28 +392,31 @@
 			["Listed but not set to load", currentAnalysis.compatibility.listedOnlyFiles.length],
 			["Weak Lua bindings", currentAnalysis.compatibility.weakLuaBindings.length],
 			["Load order issues", currentAnalysis.compatibility.actionOrderIssues.length],
-			["Missing text keys", currentAnalysis.compatibility.missingTextKeys.length],
+			["Unconfirmed text keys", currentAnalysis.compatibility.missingTextKeys.length],
 			["Risky overrides", groupedRiskyOverrides(currentAnalysis).length],
 			["Ecosystem notes", currentAnalysis.compatibility.ecosystemNotes.length],
 			["DLL findings", currentAnalysis.dll.findings.length],
 		];
 	}
 
-	function compareScans(beforeAnalysis, afterAnalysis) {
+	function compareScanSummaries(beforeAnalysis, afterAnalysis, beforeFolder, afterFolder) {
 		if (!beforeAnalysis || !afterAnalysis) {
 			return null;
 		}
 		const beforeCounts = new Map(scanCounts(beforeAnalysis));
-		const afterCounts = new Map(scanCounts(afterAnalysis));
 		const countLines = scanCounts(afterAnalysis).map(([label, afterCount]) => {
 			const beforeCount = beforeCounts.get(label) || 0;
 			const delta = afterCount - beforeCount;
-			const direction = delta > 0 ? `up ${delta}` : delta < 0 ? `down ${Math.abs(delta)}` : "no change";
+			const direction = delta > 0 ? `up ${delta}` : delta < 0 ? `down ${Math.abs(delta)}` : "same count";
 			return `${label}: before ${beforeCount}, after ${afterCount}, ${direction}`;
 		});
 
-		const beforeRootCauseMap = new Map((beforeAnalysis.overview.rootCauses || []).map((entry) => [entry.signature || entry.title, entry]));
-		const afterRootCauseMap = new Map((afterAnalysis.overview.rootCauses || []).map((entry) => [entry.signature || entry.title, entry]));
+		const rootCauseMap = (scan, folder) => new Map(scan.overview.rootCauses.map((entry) => {
+			const id = entry.signature || entry.title;
+			return [folder ? id.replace("root|missing-file|" + folder + "/", "root|missing-file|") : id, entry];
+		}));
+		const beforeRootCauseMap = rootCauseMap(beforeAnalysis, beforeFolder);
+		const afterRootCauseMap = rootCauseMap(afterAnalysis, afterFolder);
 		const newRootCauses = [];
 		const resolvedRootCauses = [];
 		const persistentRootCauses = [];
@@ -436,18 +453,19 @@
 		return lines;
 	}
 
-	function llmSummaryText(currentAnalysis) {
+	function llmSummaryText(currentAnalysis, findings, beforeSnapshot, scannedProjectName, skippedFiles, scannedTextFileCount) {
 		if (!currentAnalysis) {
 			return "";
 		}
 		const groupedArtAudioIssues = groupedGenericEntries(currentAnalysis.compatibility.artAudioIssues, (entry) => `${entry.summary || ""}|${entry.path || ""}`);
 		const groupedModinfoReasoning = groupedGenericEntries(currentAnalysis.compatibility.modinfoReasoning, (entry) => `${entry.summary || ""}|${entry.path || ""}`);
-		const comparison = compareScans(beforeSnapshot?.analysis, currentAnalysis);
+		const comparison = compareScanSummaries(beforeSnapshot?.analysis, currentAnalysis, beforeSnapshot?.folderName, scannedProjectName);
 		const lines = [
-			"MOD DOCTOR SUMMARY",
+			"MOD DOCTOR FULL REPORT",
 			`Project: ${scannedProjectName || "Uploaded files"}`,
 			`Text files scanned: ${scannedTextFileCount}`,
-			...(beforeSnapshot ? [`Compared against: ${beforeSnapshot.projectName}`, `Baseline text files scanned: ${beforeSnapshot.scannedTextFileCount}`] : []),
+			...skippedFiles.map((notice) => "Coverage: " + notice),
+			...(beforeSnapshot ? [`Compared against: ${beforeSnapshot.projectName}`, `Baseline text files scanned: ${beforeSnapshot.scannedTextFileCount}`, ...beforeSnapshot.skippedFiles.map((notice) => "Baseline coverage: " + notice)] : []),
 			`Packages: ${currentAnalysis.overview.packageCount}`,
 			`Detected ecosystems: ${currentAnalysis.overview.detectedEcosystems.length ? currentAnalysis.overview.detectedEcosystems.map((entry) => entry.label).join(", ") : "none"}`,
 			"",
@@ -463,13 +481,18 @@
 			...(comparison
 				? [
 						"Compare before to after",
+						...findings.notes,
+						...summaryListLines("New findings", findings.added, (item) => item),
+						...summaryListLines("Resolved findings", findings.resolved, (item) => item),
+						`Still present: ${findings.unchanged}`,
+						"",
 						...comparison.countLines.map((line) => `- ${line}`),
 						"",
-						...summaryListLines("New root causes", comparison.newRootCauses, (entry) => `${entry.title} | ${entry.copy}`),
-						"",
-						...summaryListLines("Resolved root causes", comparison.resolvedRootCauses, (entry) => `${entry.title} | ${entry.copy}`),
-						"",
-						...summaryListLines("Still present root causes", comparison.persistentRootCauses, (entry) => `${entry.title} | ${entry.copy}`),
+						...(findings.notes.length ? [] : [
+							...summaryListLines("New likely causes", comparison.newRootCauses, (entry) => `${entry.title} | ${entry.copy}`),
+							...summaryListLines("Resolved likely causes", comparison.resolvedRootCauses, (entry) => `${entry.title} | ${entry.copy}`),
+							...summaryListLines("Still present likely causes", comparison.persistentRootCauses, (entry) => `${entry.title} | ${entry.copy}`),
+						]),
 						"",
 					]
 				: []),
@@ -480,8 +503,9 @@
 				return `${entry.name} | ${entry.rootPath} | modinfo ${entry.modinfoFiles}, SQL ${entry.sqlFiles}, XML ${entry.xmlFiles}, Lua ${entry.luaFiles}${modTitles}${ecosystems}`;
 			}),
 			"",
-			"Fix first",
-			...(currentAnalysis.overview.prioritySummary?.length ? currentAnalysis.overview.prioritySummary.map((item) => `- ${item}`) : ["- No priority items were generated"]),
+			...summaryListLines("Fix first", currentAnalysis.overview.priorityChecks, (item) => [
+				item.title, item.sources[0] && sourceLocation(item.sources[0]), item.sources[0]?.excerpt, item.advice,
+			].filter(Boolean).join(" | ")),
 			"",
 			...summaryListLines("Detected ecosystems", currentAnalysis.overview.detectedEcosystems, (entry) => `${entry.label} | ${uniqueValues(entry.files).join(" | ")}`),
 			"",
@@ -489,19 +513,21 @@
 				"Log issues",
 				currentAnalysis.logTriage.issues,
 				(entry) =>
-					`${entry.title} | ${entry.logName}${entry.relatedPackages?.length ? ` | mods: ${entry.relatedPackages.join(", ")}` : entry.packageName ? ` | ${entry.packageName}` : ""}${entry.count > 1 ? ` | repeated ${entry.count} times` : ""}${entry.relatedPaths?.length ? ` | ${uniqueValues(entry.relatedPaths).join(" | ")}` : ""}`,
+					[`${entry.logPath}:${entry.partialLog ? "tail " : ""}${entry.lineNumber}`, entry.title, entry.excerpt,
+						entry.count > 1 && `${entry.count} occurrences`, ...(entry.relatedPaths || []), entry.nextSteps?.[0]].filter(Boolean).join(" | "),
 			),
 			"",
 			...summaryListLines(
 				"Art and audio issues",
 				groupedArtAudioIssues,
-				(entry) => `${entry.summary}${entry.count > 1 ? ` | repeated ${entry.count} times` : ""}${entry.path ? ` | ${entry.path}` : ""}`,
+				(entry) => [entry.summary, entry.locations?.length ? entry.locations.map((site) => site.path + ":" + site.line).join(", ") : entry.path,
+					entry.count > 1 && `${entry.count} occurrences`].filter(Boolean).join(" | "),
 			),
 			"",
 			...summaryListLines(
 				"Modinfo wiring notes",
 				groupedModinfoReasoning,
-				(entry) => `${entry.summary}${entry.count > 1 ? ` | repeated ${entry.count} times` : ""}${entry.path ? ` | ${entry.path}` : ""}`,
+				(entry) => [entry.summary, entry.path, entry.locations?.map(sourceLocation).join(", "), entry.advice, entry.count > 1 && `${entry.count} occurrences`].filter(Boolean).join(" | "),
 			),
 			"",
 			...summaryListLines("Files not wired into modinfo", currentAnalysis.compatibility.unwiredFiles, (entry) => `${entry.summary} | ${entry.path}`),
@@ -514,16 +540,18 @@
 			"",
 			...summaryListLines("Missing project files", currentAnalysis.compatibility.missingProjectFiles, (entry) => `${entry.path} (${entry.packageName || "unknown package"})`),
 			"",
-			...summaryListLines("Risky overrides", groupedRiskyOverrides(currentAnalysis), (entry) => `${entry.summary} | ${entry.path}${entry.count > 1 ? ` | repeated ${entry.count} times` : ""}`),
+			...summaryListLines("Risky overrides", groupedRiskyOverrides(currentAnalysis), (entry) => `${entry.summary} | ${entry.path}${entry.lines.length ? ":" + entry.lines.join(", ") : ""}${entry.count > 1 ? ` | ${entry.count} occurrences` : ""}`),
 			"",
 			...summaryListLines(
 				"Duplicate types",
 				currentAnalysis.compatibility.duplicateTypes,
 				(entry) =>
-					`${entry.type} | defined ${entry.count} times | first file ${uniqueValues(entry.entries?.map((item) => item.path))[0] || "unknown"} | all files ${uniqueValues(entry.entries?.map((item) => item.path)).join(" | ")}`,
+					`${entry.table}.${entry.type} | defined ${entry.count} times | ${uniqueValues(entry.entries.map((item) => item.path)).join(" | ")}`,
 			),
+			...summaryListLines("Cross package collisions", currentAnalysis.compatibility.modpackCollisions, (entry) =>
+				`${entry.table}.${entry.type} | ${entry.packageNames.join(", ")} | ${uniqueValues(entry.entries.map((item) => item.path)).join(" | ")}`),
 			"",
-			...summaryListLines("Missing text keys", currentAnalysis.compatibility.missingTextKeys, (entry) => `${entry.key} | ${uniqueValues(entry.paths).join(" | ")}`),
+			...summaryListLines("Text keys not confirmed in this package or the stock index", currentAnalysis.compatibility.missingTextKeys, (entry) => `${entry.key} | ${uniqueValues(entry.paths).join(" | ")}`),
 			"",
 			...summaryListLines("Ecosystem notes", currentAnalysis.compatibility.ecosystemNotes, (entry) => `${entry.title} | ${entry.copy}`),
 			"",
@@ -532,50 +560,52 @@
 		return lines.join("\n");
 	}
 
-	async function copySummaryReport() {
+	async function copyFullReport() {
 		if (!analysis || !navigator?.clipboard?.writeText) {
 			summaryCopyMessage = "Copy is not available in this browser.";
 			return;
 		}
 		try {
-			await navigator.clipboard.writeText(llmSummaryText(analysis));
-			summaryCopyMessage = "Summary copied.";
+			await navigator.clipboard.writeText(reportText);
+			summaryCopyMessage = "Full report copied.";
 		} catch {
-			summaryCopyMessage = "Unable to copy the summary.";
+			summaryCopyMessage = "Unable to copy the report.";
 		}
 	}
 </script>
 
-<section class="mod-doctor-page stack">
+<section class="mod-doctor-page themed-controls stack">
 	<header class="hero mod-doctor-hero">
 		<div class="stack half">
 			<h1>Mod Doctor</h1>
-			<p>Upload a mod folder, optionally add Civ V logs, and get a first-pass read on likely errors, compatibility risks, and CP / VMC / VP support details.</p>
+			<p>Check a Civ V mod’s files and trace errors from the game logs. Files are scanned in your browser.</p>
 		</div>
 	</header>
 
 	<section class="surface-panel surface-panel--compact mod-doctor-upload">
 		<div class="stack half">
-			<h2 class="section-title">Scan a project folder and optional logs</h2>
-			<p class="card-copy">Best results come from a mod folder plus any of Database.log, xml.log, Lua.log, Modding.log, and stopwatch.log if you have them.</p>
+			<h2 class="section-title">Scan a mod or its logs</h2>
+			<p class="card-copy">Choose the folder containing the .modinfo file. You can also start with Database.log, xml.log, Lua.log, Modding.log, or stopwatch.log from the run you want to investigate.</p>
 		</div>
 
 		<div class="inline half flex-wrap">
 			{#if compareMode}
 				<button type="button" class="mod-doctor-button" onclick={triggerBeforeFolderUpload} disabled={busy}>Upload Before Folder</button>
+				<button type="button" class="mod-doctor-button" onclick={() => beforeLogInputEl?.click()} disabled={busy}>Add Baseline Logs</button>
 			{/if}
 			<button type="button" class="mod-doctor-button mod-doctor-button-primary" onclick={triggerFolderUpload} disabled={busy}>Upload Current Folder</button>
-			<button type="button" class="mod-doctor-button" onclick={triggerLogUpload} disabled={busy || (!currentFolderFiles.length && !analysis)}>Add Current Logs</button>
+			<button type="button" class="mod-doctor-button" onclick={triggerLogUpload} disabled={busy}>Add Current Logs</button>
 			<button type="button" class="mod-doctor-button" onclick={clearScan} disabled={busy || (!analysis && !beforeSnapshot && !statusMessage)}>Clear</button>
 
-			<button type="button" class:selected={compareMode} class="mod-doctor-button margin-inline-start-auto" onclick={() => setCompareMode(!compareMode)} disabled={busy}>
+			<button type="button" aria-pressed={compareMode} class:selected={compareMode} class="mod-doctor-button margin-inline-start-auto" onclick={() => setCompareMode(!compareMode)} disabled={busy}>
 				{compareMode ? "Turn Off Compare" : "Turn On Compare"}
 			</button>
 		</div>
 
 		<input bind:this={beforeFolderInputEl} class="mod-doctor-hidden-input" type="file" webkitdirectory multiple onchange={handleBeforeFolderChange} />
 		<input bind:this={folderInputEl} class="mod-doctor-hidden-input" type="file" webkitdirectory multiple onchange={handleFolderChange} />
-		<input bind:this={logInputEl} class="mod-doctor-hidden-input" type="file" multiple accept=".log,text/plain" onchange={handleLogChange} />
+		<input bind:this={beforeLogInputEl} aria-label="Baseline logs" class="mod-doctor-hidden-input" type="file" multiple accept=".log,text/plain" onchange={(event) => handleLogChange(event, true)} />
+		<input bind:this={logInputEl} aria-label="Current logs" class="mod-doctor-hidden-input" type="file" multiple accept=".log,text/plain" onchange={handleLogChange} />
 
 		{#if compareMode && beforeSnapshot}
 			<p class="card-copy">Baseline loaded: <strong>{beforeSnapshot.projectName}</strong> with {beforeSnapshot.scannedTextFileCount} text files.</p>
@@ -604,16 +634,79 @@
 					<div class="inline between flex-wrap half align-start">
 						<div class="stack quarter">
 							<h2 class="section-title">Mod Doctor Report</h2>
-							<p class="card-copy">This is the full plain report of issues found. It is meant to be readable by both people and other tools.</p>
+							<p class="card-copy">{scannedProjectName || "Game logs"} · {analysis.overview.packageCount} package{analysis.overview.packageCount === 1 ? "" : "s"} · {analysis.overview.logFiles} log{analysis.overview.logFiles === 1 ? "" : "s"}</p>
 						</div>
 						<div class="stack quarter align-start">
-							<button type="button" class="mod-doctor-button" onclick={copySummaryReport}>Copy Summary</button>
+							<button type="button" class="mod-doctor-button copy-report" onclick={copyFullReport}>Copy Full Report</button>
 							{#if summaryCopyMessage}
-								<p class="card-copy">{summaryCopyMessage}</p>
+								<p class="card-copy" role="status">{summaryCopyMessage}</p>
 							{/if}
 						</div>
 					</div>
-					<pre class="mod-doctor-code mod-doctor-summary-code"><code>{llmSummaryText(analysis)}</code></pre>
+					{#if comparison}
+						<section class="doctor-comparison" aria-label="Changes since baseline">
+							<h3>Changes since baseline</h3>
+							{#each comparison.notes as note}<p class="card-copy">{note}</p>{/each}
+							{#if skippedFiles.length || beforeSnapshot?.skippedFiles.length}
+								<p class="card-copy">Only scanned content is compared. See coverage notes in the full report.</p>
+							{/if}
+							{#each [["New", comparison.added], ["Resolved", comparison.resolved]] as [label, items]}
+								{#if items.length}
+									<details open={items.length <= 5}><summary>{label} ({items.length})</summary>
+										<ul>{#each items as item}<li>{item}</li>{/each}</ul>
+									</details>
+								{/if}
+							{/each}
+							<p class="card-copy">{comparison.added.length || comparison.resolved.length ? "" : "No changes in comparable findings. "}{comparison.unchanged} still present.</p>
+						</section>
+					{/if}
+					{#if analysis.logTriage.issues.length}
+						<h3>Log evidence</h3>
+						<p class="card-copy">Compare with a run without your mod before attributing a message to it.</p>
+						{#each analysis.logTriage.issues.slice(0, 5) as issue}
+							<div class="doctor-log-issue">
+								<strong>{issue.title}</strong>
+								<small>{issue.logPath} · {issue.partialLog ? "tail line" : "line"} {issue.lineNumber}{issue.count > 1 ? ` · ${issue.count} occurrences` : ""}</small>
+								<code>{issue.excerpt}</code>
+								<p>{issue.nextSteps?.[0]}</p>
+							</div>
+						{/each}
+					{/if}
+					{#if visiblePriorityChecks.length}
+						<section class="priority-section" aria-label="What to check first">
+							<h3>What to check first</h3>
+							<ol class="priority-list" role="list">
+								{#each visiblePriorityChecks as check, index}
+									<li>
+										<span class="priority-number" aria-hidden="true">0{index + 1}</span>
+										<div class="priority-body">
+											<strong>{check.title}</strong>
+											{#if check.sources[0]}
+												<code class="priority-path">{sourceLocation(check.sources[0])}</code>
+												{#if check.sources[0].excerpt}<code class="priority-sql">{check.sources[0].excerpt}</code>{/if}
+											{/if}
+											{#if check.advice}<p>{check.advice}</p>{/if}
+											{#if check.sources.length > 1}
+												<details>
+													<summary>{check.sources.length - 1} more {check.sources[0]?.excerpt ? (check.sources.length === 2 ? "statement" : "statements") : (check.sources.length === 2 ? "location" : "locations")}</summary>
+													{#each check.sources.slice(1) as source}
+														<div class="priority-source">
+															<code class="priority-path">{sourceLocation(source)}</code>
+															{#if source.excerpt}<code class="priority-sql">{source.excerpt}</code>{/if}
+														</div>
+													{/each}
+												</details>
+											{/if}
+										</div>
+									</li>
+								{/each}
+							</ol>
+						</section>
+					{/if}
+					<details class="doctor-full-report">
+						<summary>Full diagnostic report</summary>
+						<pre class="mod-doctor-code mod-doctor-summary-code"><code>{reportText}</code></pre>
+					</details>
 				</section>
 			</section>
 		{/if}
@@ -624,6 +717,7 @@
 
 <style>
 	.mod-doctor-page {
+		--control-accent: var(--surface-support-highlight);
 		gap: 1rem;
 	}
 
@@ -645,6 +739,27 @@
 		gap: 0.8rem;
 	}
 
+	.doctor-log-issue { display: grid; gap: 0.3rem; padding-block: 0.7rem; border-block-start: 1px solid var(--panel-border); overflow-wrap: anywhere; }
+	.doctor-log-issue small { color: var(--muted-ink); }
+	.doctor-log-issue p { margin: 0; }
+	.doctor-full-report summary { cursor: pointer; font-weight: 700; padding-block: 0.6rem; }
+	.doctor-comparison { display: grid; gap: 0.5rem; overflow-wrap: anywhere; }
+	.doctor-comparison summary { cursor: pointer; font-weight: 700; }
+	.doctor-comparison ul { margin-block: 0.5rem; padding-inline-start: 1.5rem; }
+
+	.priority-section, .priority-body, .priority-source { display: grid; gap: 0.35rem; min-inline-size: 0; }
+	.priority-section { margin-block: 1rem 0.5rem; }
+	.priority-list { list-style: none; margin: 0; padding: 0; }
+	.priority-list > li { display: grid; grid-template-columns: 2ch minmax(0, 1fr); align-items: baseline; gap: 0.75rem; padding-block: 0.7rem; border-block-start: 1px solid var(--panel-border); }
+	.priority-number { font: 700 0.8rem ui-monospace, monospace; color: var(--surface-support-highlight); }
+	.priority-body { overflow-wrap: anywhere; }
+	.priority-body p { margin: 0; color: var(--muted-ink); }
+	.priority-path, .priority-sql { font-size: 0.85rem; }
+	.priority-path { color: var(--ink); }
+	.priority-sql { white-space: pre-wrap; background: var(--input-bg); border-inline-start: 2px solid var(--surface-support-border); padding: 0.4rem 0.65rem; }
+	.priority-body summary { cursor: pointer; font-weight: 700; }
+	.priority-source { margin-block-start: 0.55rem; }
+
 	.mod-doctor-button {
 		border: 1px solid color-mix(in oklch, var(--surface-support-border) 70%, var(--panel-border));
 		background: color-mix(in oklch, var(--control-bg) 90%, var(--surface-support-panel));
@@ -658,6 +773,8 @@
 	.mod-doctor-button-primary {
 		background: color-mix(in oklch, var(--surface-support-highlight) 24%, var(--control-bg));
 	}
+
+	.mod-doctor-button.copy-report { padding: 0.35rem 0.8rem; min-block-size: 2rem; }
 
 	.mod-doctor-chip {
 		display: inline-flex;

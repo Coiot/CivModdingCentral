@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const DEFAULT_SOURCE_ROOT = "/Users/coiot/Downloads/religion mods";
+const DEFAULT_SOURCE_ROOT = fileURLToPath(new URL("../../CBRX-S5/Gameplay", import.meta.url));
 const OUTPUT_PATH = path.resolve("src/lib/data/religion-support.json");
 const GLOBAL_TEXT_PATH = path.resolve("src/lib/data/civ-text-en-us.json");
 const PACK_ORDER = [
@@ -11,8 +13,15 @@ const PACK_ORDER = [
 	"australian-religions-v-1",
 	"orangechrisy-s-california-religions-v-1",
 	"homusubi-s-japanese-religions-v-1",
+	"religion-expansion-coiot-edit",
 	"tibetan-choluk-pack",
 ];
+const PACK_TITLES = {
+	"historical-religions-complete-bnw-or-gk-v-45": "Tomatekh's Historical Religions",
+	"australian-religions-v-1": "SeroSedSerio's Australian Religions",
+	"tibetan-choluk-pack": "Coiot's Tibetan Chöluk Pack",
+	"religion-expansion-coiot-edit": "CBRX Religion Expansion",
+};
 const GLOBAL_TEXT_BY_TAG = loadGlobalTextMap();
 
 function loadGlobalTextMap() {
@@ -39,25 +48,6 @@ function walkFiles(rootDir) {
 		files.push(fullPath);
 	}
 	return files;
-}
-
-function decodeXmlText(value = "") {
-	return String(value)
-		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-		.replace(/&quot;/g, '"')
-		.replace(/&apos;/g, "'")
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
-		.replace(/&amp;/g, "&")
-		.replace(/\[NEWLINE\]/g, "\n")
-		.replace(/\r/g, "")
-		.replace(/[ \t]+\n/g, "\n")
-		.replace(/\n{3,}/g, "\n\n")
-		.trim();
-}
-
-function escapeRegex(value) {
-	return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function slugify(value = "") {
@@ -88,147 +78,15 @@ function formatSummary(text = "", maxLength = 220) {
 	return `${normalized.slice(0, maxLength).replace(/[ ,;:.-]+$/g, "")}...`;
 }
 
-function stripSqlComments(sql) {
-	return String(sql)
-		.replace(/\/\*[\s\S]*?\*\//g, "")
-		.split("\n")
-		.map((line) => line.replace(/--.*$/g, ""))
-		.join("\n");
-}
-
-function parseXmlTextRows(xmlText) {
-	const rows = new Map();
-	const textWithRows = String(xmlText);
-
-	const nestedRowPattern = /<Row\b([^>]*)>([\s\S]*?)<\/Row>/gi;
-	for (const match of textWithRows.matchAll(nestedRowPattern)) {
-		const attrs = match[1] || "";
-		const body = match[2] || "";
-		const tagMatch = attrs.match(/\bTag=(["'])(.*?)\1/i);
-		if (!tagMatch) {
-			continue;
-		}
-		const textMatch = body.match(/<Text\b[^>]*>([\s\S]*?)<\/Text>/i);
-		if (!textMatch) {
-			continue;
-		}
-		rows.set(tagMatch[2], decodeXmlText(textMatch[1]));
-	}
-
-	const selfClosingPattern = /<Row\b([^>]*\bTag=(["'])(.*?)\2[^>]*)\/>/gi;
-	for (const match of textWithRows.matchAll(selfClosingPattern)) {
-		const attrs = match[1] || "";
-		const tag = match[3] || "";
-		const textMatch = attrs.match(/\bText=(["'])(.*?)\1/i);
-		if (!tag || !textMatch) {
-			continue;
-		}
-		rows.set(tag, decodeXmlText(textMatch[2]));
-	}
-
-	return rows;
-}
-
-function parseIconAtlasDefs(sqlText) {
-	const cleaned = stripSqlComments(sqlText);
-	const atlasMap = new Map();
-	const blockPattern = /INSERT\s+INTO\s+IconTextureAtlases\s*\(([\s\S]*?)\)\s*VALUES\s*([\s\S]*?);/gi;
-
-	for (const match of cleaned.matchAll(blockPattern)) {
-		const valuesText = match[2] || "";
-		const rowPattern = /\(\s*'((?:[^']|'')*)'\s*,\s*(\d+)\s*,\s*'((?:[^']|'')*)'\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/g;
-		for (const rowMatch of valuesText.matchAll(rowPattern)) {
-			const atlas = rowMatch[1].replace(/''/g, "'");
-			const size = Number(rowMatch[2]);
-			const filename = rowMatch[3].replace(/''/g, "'");
-			const iconsPerRow = Number(rowMatch[4]);
-			const iconsPerColumn = Number(rowMatch[5]);
-			if (!atlasMap.has(atlas)) {
-				atlasMap.set(atlas, []);
-			}
-			atlasMap.get(atlas).push({
-				size,
-				filename,
-				iconsPerRow,
-				iconsPerColumn,
-			});
-		}
-	}
-
-	for (const entries of atlasMap.values()) {
-		entries.sort((left, right) => left.size - right.size);
-	}
-
-	return atlasMap;
-}
-
-function parseReligionRows(sqlText) {
-	const cleaned = stripSqlComments(sqlText);
-	const rows = [];
-	const blockPattern = /INSERT\s+INTO\s+Religions\s*\(([\s\S]*?)\)\s*VALUES\s*([\s\S]*?);/gi;
-
-	for (const match of cleaned.matchAll(blockPattern)) {
-		const columnList = (match[1] || "").replace(/\s+/g, "");
-		if (!/Type,Description,Civilopedia,IconAtlas,PortraitIndex,IconString/i.test(columnList)) {
-			continue;
-		}
-		const valuesText = match[2] || "";
-		const rowPattern = /\(\s*'((?:[^']|'')*)'\s*,\s*'((?:[^']|'')*)'\s*,\s*'((?:[^']|'')*)'\s*,\s*'((?:[^']|'')*)'\s*,\s*(\d+)\s*,\s*'((?:[^']|'')*)'\s*\)/g;
-
-		for (const rowMatch of valuesText.matchAll(rowPattern)) {
-			rows.push({
-				type: rowMatch[1].replace(/''/g, "'"),
-				descriptionKey: rowMatch[2].replace(/''/g, "'"),
-				civilopediaKey: rowMatch[3].replace(/''/g, "'"),
-				iconAtlas: rowMatch[4].replace(/''/g, "'"),
-				portraitIndex: Number(rowMatch[5]),
-				iconString: rowMatch[6].replace(/''/g, "'"),
-			});
-		}
-	}
-
-	return rows;
-}
-
 function buildPackData(packDir) {
 	const folderName = path.basename(packDir);
-	const packTitle = formatPackTitle(folderName);
-	const files = walkFiles(packDir);
-	const xmlFiles = files.filter((filePath) => /\.xml$/i.test(filePath));
-	const sqlFiles = files.filter((filePath) => /\.(sql)$/i.test(filePath));
-	const ddsFiles = files.filter((filePath) => /\.dds$/i.test(filePath)).map((filePath) => path.basename(filePath));
-	const textByTag = new Map();
-	const iconAtlasMap = new Map();
-	const religionRows = [];
-
-	for (const xmlFile of xmlFiles) {
-		const xmlText = fs.readFileSync(xmlFile, "utf8");
-		for (const [tag, text] of parseXmlTextRows(xmlText)) {
-			if (text && !textByTag.has(tag)) {
-				textByTag.set(tag, text);
-			}
-		}
-	}
-
-	for (const sqlFile of sqlFiles) {
-		const sqlText = fs.readFileSync(sqlFile, "utf8");
-		for (const [atlas, entries] of parseIconAtlasDefs(sqlText)) {
-			if (!iconAtlasMap.has(atlas)) {
-				iconAtlasMap.set(atlas, []);
-			}
-			iconAtlasMap.get(atlas).push(...entries);
-		}
-		religionRows.push(
-			...parseReligionRows(sqlText).map((row) => ({
-				...row,
-				sourceFile: path.relative(packDir, sqlFile).replace(/\\/g, "/"),
-			})),
-		);
-	}
-
-	for (const entries of iconAtlasMap.values()) {
-		entries.sort((left, right) => left.size - right.size || left.filename.localeCompare(right.filename));
-	}
+	const packTitle = PACK_TITLES[slugify(folderName)] || formatPackTitle(folderName);
+	const reader = fileURLToPath(new URL("./read-religion-pack.py", import.meta.url));
+	const alphaUrl = `/religion-icons/${slugify(folderName)}.png`;
+	const data = JSON.parse(execFileSync("python3", ["-B", reader, packDir, path.join("static", alphaUrl)], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
+	const iconAtlasMap = new Map(Object.entries(data.atlases));
+	const textByTag = new Map(Object.entries(data.texts));
+	const ddsFiles = walkFiles(packDir).filter((file) => /\.dds$/i.test(file)).map((file) => path.basename(file));
 
 	const iconAtlases = [...iconAtlasMap.entries()]
 		.map(([atlas, entries]) => ({
@@ -242,22 +100,7 @@ function buildPackData(packDir) {
 		}))
 		.sort((left, right) => left.atlas.localeCompare(right.atlas));
 
-	const uniqueReligionRows = [];
-	const seenReligionTypes = new Set();
-	const rankedReligionRows = [...religionRows].sort((left, right) => {
-		const leftScore = /religion/i.test(left.sourceFile) ? 2 : /core/i.test(left.sourceFile) ? 1 : 0;
-		const rightScore = /religion/i.test(right.sourceFile) ? 2 : /core/i.test(right.sourceFile) ? 1 : 0;
-		return rightScore - leftScore || left.sourceFile.localeCompare(right.sourceFile);
-	});
-	for (const row of rankedReligionRows) {
-		if (seenReligionTypes.has(row.type)) {
-			continue;
-		}
-		seenReligionTypes.add(row.type);
-		uniqueReligionRows.push(row);
-	}
-
-	const religions = uniqueReligionRows
+	const religions = data.religions
 		.map((row) => {
 			const atlasEntries = iconAtlasMap.get(row.iconAtlas) || [];
 			const atlasGrid = atlasEntries[0] || null;
@@ -268,6 +111,7 @@ function buildPackData(packDir) {
 			return {
 				id: slugify(`${folderName}-${row.type}`),
 				type: row.type,
+				alphaIndex: row.alphaIndex,
 				name,
 				descriptionKey: row.descriptionKey,
 				civilopediaKey: row.civilopediaKey,
@@ -294,6 +138,7 @@ function buildPackData(packDir) {
 		id: slugify(folderName),
 		title: packTitle,
 		folderName,
+		alphaSheet: { url: alphaUrl, ...data.alphaSheet },
 		religionCount: religions.length,
 		customAtlasCount: iconAtlases.filter((atlas) => atlas.atlas !== "RELIGION_ATLAS_WHITE").length,
 		iconAtlases,
@@ -316,25 +161,37 @@ function main() {
 		throw new Error(`Religion source directory not found: ${sourceRoot}`);
 	}
 
-	const packDirs = fs
-		.readdirSync(sourceRoot, { withFileTypes: true })
-		.filter((entry) => entry.isDirectory())
-		.map((entry) => path.join(sourceRoot, entry.name))
-		.sort((left, right) => path.basename(left).localeCompare(path.basename(right)));
-
-	const packs = packDirs
-		.map((packDir) => buildPackData(packDir))
-		.filter((pack) => pack.religions.length > 0)
-		.sort(comparePackOrder);
+	const cleanupPath = path.join(sourceRoot, "CBRX Gameplay Changes/Scenario/ReligionIDs.sql");
+	const isSeason = fs.existsSync(cleanupPath);
+	const folders = fs.readdirSync(sourceRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+	const packDirs = folders.filter(({ name }) => !isSeason || PACK_ORDER.includes(slugify(name)))
+		.map(({ name }) => path.join(sourceRoot, name))
+		.filter((folder) => fs.readdirSync(folder).some((file) => file.endsWith(".modinfo")));
+	const packs = packDirs.map(buildPackData).filter((pack) => pack.religions.length);
+	let cbrxReligionCount;
+	if (isSeason) {
+		const byType = new Map(packs.flatMap((pack) => pack.religions.map((religion) => [religion.type, religion])));
+		const cleanup = fs.readFileSync(cleanupPath, "utf8");
+		const aliasInsert = cleanup.match(/INSERT INTO CBRX_ReligionAliases[^;]+;/i);
+		if (!aliasInsert) throw new Error("Missing CBRX religion aliases in " + cleanupPath);
+		for (const [, alias, canonical] of aliasInsert[0].matchAll(/\('([^']+)',\s*'([^']+)'\)/g)) {
+			if (byType.has(alias)) byType.get(alias).cbrxType = canonical;
+		}
+		cbrxReligionCount = new Set([...byType.values()].map((religion) => religion.cbrxType || religion.type)).size;
+		// The second CLI argument can point to a standalone copy of the Tibetan pack.
+		const tibetanDir = process.argv[3] || path.resolve(sourceRoot, "../../LandofSnows/Tibetan Chöluk Pack");
+		packs.push({ ...buildPackData(tibetanDir), supplemental: true });
+	}
+	packs.sort(comparePackOrder);
 	const payload = {
-		sourceRoot,
-		generatedAt: new Date().toISOString(),
+		sourceRoot: isSeason ? "CBRX-S5/Gameplay" : sourceRoot,
+		cbrxReligionCount,
 		packCount: packs.length,
 		religionCount: packs.reduce((sum, pack) => sum + pack.religionCount, 0),
 		packs,
 	};
 
-	fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(payload, null, 2)}\n`);
+	fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(payload, null, "\t")}\n`);
 	console.log(`Wrote ${payload.religionCount} religions across ${payload.packCount} packs to ${OUTPUT_PATH}`);
 }
 

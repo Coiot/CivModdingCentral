@@ -26,7 +26,15 @@ for (const name of (process.env.UI_PREVIEW_BROWSERS || "chromium,firefox,webkit"
     const page = await bounded(browser.newPage({ viewport: { width: 1440, height: 1050 }, deviceScaleFactor: 2 }), 30000, `${name}: browser failed to create a page before timeout`);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(`${base}/ui-screen-viewer`);
+    for (const [task, screen] of [["map", "game-setup"], ["leaderscene", "diplomacy"]]) {
+      await page.goto(`${base}/guided-planner?lane=presentation&task=${task}`);
+      const reference = page.locator(`.support-panel a[href="/ui-screen-viewer?screen=${screen}"]`);
+      await reference.waitFor();
+      await page.goto(new URL(await reference.getAttribute("href"), base).href);
+      await page.locator(`#screen-tab-${screen}[aria-selected="true"]`).waitFor();
+    }
+    await page.goto(`${base}/ui-screen-viewer?from=test&screen=unknown`);
+    await page.locator(`#screen-tab-${SCREEN_DEFINITIONS[0].id}[aria-selected="true"]`).waitFor();
     await page.waitForFunction(() => {
       const region = document.querySelector(".screen-viewport");
       return region && !region.classList.contains("unavailable");
@@ -39,6 +47,8 @@ for (const name of (process.env.UI_PREVIEW_BROWSERS || "chromium,firefox,webkit"
     };
     for (const screen of SCREEN_DEFINITIONS) {
       await page.getByRole("tab", { name: screen.label, exact: true }).click();
+      assert.equal(new URL(page.url()).searchParams.get("screen"), screen.id);
+      assert.equal(new URL(page.url()).searchParams.get("from"), "test");
       const image = await draw();
       assert(await canvas.evaluate(element => {
         const pixels = element.getContext("2d").getImageData(0, 0, element.width, element.height).data;
@@ -114,6 +124,11 @@ for (const name of (process.env.UI_PREVIEW_BROWSERS || "chromium,firefox,webkit"
     await page.getByRole("tab", { name: "Select Civilization", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.getByRole("tab", { name: "Game Setup", exact: true }).getAttribute("aria-selected"), "true");
+    assert.equal(new URL(page.url()).searchParams.get("screen"), "game-setup");
+    await page.goBack();
+    await page.locator("#screen-tab-select-civilization[aria-selected=true]").waitFor();
+    await page.goForward();
+    await page.locator("#screen-tab-game-setup[aria-selected=true]").waitFor();
     assert.deepEqual(errors, [], "No browser exceptions");
     console.log(`${name}: uploads, recovery, keyboard, DPR, resolutions and responsive checks passed`);
   } finally { await browser.close(); }

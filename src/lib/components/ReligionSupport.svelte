@@ -7,6 +7,7 @@
 
 	const numberFormatter = new Intl.NumberFormat("en-US");
 	const PACKS = religionSupportData.packs || [];
+	const seasonTypes = new Set(PACKS.filter((pack) => !pack.supplemental).flatMap((pack) => pack.religions.map((religion) => religion.type)));
 	const schemaHref = (table, tab = "rows") => `/schema-browser?table=${encodeURIComponent(table)}&tab=${encodeURIComponent(tab)}`;
 	const luaHref = (entryId, dataset = "gameEvents") => `/lua-api-explorer?${new URLSearchParams({ dataset, entry: entryId }).toString()}`;
 	const RELIGION_RELATED_TOOLS = [
@@ -41,6 +42,16 @@
 			href: "/text-screen-viewer",
 		},
 	];
+
+	let dialog;
+	let selectedEntry = $state(null);
+
+	async function openEntry(pack, religion, trigger) {
+		trigger.focus({ preventScroll: true });
+		selectedEntry = { pack, religion };
+		await tick();
+		dialog.showModal();
+	}
 
 	let searchQuery = $state("");
 	let selectedPacks = $state([]);
@@ -98,6 +109,7 @@
 			pack.folderName,
 			religion.name,
 			religion.type,
+			religion.cbrxType,
 			religion.iconAtlas,
 			religion.iconString,
 			religion.summary,
@@ -116,10 +128,20 @@
 	}
 </script>
 
+{#snippet symbol(pack, religion)}
+	<span
+		class="religion-symbol"
+		aria-hidden="true"
+		style:--sheet={`url("${pack.alphaSheet.url}")`}
+		style:--sheet-size={`${pack.alphaSheet.columns * 100}% ${pack.alphaSheet.rows * 100}%`}
+		style:--sheet-position={`${100 * (religion.alphaIndex % pack.alphaSheet.columns) / Math.max(1, pack.alphaSheet.columns - 1)}% ${100 * Math.floor(religion.alphaIndex / pack.alphaSheet.columns) / Math.max(1, pack.alphaSheet.rows - 1)}%`}
+	></span>
+{/snippet}
+
 <section class="hero religion-hero margin-block-end">
 	<div class="hero-copy">
 		<h1>Religions Support</h1>
-		<p>Browse religion choices from Historical Religions and companion packs, grouped by source mod with metadata and pedia text.</p>
+		<p>{#if religionSupportData.cbrxReligionCount}CBRX Season 5 includes {religionSupportData.cbrxReligionCount} religion choices. {/if}Browse Tomatekh’s Historical Religions and companion packs for religion types, artwork references, and Civilopedia text.</p>
 	</div>
 </section>
 
@@ -142,7 +164,7 @@
 		</div>
 	</div>
 
-	<p class="toolbar-copy">Showing {numberFormatter.format(visibleReligionCount)} religions across {filteredPacks.length} packs.</p>
+	<p class="toolbar-copy">Showing {numberFormatter.format(visibleReligionCount)} catalog entries across {filteredPacks.length} {filteredPacks.length === 1 ? "pack" : "packs"}.</p>
 </section>
 
 {#if !visibleReligionCount}
@@ -154,48 +176,26 @@
 				<header class="pack-head inline half flex-wrap">
 					<div class="pack-heading">
 						<h2 id={`${pack.id}-heading`}>{pack.title}</h2>
-						<p>{numberFormatter.format(pack.religions.length)} religions · {pack.folderName}</p>
+						<p>{numberFormatter.format(pack.religions.length)} {pack.religions.length === 1 ? "entry" : "entries"} · {pack.supplemental ? "Supplemental pack outside CBRX Season 5" : pack.folderName}</p>
 					</div>
 				</header>
 
 				<div class="religion-grid">
 					{#each pack.religions as religion (religion.id)}
-						<article class="religion-card" id={religion.type}>
+						<article class="religion-card" id={pack.supplemental && seasonTypes.has(religion.type) ? religion.id : religion.type}>
 							<div class="religion-card-head">
-								<div class="icon-placeholder" aria-hidden="true">
-									<span class="icon-placeholder-circle"></span>
-								</div>
-
+								<div class="symbol-tile">{@render symbol(pack, religion)}</div>
 								<div class="religion-heading">
 									<h3>{religion.name}</h3>
 									<code>{religion.type}</code>
 								</div>
 							</div>
-
-							{#if religion.summary}
-								<p class="religion-summary">{religion.summary}</p>
+							{#if religion.summary && religion.summary !== religion.name}
+								<p class="card-summary">{religion.summary}</p>
 							{/if}
-
-							{#if religion.civilopedia || religion.descriptionKey || religion.civilopediaKey}
-								<details class="religion-more">
-									<summary>More</summary>
-
-									<div class="detail-row">
-										<strong>Description key</strong>
-										<code>{religion.descriptionKey}</code>
-									</div>
-									<div class="detail-row">
-										<strong>Pedia key</strong>
-										<code>{religion.civilopediaKey}</code>
-									</div>
-									{#if religion.civilopedia}
-										<div class="detail-row detail-row-copy">
-											<strong>Civilopedia</strong>
-											<p>{religion.civilopedia}</p>
-										</div>
-									{/if}
-								</details>
-							{/if}
+							<button type="button" class="entry-action" aria-label={`View details for ${religion.name}`} aria-haspopup="dialog" onclick={(event) => openEntry(pack, religion, event.currentTarget)}>
+								View details <span class="detail-chevron" aria-hidden="true"></span>
+							</button>
 						</article>
 					{/each}
 				</div>
@@ -203,6 +203,36 @@
 		{/each}
 	</div>
 {/if}
+
+<dialog class="religion-dialog" dismissedby="any" bind:this={dialog} aria-labelledby="religion-detail-title" onclose={() => selectedEntry = null}>
+	{#if selectedEntry}
+		{@const { pack, religion } = selectedEntry}
+		<header class="detail-head">
+			<div class="symbol-tile">{@render symbol(pack, religion)}</div>
+			<div class="religion-heading">
+				<p>{pack.title}</p>
+				<h2 id="religion-detail-title">{religion.name}</h2>
+				<code>{religion.type}</code>
+			</div>
+			<form method="dialog"><button class="close-entry" aria-label="Close religion details">Close</button></form>
+		</header>
+		<div class="dialog-body">
+			{#if religion.cbrxType}
+				<p class="redirect">In CBRX Season 5, use <code>{religion.cbrxType}</code> for this tradition.</p>
+			{/if}
+			{#if religion.civilopedia && religion.civilopedia !== religion.name}
+				<section class="pedia-text"><h3>Civilopedia</h3><p>{religion.civilopedia}</p></section>
+			{/if}
+			<dl class="entry-metadata">
+				<div><dt>Source file</dt><dd>{religion.sourceFile}</dd></div>
+				<div><dt>Icon atlas · portrait index</dt><dd>{religion.iconAtlas} · {religion.portraitIndex}</dd></div>
+				<div><dt>Icon string</dt><dd>{religion.iconString}</dd></div>
+				<div><dt>Description key</dt><dd>{religion.descriptionKey}</dd></div>
+				<div><dt>Pedia key</dt><dd>{religion.civilopediaKey}</dd></div>
+			</dl>
+		</div>
+	{/if}
+</dialog>
 
 <div class="margin-block-start">
 	<HelpfulLinksPanel ariaLabel="Related religion support tools" links={RELIGION_RELATED_TOOLS} tone="support" />
@@ -244,8 +274,7 @@
 
 	.toolbar-copy,
 	.pack-heading p,
-	.religion-summary,
-	.detail-row p {
+	.card-summary {
 		color: var(--muted-ink);
 	}
 
@@ -256,6 +285,7 @@
 
 	.viewer-toolbar {
 		--viewer-toolbar-gap: 0.8rem;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.toolbar-section,
@@ -286,6 +316,7 @@
 
 	.search-field input {
 		inline-size: 100%;
+		min-inline-size: 0;
 		padding: 0.66rem 0.8rem;
 		border-radius: 0.78rem;
 		border: 1px solid color-mix(in oklch, var(--surface-support-border) 74%, var(--panel-border));
@@ -317,8 +348,11 @@
 
 	.pack-stack {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.95rem;
 	}
+
+	:global(.route-shell:has(.religion-dialog)) { min-inline-size: 0; }
 
 	.pack-head {
 		display: flex;
@@ -342,124 +376,133 @@
 
 	.religion-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-		gap: 0.85rem;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: 0.8rem;
 	}
 
 	.religion-card {
-		padding: 0.9rem;
-		display: grid;
-		gap: 0.75rem;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.85rem;
+		padding: 1rem;
+		min-inline-size: 0;
 	}
 
-	.religion-card-head {
+	.religion-card:hover, .religion-card:focus-within {
+		border-color: var(--surface-support-highlight);
+	}
+
+	.religion-card-head, .detail-head {
 		display: grid;
-		grid-template-columns: 4.4rem minmax(0, 1fr);
-		gap: 1rem;
+		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
+		gap: 0.9rem;
 	}
 
-	.icon-placeholder {
-		inline-size: 4.4rem;
-		block-size: 4.4rem;
+	.symbol-tile {
 		display: grid;
 		place-items: center;
-		border-radius: 999px;
-		border: 1px dashed color-mix(in oklch, var(--surface-support-highlight) 58%, var(--panel-border));
-		background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-support-highlight) 12%, transparent) 0%, transparent 42%), color-mix(in oklch, var(--panel-bg) 86%, black 14%);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, var(--surface-support-highlight) 8%, transparent),
-			0 4px 8px color-mix(in oklch, var(--shadow-soft) 70%, transparent);
+		inline-size: 4rem;
+		block-size: 4rem;
+		border-radius: 0.8rem;
+		border: 1px solid var(--surface-support-border);
+		background: linear-gradient(145deg, color-mix(in srgb, var(--surface-support-highlight) 12%, var(--surface-support-panel)), var(--surface-support-panel));
 	}
 
-	.icon-placeholder-circle {
-		inline-size: 2.1rem;
-		block-size: 2.1rem;
-		border-radius: 999px;
-		background:
-			radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--surface-support-highlight-strong) 72%, white 28%) 0%, transparent 34%),
-			color-mix(in oklch, var(--surface-support-highlight) 34%, var(--control-bg));
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, white 20%, transparent),
-			0 0 0 1px color-mix(in oklch, var(--surface-support-border) 70%, var(--panel-border));
+	.religion-symbol {
+		inline-size: 3rem;
+		aspect-ratio: 1;
+		background-color: var(--surface-support-highlight-strong);
+		mask: var(--sheet) var(--sheet-position) / var(--sheet-size) no-repeat;
 	}
 
-	.religion-heading code,
-	.detail-row code {
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	}
-
-	.religion-heading {
-		display: grid;
-		gap: 0.15rem;
-		min-inline-size: 0;
-
-		& h3 {
-			font-size: 1.35rem;
-		}
-
-		& code {
-			font-size: 1rem;
-		}
-	}
-
-	.religion-heading code,
-	.detail-row code {
+	.religion-heading h3, .religion-heading h2 { margin: 0; line-height: 1.15; }
+	.religion-heading h3 { font-size: 1.22rem; }
+	.religion-heading code, .entry-metadata dd, .redirect code {
 		overflow-wrap: anywhere;
+		font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 		color: var(--surface-support-highlight-strong);
 	}
-
-	.religion-summary {
+	.religion-heading code { display: block; margin-top: 0.3rem; font-size: 0.78rem; }
+	.card-summary {
 		margin: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+		font-size: 0.9rem;
 		line-height: 1.45;
 	}
-
-	.detail-row {
-		display: grid;
-		gap: 0.32rem;
-	}
-
-	.detail-row strong {
-		font-size: 0.76rem;
-		font-weight: 700;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	.religion-more {
-		border-top: 1px dashed color-mix(in oklch, var(--panel-border) 86%, transparent);
-		padding-top: 0.35rem;
-	}
-
-	.religion-more summary {
-		cursor: pointer;
+	.entry-action {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45em;
+		margin-top: auto;
+		padding: 0.25rem 0;
+		background: transparent;
 		color: var(--surface-support-highlight);
 		font-weight: 600;
+		border: 0;
+		cursor: pointer;
+	}
+	.entry-action::after { content: ""; position: absolute; inset: 0; border-radius: 0.9rem; }
+	.entry-action:not(:disabled):hover { transform: none; box-shadow: none; --button-hover-bg: transparent; }
+	.detail-chevron {
+		inline-size: 0.45em;
+		block-size: 0.45em;
+		border: solid currentColor;
+		border-width: 1.5px 1.5px 0 0;
+		transform: rotate(45deg);
 	}
 
-	.detail-row-copy p {
-		margin: 0;
-		white-space: pre-line;
-		line-height: 1.5;
+	.religion-dialog {
+		margin: auto;
+		padding: 0;
+		width: min(42rem, calc(100% - 2rem));
+		max-height: min(48rem, 88dvh);
+		color: var(--ink);
+		background: var(--surface-support-panel);
+		border: 1px solid var(--surface-support-border);
+		border-radius: 1rem;
+		box-shadow: 0 1rem 4rem #0009;
 	}
-
-	.chip-group button:hover,
-	.icon-placeholder:hover {
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, var(--surface-support-highlight) 16%, transparent),
-			0 8px 12px color-mix(in oklch, var(--shadow-soft) 80%, transparent);
+	.religion-dialog[open] { display: flex; flex-direction: column; }
+	.religion-dialog::backdrop { background: rgb(0 0 0 / 0.72); }
+	:global(html:has(.religion-dialog)) { scrollbar-gutter: stable; }
+	:global(html:has(.religion-dialog[open])) { overflow: hidden; }
+	.detail-head {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		padding: 1.1rem;
+		border-bottom: 1px solid var(--surface-support-border);
 	}
-
-	@media (max-width: 900px) {
-		.pack-head,
-		.religion-card-head {
-			grid-template-columns: 1fr;
-		}
+	.detail-head p { margin: 0 0 0.35rem; color: var(--muted-ink); font-size: 0.8rem; }
+	.detail-head h2 { font-family: "Rockwell", "Palatino Linotype", serif; }
+	.close-entry {
+		border: 1px solid var(--surface-support-border);
+		border-radius: 0.5rem;
+		background: var(--control-bg);
+		color: var(--ink);
+		padding: 0.4rem 0.65rem;
+		cursor: pointer;
 	}
-
+	.dialog-body { overflow: auto; overscroll-behavior: contain; padding: 1.1rem; }
+	.pedia-text h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+	.pedia-text p { white-space: pre-line; line-height: 1.55; margin: 0 0 1.3rem; }
+	.redirect { margin: 0 0 1rem; }
+	.entry-metadata { margin: 0; }
+	.entry-metadata div {
+		display: grid;
+		grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr);
+		gap: 0.75rem;
+		padding: 0.55rem 0;
+		border-top: 1px solid var(--surface-support-border);
+		font-size: 0.85rem;
+	}
+	.entry-metadata dt { color: var(--muted-ink); }
+	.entry-metadata dd { margin: 0; }
 	@media (max-width: 640px) {
-		.religion-grid {
-			grid-template-columns: 1fr;
-		}
+		.religion-grid { grid-template-columns: minmax(0, 1fr); }
 	}
 </style>

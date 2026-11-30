@@ -945,7 +945,9 @@
 				{:else if currentPath === "/religion-support" && religionSupportLoadError}
 					<p class="status error">{religionSupportLoadError}</p>
 				{:else if currentPath === "/religion-support" && ReligionSupportComponent}
-					<ReligionSupportComponent />
+					<div class="themed-controls" style="--control-accent: var(--surface-support-highlight)">
+						<ReligionSupportComponent />
+					</div>
 				{:else if currentPath === "/religion-support"}
 					<p class="status">Loading religion support...</p>
 				{:else if mapViewerLoadError}

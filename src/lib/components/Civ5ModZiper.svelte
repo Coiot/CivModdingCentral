@@ -250,7 +250,7 @@
 	});
 </script>
 
-<section class="civ5mod-page stack">
+<section class="civ5mod-page themed-controls stack">
 	<header class="page-hero page-hero--publish civ5mod-hero">
 		<h1>.civ5mod Ziper</h1>
 		<p>Package a mod folder into a legacy <code>7z</code>-format <code>.civ5mod</code> archive.</p>
@@ -334,6 +334,7 @@
 
 <style>
 	.civ5mod-page {
+		--control-accent: var(--civ5mod-accent-highlight);
 		--civ5mod-accent-border: var(--surface-publish-border);
 		--civ5mod-accent-highlight: var(--surface-publish-highlight);
 		--civ5mod-accent-highlight-strong: var(--surface-publish-highlight-strong);

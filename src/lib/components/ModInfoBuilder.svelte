@@ -1266,7 +1266,7 @@
 	}
 </script>
 
-<section class="modinfo-page stack">
+<section class="modinfo-page themed-controls stack">
 <header class="page-hero page-hero--publish modinfo-hero">
 		<h1>.modinfo Builder</h1>
 		<p>Scan a directory, auto-fill files / actions / entry points, then manually review before saving a <code>.modinfo</code>.</p>
@@ -1589,6 +1589,7 @@
 
 <style>
 	.modinfo-page {
+		--control-accent: var(--modinfo-accent-highlight);
 		display: grid;
 		gap: 1rem;
 		--modinfo-accent-border: var(--surface-publish-border);

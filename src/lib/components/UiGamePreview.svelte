@@ -68,5 +68,6 @@
 	.preview-error { padding: 1rem; border: 1px solid #ce7474; overflow-wrap: anywhere; }
 	.screen-text { margin-block-start: 0.6rem; font-size: 0.85rem; color: var(--muted-ink); }
 	.screen-text summary { cursor: pointer; }
+	.screen-text summary:hover { color: var(--surface-ui-highlight); }
 	.screen-text p { white-space: pre-line; }
 </style>
