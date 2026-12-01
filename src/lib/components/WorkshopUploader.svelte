@@ -5,7 +5,7 @@
 	const featureCards = [
 		{
 			title: "OS Agnostic",
-			copy: "The app is cross-platform, offering access to uploading Civ V mods for the first time to macOS and Linux with a streamlined Steam Workshop upload process.",
+			copy: "Publish Civ V mods to the Steam Workshop from macOS, Windows, or Linux.",
 		},
 		{
 			title: "New Uploads",
@@ -89,7 +89,7 @@
 	<section class="surface-panel surface-panel--publish surface-panel--spacious workshop-app-panel">
 		<div class="section-head section-head-tight">
 			<h2 class="section-title">Download Status</h2>
-			<p class="section-copy">Choose the finished desktop package for your platform.</p>
+			<p class="section-copy">Choose your platform. The Windows and Linux downloads are available for community testing.</p>
 		</div>
 
 		<div class="workshop-app-release-grid">

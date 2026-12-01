@@ -547,7 +547,7 @@
 			preview: {
 				copy: "Use our desktop upload flow for new Workshop releases and mod updates.",
 				meta: buildPreviewMeta("Publish", "Steam Workshop"),
-				details: ["Upload or update a mod", "Works on macOS and Linux"],
+				details: ["Upload or update a mod", "Desktop downloads for macOS, Windows, and Linux"],
 			},
 		},
 		{
