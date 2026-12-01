@@ -142,10 +142,6 @@
 		}
 	}
 
-	a.surface-card.mod-doctor-card {
-		background: var(--page-hero-bg);
-		border-color: var(--mod-doctor-border);
-	}
 
 	.surface-card.is-disabled {
 		opacity: 0.75;

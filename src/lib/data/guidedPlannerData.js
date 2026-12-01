@@ -342,7 +342,7 @@ export const plannerTracks = [
 		description: "Test compatibility, play through the release build, and prepare the Steam Workshop listing.",
 		risk: "This lane is polish before release and often gets left for last but you can prepare for them at any time.",
 		deliverableIds: ["music", "mod-support-text", "tsl", "full-test", "publish-text"],
-		resourceIds: ["workshop-uploader", "modinfo-builder", "civ5mod-ziper", "map-viewer", "ui-screen-viewer", "community-links", "religion-support"],
+		resourceIds: ["mod-doctor", "workshop-uploader", "modinfo-builder", "civ5mod-ziper", "map-viewer", "ui-screen-viewer", "community-links", "religion-support"],
 		tutorialIds: ["workshop-packaging-and-publishing"],
 	},
 ];
@@ -481,7 +481,7 @@ export const plannerDeliverables = [
 			{ title: "Takes notes, seriously", copy: "Check logs after a failing action. Note the turn, enabled mods, and exact steps so you can rerun the same case after a fix." },
 		],
 		dependencies: ["ua", "uu", "uc2"],
-		resourceIds: ["pattern-library", "lua-api-explorer", "schema-browser", "community-links", "tech-tree-viewer"],
+		resourceIds: ["mod-doctor", "pattern-library", "lua-api-explorer", "schema-browser", "community-links", "tech-tree-viewer"],
 		tutorialIds: ["sql-uniques", "lua-gameplay-hooks", "cpu-only-setup"],
 	},
 	{
@@ -498,7 +498,7 @@ export const plannerDeliverables = [
 			{ title: "Repeat the failing action", copy: "Record the smallest sequence that reproduces each issue. After fixing it, rebuild the package and rerun that sequence against the rebuilt copy." },
 		],
 		dependencies: ["gameplay-test"],
-		resourceIds: ["map-viewer", "community-links", "workshop-uploader", "ui-screen-viewer"],
+		resourceIds: ["mod-doctor", "map-viewer", "community-links", "workshop-uploader", "ui-screen-viewer"],
 		tutorialIds: [],
 	},
 	{

@@ -56,6 +56,11 @@
 			copy: "Optionaly build a Civ V-compatible .civ5mod archive in the browser before handing it off to the desktop uploader.",
 		},
 		{
+			title: "Mod Doctor",
+			href: "/mod-doctor",
+			copy: "Review Civ V log errors from your release test before uploading to the Workshop.",
+		},
+		{
 			title: "Community Links",
 			href: "/community-links",
 			copy: "Use the Discord and other community hubs for release announcements, troubleshooting, and upload help.",

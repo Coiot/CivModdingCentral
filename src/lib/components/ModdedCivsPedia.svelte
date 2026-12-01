@@ -6242,7 +6242,7 @@
 	}
 
 	.pedia-media-placeholder strong {
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 	}
 
 	.pedia-music-preview-copy strong {
@@ -6296,7 +6296,7 @@
 
 	.pedia-author-work-icon span {
 		color: color-mix(in srgb, var(--catalog-accent) 72%, white);
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 1rem;
 	}
 
@@ -6314,7 +6314,7 @@
 
 	.pedia-catalog-icon span {
 		color: color-mix(in srgb, var(--catalog-accent) 60%, white);
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 1.35rem;
 	}
 

@@ -1731,7 +1731,7 @@
 	.era-heading h2,
 	.tech-title h3 {
 		font-size: 2rem;
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		text-box: trim-both cap alphabetic;
 	}
 

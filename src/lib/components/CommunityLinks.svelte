@@ -219,7 +219,7 @@
 
 	.directory-group-header h2 {
 		color: var(--ink);
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 1.5rem;
 		margin: 0;
 	}

@@ -364,6 +364,7 @@
 		if (href?.startsWith("/dds-converter") || href?.startsWith("/civ-icon-maker") || href?.startsWith("/text-screen-viewer")) {
 			return "UI";
 		}
+		if (href === "/mod-doctor") return "Support";
 		return "Tool";
 	}
 
@@ -390,7 +391,7 @@
 		if (href?.startsWith("/guided-planner")) {
 			return "is-planner";
 		}
-		if (href?.startsWith("/religion-support") || href?.startsWith("/map-viewer")) {
+		if (href?.startsWith("/religion-support") || href?.startsWith("/map-viewer") || href === "/mod-doctor") {
 			return "is-support";
 		}
 		return "is-tool";
@@ -1081,7 +1082,7 @@
 
 	.recipe-stage-value {
 		color: var(--recipe-accent-highlight-strong);
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 1.35rem;
 		font-weight: 700;
 	}

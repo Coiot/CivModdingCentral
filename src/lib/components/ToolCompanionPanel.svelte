@@ -1,4 +1,5 @@
 <script>
+	import { linkSurfaceClass } from "../utils/siteLinks.js";
 	import SurfaceLinkCard from "./SurfaceLinkCard.svelte";
 
 	export let title = "Use alongside the other tools";
@@ -22,7 +23,7 @@
 				href={tool.href}
 				target={tool.target ?? "_self"}
 				rel={tool.rel}
-				surfaceClass={tool.isSiteAccent || tool.href === "/community-links" ? "is-tool" : "is-publish"}
+				surfaceClass={tool.isSiteAccent || tool.href === "/community-links" ? "is-tool" : linkSurfaceClass(tool.href)}
 				className="tool-companion-card"
 				style={tool.isSiteAccent || tool.href === "/community-links"
 					? "--surface-border: color-mix(in oklch, var(--accent) 26%, var(--panel-border)); --surface-highlight: var(--accent); --surface-highlight-strong: color-mix(in oklch, white 82%, var(--accent) 18%); --surface-panel: color-mix(in oklch, var(--panel-bg) 88%, black);"
@@ -49,7 +50,7 @@
 	}
 
 	.tool-companion-head h2 {
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		margin: 0;
 	}
 
@@ -60,7 +61,7 @@
 
 	.tool-companion-grid {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 		gap: 0.8rem;
 	}
 

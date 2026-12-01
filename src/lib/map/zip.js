@@ -59,7 +59,7 @@ export function buildZipBlob(files) {
 		const localHeader = [];
 		pushUint32(localHeader, 0x04034b50);
 		pushUint16(localHeader, 20);
-		pushUint16(localHeader, 0);
+		pushUint16(localHeader, 0x0800); // UTF-8 filename
 		pushUint16(localHeader, 0);
 		pushUint16(localHeader, 0);
 		pushUint16(localHeader, 0);
@@ -89,7 +89,7 @@ export function buildZipBlob(files) {
 		pushUint32(centralHeader, 0x02014b50);
 		pushUint16(centralHeader, 20);
 		pushUint16(centralHeader, 20);
-		pushUint16(centralHeader, 0);
+		pushUint16(centralHeader, 0x0800);
 		pushUint16(centralHeader, 0);
 		pushUint16(centralHeader, 0);
 		pushUint16(centralHeader, 0);

@@ -371,7 +371,7 @@
 	.pack-heading h2,
 	.religion-heading h3 {
 		margin: 0;
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 	}
 
 	.religion-grid {
@@ -478,7 +478,7 @@
 		border-bottom: 1px solid var(--surface-support-border);
 	}
 	.detail-head p { margin: 0 0 0.35rem; color: var(--muted-ink); font-size: 0.8rem; }
-	.detail-head h2 { font-family: "Rockwell", "Palatino Linotype", serif; }
+	.detail-head h2 { font-family: var(--font-heading); }
 	.close-entry {
 		border: 1px solid var(--surface-support-border);
 		border-radius: 0.5rem;

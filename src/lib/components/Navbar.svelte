@@ -1250,10 +1250,6 @@
 		}
 	}
 
-	.nav-entry.mod-doctor-card {
-		background: var(--page-hero-bg);
-		border-color: var(--mod-doctor-border);
-	}
 
 	.page-nav-sections {
 		display: grid;

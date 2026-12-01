@@ -7,7 +7,7 @@ export function linkSurfaceClass(href) {
 	if (value.includes("/guided-planner")) return "is-planner";
 	if (value.includes("/workshop-uploader") || value.includes("/modinfo-builder") || value.includes("/civ5mod-ziper")) return "is-publish";
 	if (value.includes("/dds-converter") || value.includes("/civ-icon-maker") || value.includes("/text-screen-viewer")) return "is-ui";
-	if (value.includes("/religion-support") || value.includes("/map-viewer")) return "is-support";
+	if (value.includes("/religion-support") || value.includes("/map-viewer") || value === "/mod-doctor") return "is-support";
 	return "is-tool";
 }
 
@@ -20,6 +20,6 @@ export function linkSurfaceLabel(href) {
 	if (value.includes("/guided-planner")) return "Planner";
 	if (value.includes("/workshop-uploader") || value.includes("/modinfo-builder") || value.includes("/civ5mod-ziper")) return "Publish";
 	if (value.includes("/dds-converter") || value.includes("/civ-icon-maker") || value.includes("/text-screen-viewer")) return "UI";
-	if (value.includes("/religion-support") || value.includes("/map-viewer")) return "Support";
+	if (value.includes("/religion-support") || value.includes("/map-viewer") || value === "/mod-doctor") return "Support";
 	return "Tool";
 }

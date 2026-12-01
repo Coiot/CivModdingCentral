@@ -1,3 +1,4 @@
+import { pediaSeoCategories } from "../../src/lib/seo/pediaCategories.js";
 import { readFile, readdir } from "node:fs/promises";
 import { resolvePediaArtwork } from "../../src/lib/utils/fandomImages.js";
 import { dirname, resolve } from "node:path";
@@ -78,29 +79,6 @@ function inferCollectionsForEntry(entry, collections) {
 	}));
 }
 
-function inferBrowsableCategories(entry, collections, authorNames) {
-	const collectionKeys = new Set(collections.flatMap((collection) => collectionAliasKeys(collection)));
-	const authorKeys = new Set(authorNames.map((name) => slugify(name)));
-	return uniqueNonEmpty(entry?.categories)
-		.filter((title) => {
-			const key = slugify(title);
-			if (!key || key === "all-civilizations") {
-				return false;
-			}
-			if (authorKeys.has(key)) {
-				return false;
-			}
-			if (collectionKeys.has(key)) {
-				return false;
-			}
-			return true;
-		})
-		.map((title) => ({
-			id: slugify(title),
-			title,
-		}));
-}
-
 async function loadEntries() {
 	const files = (await readdir(PEDIA_DIR)).filter((file) => file.endsWith(".json")).sort();
 	const entries = [];
@@ -118,6 +96,17 @@ async function loadCollections() {
 
 async function loadAuthorProfiles() {
 	return JSON.parse(await readFile(PEDIA_AUTHOR_PROFILES_FILE, "utf8"));
+}
+
+function dedupeRoutesByPath(routes) {
+	const seen = new Set();
+	return routes.filter((route) => {
+		if (seen.has(route.path)) {
+			return false;
+		}
+		seen.add(route.path);
+		return true;
+	});
 }
 
 export async function buildPediaRouteManifest() {
@@ -165,15 +154,7 @@ export async function buildPediaRouteManifest() {
 		}))
 		.sort((left, right) => left.path.localeCompare(right.path));
 
-	const categoryMap = new Map();
-	for (const entry of entries) {
-		for (const category of inferBrowsableCategories(entry, collections, knownAuthorNames)) {
-			const existing = categoryMap.get(category.id) || { ...category, entries: [] };
-			existing.entries.push(entry);
-			categoryMap.set(category.id, existing);
-		}
-	}
-	const categoryRoutes = [...categoryMap.values()]
+	const categoryRoutes = pediaSeoCategories(entries, collections, knownAuthorNames)
 		.map((category) => ({
 			kind: "category",
 			path: `/modded-civs-pedia/category/${category.id}`,
@@ -183,10 +164,7 @@ export async function buildPediaRouteManifest() {
 					.filter(Boolean)
 					.sort()
 					.at(-1) || today,
-			category: {
-				...category,
-				entries: sortPediaEntries(category.entries),
-			},
+			category,
 		}))
 		.sort((left, right) => left.path.localeCompare(right.path));
 
@@ -237,7 +215,7 @@ export async function buildPediaRouteManifest() {
 		collectionRoutes,
 		categoryRoutes,
 		authorRoutes,
-		pediaRoutes: [
+		pediaRoutes: dedupeRoutesByPath([
 			{
 				kind: "hub",
 				path: "/modded-civs-pedia",
@@ -247,6 +225,6 @@ export async function buildPediaRouteManifest() {
 			...collectionRoutes,
 			...categoryRoutes,
 			...authorRoutes,
-		],
+		]),
 	};
 }

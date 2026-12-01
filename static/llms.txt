@@ -19,6 +19,7 @@ Civ Modding Central provides guided planning, template generators, a pattern lib
 - civ icon maker: https://civmoddingcentral.dev/civ-icon-maker
 - ui screen viewer: https://civmoddingcentral.dev/ui-screen-viewer
 - dds converter: https://civmoddingcentral.dev/dds-converter
+- mod doctor: https://civmoddingcentral.dev/mod-doctor
 - modinfo builder: https://civmoddingcentral.dev/modinfo-builder
 - civ5mod ziper: https://civmoddingcentral.dev/civ5mod-ziper
 - workshop uploader: https://civmoddingcentral.dev/workshop-uploader

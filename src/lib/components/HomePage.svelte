@@ -189,7 +189,7 @@
 			kicker: "Generator",
 			title: "Leader Behavior Tuning Generator",
 			copy: "A fast way to shape CPU flavors and diplomatic behavior before tuning every leader value by hand through trial and error.",
-			href: "/template-generators?generator=leader-behavior-tuning-generator",
+			href: "/template-generators?generator=leader-behavior-tuning",
 		},
 		{
 			id: "generator-art-audio-bundle",
@@ -198,6 +198,14 @@
 			title: "Art + Audio Setup",
 			copy: "Useful when a civ already exists on paper and you need the supporting atlas, audio, and art registration blocks laid out cleanly.",
 			href: "/template-generators?generator=art-audio-bundle",
+		},
+		{
+			id: "tool-mod-doctor",
+			surface: "tool",
+			kicker: "Tool",
+			title: "Mod Doctor",
+			copy: "When a mod loads but its changes never appear, check its files and game logs for clues.",
+			href: "/mod-doctor",
 		},
 		{
 			id: "tool-modinfo-builder",
@@ -485,7 +493,7 @@
 
 		<div class="curated-grid">
 			{#each selectedCuratedEntries as entry (entry.id)}
-				<a class={["curated-card", curatedAccentClass(entry)]} href={entry.href} target="_blank" rel="noopener noreferrer">
+				<a class={["curated-card", curatedAccentClass(entry)]} class:mod-doctor-card={entry.href === "/mod-doctor"} href={entry.href} target="_blank" rel="noopener noreferrer">
 					<div class="curated-card-head">
 						<span class="surface-badge">{entry.kicker}</span>
 					</div>
@@ -625,6 +633,10 @@
 				<a class="support-link-card is-publish" href="/modinfo-builder" target="_blank" rel="noopener noreferrer">
 					<h3 class="card-title">.modinfo Builder</h3>
 					<p class="card-copy">Get the mod manifest clean and auto filled with the correct settings. No repeated clicks or frustrating setup errors.</p>
+				</a>
+				<a class="support-link-card is-support mod-doctor-card" href="/mod-doctor" target="_blank" rel="noopener noreferrer">
+					<h3 class="card-title">Mod Doctor</h3>
+					<p class="card-copy">Check the release folder for missing files and review errors from your last test game.</p>
 				</a>
 				<a class="support-link-card is-publish" href="/civ5mod-ziper" target="_blank" rel="noopener noreferrer">
 					<h3 class="card-title">.civ5mod Ziper</h3>
@@ -945,7 +957,7 @@
 
 	.pedia-spotlight-icon span {
 		color: color-mix(in srgb, var(--spotlight-accent) 72%, white);
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 1.05rem;
 		font-weight: 700;
 	}

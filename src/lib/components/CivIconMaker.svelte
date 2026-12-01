@@ -2578,7 +2578,7 @@
 	}
 
 	.civ-icon-title {
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: clamp(1.5rem, 1.2vw, 2rem);
 		margin: 0;
 		text-box: trim-both cap alphabetic;
@@ -2888,7 +2888,7 @@
 	}
 
 	.civ-icon-subtitle {
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 0.98rem;
 		margin: 0;
 	}

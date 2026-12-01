@@ -29,7 +29,7 @@
 		{/if}
 	</div>
 {:else}
-	<a class={`surface-link-card surface-link-card--link ${surfaceClass} ${className}`.trim()} {href} {style} {target} {rel} onclick={handleClick}>
+	<a class={`surface-link-card surface-link-card--link ${surfaceClass} ${className}`.trim()} class:mod-doctor-card={href === "/mod-doctor"} {href} {style} {target} {rel} onclick={handleClick}>
 		<div class="surface-link-card-head">
 			<h3 class="surface-link-card-title">{title}</h3>
 			{#if kind}
@@ -96,7 +96,7 @@
 	.surface-link-card-title {
 		margin: 0;
 		color: var(--ink);
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 1.08rem;
 		line-height: 1.15;
 		text-wrap: wrap;

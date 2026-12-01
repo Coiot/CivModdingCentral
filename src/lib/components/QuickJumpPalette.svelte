@@ -551,6 +551,20 @@
 			},
 		},
 		{
+			id: "page-mod-doctor",
+			type: "Tool",
+			title: "Mod Doctor",
+			subtitle: "Scan a mod folder and Civ V logs for errors.",
+			href: "/mod-doctor",
+			keywords: ["troubleshoot", "debug", "missing files", "compatibility", "Database.log", "xml.log", "Lua.log"],
+			preview: {
+				copy: "Check files referenced by your mod and compare findings across two runs.",
+				meta: buildPreviewMeta("Tool", "Troubleshooting"),
+				details: ["Scan a local mod folder", "Compare baseline and current logs"],
+			},
+			priority: 9,
+		},
+		{
 			id: "page-modinfo-builder",
 			type: "Publish",
 			title: ".modinfo Builder",

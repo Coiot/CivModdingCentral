@@ -11,7 +11,6 @@ test("retained contextual eyebrows keep their original classes and wording", () 
     ["GuidedPlanner", '<p class="eyebrow">Focus Lanes</p>'],
     ["GuidedPlanner", '<span class="track-kicker">{track.kicker}</span>'],
     ["GuidedPlanner", '<p class="eyebrow">After Release</p>'],
-    ["WizardExamplePreview", '<span class="wizard-analysis-eyebrow uppercase">How This CPU May Play Like</span>'],
     ["LuaApiExplorer", '<span class="lua-kicker uppercase">On This Page</span>'],
     ["LuaApiExplorer", '<span class="lua-kicker uppercase">Quick Links</span>'],
   ]) assert.ok(component(name).includes(markup), name + ": " + markup);

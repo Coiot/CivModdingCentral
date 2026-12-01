@@ -5,8 +5,15 @@
 	import { buildZipBlob } from "../map/zip.js";
 	import { civIconPreferences, ddsPreferences } from "../stores/toolPreferences.js";
 	import SnippetExample from "./SnippetExample.svelte";
-
+	import { stripPrefix, normalizeIdentifier, normalizeKey, normalizeDisplayName, sanitizeFileSegment, escapeXml, escapeSqlLiteral } from "../generators/values.js";
+	import { leaderMusicSql } from "../generators/leaderMusic.js";
+	import { buildArtUnitSql, buildArtLandmarkSql } from "../generators/artAssets.js";
+	import { leaderPlaystyle } from "../generators/leaderPlaystyle.js";
+	import { leaderProfileSql } from "../generators/leaderProfile.js";
+	import { needsExplicitId, stockScaffoldIds, scaffoldInputErrors, unitFlagAtlasRow, atlasRow, atlasSizes, nameIdError } from "../generators/civilizationStarter.js";
+	import { createScaffoldIdentity, buildScaffoldUnitRecord, buildScaffoldSecondaryUnique, buildCivilizationScaffoldGameDefinesSql, buildCivilizationScaffoldArtSql, buildCivilizationScaffoldGameTextXml } from "../generators/civilizationStarter.js";
 	let { example, activeLanguage = "all" } = $props();
+	const formId = $props.id();
 
 	const LEADER_PERSONALITY_FIELDS = [
 		{ key: "VictoryCompetitiveness", label: "Victory competitiveness", defaultValue: 7, note: "Weights how strongly the CPU suspects and contests competing victory plans." },
@@ -55,6 +62,7 @@
 		{ key: "FLAVOR_NAVAL_GROWTH", label: "Naval growth", defaultValue: 2 },
 		{ key: "FLAVOR_NAVAL_TILE_IMPROVEMENT", label: "Naval tile improvement", defaultValue: 2 },
 		{ key: "FLAVOR_AIR", label: "Air", defaultValue: 3 },
+		{ key: "FLAVOR_ANTIAIR", label: "Air defense", defaultValue: 5 },
 		{ key: "FLAVOR_EXPANSION", label: "Expansion", defaultValue: 4 },
 		{ key: "FLAVOR_GROWTH", label: "Growth", defaultValue: 7 },
 		{ key: "FLAVOR_TILE_IMPROVEMENT", label: "Tile improvement", defaultValue: 9 },
@@ -133,11 +141,8 @@
 		{ value: "improvement", label: "Unique Improvement" },
 	];
 
-	const SCAFFOLD_CITY_PLACEHOLDER_COUNT = 30;
-	const SCAFFOLD_SPY_PLACEHOLDER_COUNT = 10;
-	const DEFAULT_ICON_ATLAS_SIZES = [256, 128, 80, 64, 45, 32];
-	const DEFAULT_ALPHA_ATLAS_SIZES = [128, 64, 48, 45, 32, 24];
-	const DEFAULT_UNIT_FLAG_ATLAS_SIZES = [32];
+	const { IconAtlas: DEFAULT_ICON_ATLAS_SIZES, AlphaAtlas: DEFAULT_ALPHA_ATLAS_SIZES, UnitFlagAtlas: DEFAULT_UNIT_FLAG_ATLAS_SIZES } = atlasSizes;
+	const starterDraftKey = "cmc.civilizationStarter.session.v1";
 	const DEFAULT_ART_DEFINE_UNIT_INFO_OPTIONS = ["ART_DEF_UNIT_WW1_INFANTRY"];
 	const DEFAULT_ART_DEFINE_UNIT_MEMBER_INFO_OPTIONS = ["ART_DEF_UNIT_MEMBER_WW1_INFANTRY"];
 
@@ -149,6 +154,10 @@
 	let scaffoldSecondUniqueName = $state("");
 	let scaffoldDownloadUrl = $state("");
 	let scaffoldDownloadName = $state("");
+	let explicitIds = $state({});
+	let stockIds = $state.raw(null);
+	let stockLoadFailed = $state(false);
+	const scaffoldErrors = $derived(scaffoldInputErrors(scaffoldCivilizationName, scaffoldLeaderName, scaffoldPrimaryUniqueUnitName, scaffoldSecondUniqueType, scaffoldSecondUniqueName, stockIds, explicitIds));
 	let namingCivilizationType = $state("CIVILIZATION_SHAMBHALA");
 	let namingCityList = $state("Kalapa");
 	let namingSpyList = $state("Lhamo");
@@ -213,10 +222,20 @@
 	const normalizedLeaderMajorBiasValues = $derived(normalizeValueMap(LEADER_MAJOR_APPROACH_FIELDS, leaderMajorBiasValues));
 	const normalizedLeaderMinorBiasValues = $derived(normalizeValueMap(LEADER_MINOR_APPROACH_FIELDS, leaderMinorBiasValues));
 	const normalizedLeaderFlavorValues = $derived(normalizeValueMap(LEADER_FLAVOR_FIELDS, leaderFlavorValues));
-	const leaderFlavorEntries = $derived(LEADER_FLAVOR_FIELDS.map((field) => ({ type: field.key, value: normalizedLeaderFlavorValues[field.key] })));
-	const leaderPlaystyleSummary = $derived(isInteractiveLeaderBuilder ? buildLeaderPlaystyleSummary() : null);
+	const leaderTuning = $derived({
+		personality: normalizedLeaderPersonalityValues, major: normalizedLeaderMajorBiasValues,
+		minor: normalizedLeaderMinorBiasValues, flavors: normalizedLeaderFlavorValues,
+	});
+	const leaderPlaystyleSummary = $derived(isInteractiveLeaderBuilder
+		? leaderPlaystyle(leaderSuffix === "CUSTOM_LEADER" ? "this leader" : titleFromKey(leaderSuffix), leaderTuning)
+		: []);
 	const artPrimaryColorDisplay = $derived(buildArtColorDisplay(artPrimaryColor, "#1f4f99"));
 	const artSecondaryColorDisplay = $derived(buildArtColorDisplay(artSecondaryColor, "#f4de9a"));
+	const artErrors = $derived({
+		civ: nameIdError(artCivilizationName, explicitIds.civ),
+		leader: nameIdError(artLeaderName, explicitIds.leader),
+		unit: artIncludeUnitArt && nameIdError(artUnitName, explicitIds.unit),
+	});
 	const stepValidationMap = $derived.by(() => buildStepValidationMap());
 	const displayExample = $derived.by(() =>
 		isInteractiveCivScaffold
@@ -242,7 +261,7 @@
 			return;
 		}
 
-		if (!isInteractiveCivScaffold || !displayExample?.zipEntries?.length) {
+		if (!isInteractiveCivScaffold || !stockIds || Object.keys(scaffoldErrors).length || !displayExample?.zipEntries?.length) {
 			scaffoldDownloadUrl = "";
 			scaffoldDownloadName = "";
 			return;
@@ -257,6 +276,16 @@
 		return () => {
 			URL.revokeObjectURL(nextUrl);
 		};
+	});
+
+	$effect(() => {
+		if (!isInteractiveCivScaffold || stockIds) return;
+		let cancelled = false;
+		stockLoadFailed = false;
+		import("../data/civ-schema.json").then(({ default: schema }) => {
+			if (!cancelled) stockIds = stockScaffoldIds(schema);
+		}).catch(() => { if (!cancelled) stockLoadFailed = true; });
+		return () => { cancelled = true; };
 	});
 
 	$effect(() => {
@@ -290,13 +319,16 @@
 	function resetInteractiveState() {
 		const defaults = preview?.formDefaults || {};
 		const sharedColors = get(civIconPreferences);
-		const sharedDds = get(ddsPreferences);
 
-		scaffoldCivilizationName = defaults.civilizationName || "Shambhala";
-		scaffoldLeaderName = defaults.leaderName || "Maitreya";
-		scaffoldPrimaryUniqueUnitName = defaults.primaryUniqueUnitName || "";
-		scaffoldSecondUniqueType = defaults.secondUniqueType || "building";
-		scaffoldSecondUniqueName = defaults.secondUniqueName || "";
+		let draft;
+		try { draft = JSON.parse(sessionStorage.getItem(starterDraftKey)); } catch { /* Storage is optional. */ }
+		const sharedDds = draft ? null : get(ddsPreferences);
+		explicitIds = draft?.ids || {};
+		scaffoldCivilizationName = draft?.civ ?? defaults.civilizationName ?? "Shambhala";
+		scaffoldLeaderName = draft?.leader ?? defaults.leaderName ?? "Maitreya";
+		scaffoldPrimaryUniqueUnitName = draft?.unit ?? defaults.primaryUniqueUnitName ?? "";
+		scaffoldSecondUniqueType = draft?.kind ?? defaults.secondUniqueType ?? "building";
+		scaffoldSecondUniqueName = draft?.second ?? defaults.secondUniqueName ?? "";
 
 		namingCivilizationType = defaults.civilizationType || "CIVILIZATION_SHAMBHALA";
 		namingCityList = Array.isArray(defaults.cityNames) ? defaults.cityNames.join("\n") : defaults.cityNames || "Kalapa";
@@ -306,8 +338,8 @@
 		leaderMajorBiasValues = createValueMap(LEADER_MAJOR_APPROACH_FIELDS, defaults.majorBiases);
 		leaderMinorBiasValues = createValueMap(LEADER_MINOR_APPROACH_FIELDS, defaults.minorBiases);
 		leaderFlavorValues = createLeaderFlavorMap(defaults.flavorValues, defaults.flavorLines);
-		artCivilizationName = defaults.civilizationName || "Shambhala";
-		artLeaderName = defaults.leaderName || "Maitreya";
+		artCivilizationName = scaffoldCivilizationName;
+		artLeaderName = scaffoldLeaderName;
 		artPrimaryColor = sharedColors?.primaryColor || "#1f4f99";
 		artSecondaryColor = sharedColors?.iconColor || "#f4de9a";
 		artPrimaryColorHexInput = artPrimaryColor;
@@ -317,16 +349,18 @@
 		artIconAtlasSizes = Array.isArray(sharedDds?.atlasSelectedSizes) && sharedDds.atlasSelectedSizes.length ? sharedDds.atlasSelectedSizes.join(", ") : DEFAULT_ICON_ATLAS_SIZES.join(", ");
 		artAlphaAtlasSizes = Array.isArray(defaults.alphaAtlasSizes) ? defaults.alphaAtlasSizes.join(", ") : DEFAULT_ALPHA_ATLAS_SIZES.join(", ");
 		artUnitFlagAtlasSizes = Array.isArray(defaults.unitFlagAtlasSizes) ? defaults.unitFlagAtlasSizes.join(", ") : DEFAULT_UNIT_FLAG_ATLAS_SIZES.join(", ");
-		artPeaceTrackFile = defaults.peaceTrackFile || `${buildFileStem(defaults.civilizationName || "Shambhala")}_${buildFileStem(defaults.leaderName || "Maitreya")}_Peace`;
-		artWarTrackFile = defaults.warTrackFile || `${buildFileStem(defaults.civilizationName || "Shambhala")}_${buildFileStem(defaults.leaderName || "Maitreya")}_War`;
+		const identity = buildArtBundleIdentity();
+		artPeaceTrackFile = defaults.peaceTrackFile || `${identity.fileStem}_Peace`;
+		artWarTrackFile = defaults.warTrackFile || `${identity.fileStem}_War`;
 		artIncludeUiAtlas = defaults.includeUiAtlas === true;
 		artUiAtlasSizes = Array.isArray(defaults.uiAtlasSizes) ? defaults.uiAtlasSizes.join(", ") : "45, 64";
 		artIncludeUnitArt = defaults.includeUnitArt !== false;
-		artUnitName = defaults.unitName || "Lotus Guard";
+		artUnitName = draft?.unit ?? defaults.unitName ?? "Lotus Guard";
 		artUnitBaseArtType = defaults.unitBaseArtType || "ART_DEF_UNIT_WW1_INFANTRY";
 		artUnitBaseMemberType = defaults.unitBaseMemberType || "ART_DEF_UNIT_MEMBER_WW1_INFANTRY";
-		artUnitModelFile = defaults.unitModelFile || "shambhala_lotus_guard.fxsxml";
-		artUnitStrategicAsset = defaults.unitStrategicAsset || "Shambhala_UnitFlagAtlas_128.dds";
+		const starterUnit = buildScaffoldUnitRecord("primary", artUnitName, identity.civSuffix, explicitIds.unit);
+		artUnitModelFile = draft ? `${stripPrefix(starterUnit.type, "UNIT_").toLowerCase()}.fxsxml` : defaults.unitModelFile || "shambhala_lotus_guard.fxsxml";
+		artUnitStrategicAsset = defaults.unitStrategicAsset || `${identity.civStem}_UnitFlagAtlas_128.dds`;
 		artIncludeLandmarkArt = defaults.includeLandmarkArt === true;
 		artLandmarkKind = defaults.landmarkKind || "improvement";
 		artLandmarkName = defaults.landmarkName || "Lotus Sanctuary";
@@ -334,6 +368,13 @@
 		artLandmarkStrategicAsset = defaults.landmarkStrategicAsset || "shambhala_lotus_sanctuary_sref.dds";
 		artLandmarkScale = String(defaults.landmarkScale || "0.12");
 	}
+
+	$effect(() => {
+		if (!isInteractiveCivScaffold || lastPreviewKey !== previewKey) return;
+		const draft = JSON.stringify({ civ: scaffoldCivilizationName, leader: scaffoldLeaderName, unit: scaffoldPrimaryUniqueUnitName,
+			kind: scaffoldSecondUniqueType, second: scaffoldSecondUniqueName, ids: explicitIds });
+		try { sessionStorage.setItem(starterDraftKey, draft); } catch { /* Storage is optional. */ }
+	});
 
 	function updateArtColorFromPicker(which, value) {
 		const fallback = which === "primary" ? "#1f4f99" : "#f4de9a";
@@ -371,46 +412,8 @@
 		artSecondaryColorHexInput = artSecondaryColorDisplay.hex;
 	}
 
-	function stripPrefix(value, prefix) {
-		return String(value || "").startsWith(prefix) ? String(value).slice(prefix.length) : String(value || "");
-	}
-
-	function normalizeIdentifier(value, fallback) {
-		const normalized = String(value ?? "")
-			.trim()
-			.toUpperCase()
-			.replace(/[^A-Z0-9]+/g, "_")
-			.replace(/^_+|_+$/g, "")
-			.replace(/_+/g, "_");
-
-		return normalized || fallback;
-	}
-
-	function normalizeKey(value, prefix, fallbackSuffix) {
-		const normalized = normalizeIdentifier(value, fallbackSuffix);
-		return normalized.startsWith(prefix) ? normalized : `${prefix}${normalized}`;
-	}
-
 	function createValueMap(definitions, overrides = {}) {
 		return Object.fromEntries(definitions.map((definition) => [definition.key, normalizeRangeInteger(overrides?.[definition.key], definition.defaultValue)]));
-	}
-
-	function buildFileStem(value) {
-		const raw = String(value || "")
-			.split("_")
-			.filter(Boolean)
-			.map((part) => part.charAt(0) + part.slice(1).toLowerCase())
-			.join("");
-
-		return raw || "CustomCiv";
-	}
-
-	function normalizeDisplayName(value, fallback) {
-		const normalized = String(value ?? "")
-			.trim()
-			.replace(/\s+/g, " ");
-
-		return normalized || fallback;
 	}
 
 	function parseIntegerList(value, fallback = []) {
@@ -519,14 +522,6 @@
 		};
 	}
 
-	function sanitizeFileSegment(value, fallback) {
-		const normalized = String(value ?? "")
-			.replace(/[<>:"/\\|?*\x00-\x1f]/g, "")
-			.trim();
-
-		return normalized || fallback;
-	}
-
 	function parseNameList(value) {
 		return String(value ?? "")
 			.split(/\r?\n/g)
@@ -555,112 +550,7 @@
 	}
 
 	function buildScaffoldIdentity() {
-		const civilizationName = normalizeDisplayName(scaffoldCivilizationName, "Custom Civilization");
-		const leaderName = normalizeDisplayName(scaffoldLeaderName, "Custom Leader");
-		const civType = normalizeKey(civilizationName, "CIVILIZATION_", "CUSTOM_CIV");
-		const leaderType = normalizeKey(leaderName, "LEADER_", "CUSTOM_LEADER");
-		const civSuffix = stripPrefix(civType, "CIVILIZATION_") || "CUSTOM_CIV";
-		const leaderSuffix = stripPrefix(leaderType, "LEADER_") || "CUSTOM_LEADER";
-		const civStem = buildFileStem(civSuffix);
-		const leaderStem = buildFileStem(leaderSuffix);
-		const fileStem = `${civStem}_${leaderStem}`;
-		const folderName = `${sanitizeFileSegment(civilizationName, civStem)} (${sanitizeFileSegment(leaderName, leaderStem)})`;
-		const traitType = `TRAIT_${civSuffix}_UA`;
-		const mapStem = `${civStem}_${leaderStem}`;
-
-		return {
-			civilizationName,
-			leaderName,
-			civType,
-			leaderType,
-			civSuffix,
-			leaderSuffix,
-			civStem,
-			leaderStem,
-			fileStem,
-			folderName,
-			traitType,
-			traitNameKey: `TXT_KEY_TRAIT_${civSuffix}_UA`,
-			traitShortKey: `TXT_KEY_TRAIT_${civSuffix}_UA_SHORT`,
-			civDescKey: `TXT_KEY_CIVILIZATION_${civSuffix}_DESC`,
-			civShortKey: `TXT_KEY_CIVILIZATION_${civSuffix}_SHORT_DESC`,
-			civAdjectiveKey: `TXT_KEY_CIVILIZATION_${civSuffix}_ADJECTIVE`,
-			leaderNameKey: `TXT_KEY_LEADER_${leaderSuffix}`,
-			leaderPediaKey: `TXT_KEY_LEADER_${leaderSuffix}_PEDIA`,
-			leaderCivilopediaTag: `TXT_KEY_CIVILOPEDIA_LEADERS_${leaderSuffix}`,
-			dawnOfManKey: `TXT_KEY_CIV5_DAWN_${civSuffix}_TEXT`,
-			peaceMusic: `${civStem}_${leaderStem}_Peace`,
-			warMusic: `${civStem}_${leaderStem}_War`,
-			iconAtlas: `${civSuffix}_ICON_ATLAS`,
-			alphaAtlas: `${civSuffix}_ALPHA_ATLAS`,
-			unitFlagAtlas: `${civSuffix}_UNIT_FLAG_ATLAS`,
-			playerColor: `PLAYERCOLOR_${civSuffix}`,
-			primaryColor: `COLOR_PLAYER_${civSuffix}_BACKGROUND`,
-			secondaryColor: `COLOR_PLAYER_${civSuffix}_ICON`,
-			leaderSceneFile: `${leaderStem}_Scene.xml`,
-			leaderFallbackImage: `${leaderStem}_Diplo.dds`,
-			mapImage: `Art/Maps/Map_${mapStem}.dds`,
-		};
-	}
-
-	function buildScaffoldUnitRecord(kind, displayName, civSuffix) {
-		const safeName = normalizeDisplayName(displayName, kind === "primary" ? "Unique Unit" : "Second Unique Unit");
-		const nameSuffix = normalizeIdentifier(safeName, kind === "primary" ? "UNIQUE_UNIT" : "SECOND_UNIQUE_UNIT");
-		const type = `UNIT_${civSuffix}_${nameSuffix}`;
-		const defaults = kind === "primary" ? { baseType: "UNIT_SWORDSMAN", unitClassType: "UNITCLASS_SWORDSMAN" } : { baseType: "UNIT_ARCHER", unitClassType: "UNITCLASS_ARCHER" };
-
-		return {
-			kind: "unit",
-			displayName: safeName,
-			type,
-			baseType: defaults.baseType,
-			unitClassType: defaults.unitClassType,
-			nameKey: `TXT_KEY_${type}`,
-			helpKey: `TXT_KEY_${type}_HELP`,
-			strategyKey: `TXT_KEY_${type}_STRATEGY`,
-			pediaKey: `TXT_KEY_CIV5_${type}_TEXT`,
-		};
-	}
-
-	function buildScaffoldSecondaryUnique(identity) {
-		if (scaffoldSecondUniqueType === "unit") {
-			return buildScaffoldUnitRecord("secondary", scaffoldSecondUniqueName, identity.civSuffix);
-		}
-
-		const safeName = normalizeDisplayName(scaffoldSecondUniqueName, "Second Unique");
-		const nameSuffix = normalizeIdentifier(safeName, "SECOND_UNIQUE");
-
-		if (scaffoldSecondUniqueType === "building") {
-			const type = `BUILDING_${identity.civSuffix}_${nameSuffix}`;
-			return {
-				kind: "building",
-				displayName: safeName,
-				type,
-				baseType: "BUILDING_MONUMENT",
-				buildingClassType: "BUILDINGCLASS_MONUMENT",
-				nameKey: `TXT_KEY_${type}`,
-				helpKey: `TXT_KEY_${type}_HELP`,
-				strategyKey: `TXT_KEY_${type}_STRATEGY`,
-				pediaKey: `TXT_KEY_CIV5_${type}_TEXT`,
-			};
-		}
-
-		const type = `IMPROVEMENT_${identity.civSuffix}_${nameSuffix}`;
-		return {
-			kind: "improvement",
-			displayName: safeName,
-			type,
-			baseType: "IMPROVEMENT_TRADING_POST",
-			buildType: `BUILD_${identity.civSuffix}_${nameSuffix}`,
-			baseBuildType: "BUILD_TRADING_POST",
-			nameKey: `TXT_KEY_${type}`,
-			helpKey: `TXT_KEY_${type}_HELP`,
-			pediaKey: `TXT_KEY_CIV5_${type}_TEXT`,
-		};
-	}
-
-	function buildNumberedTags(prefix, count) {
-		return Array.from({ length: count }, (_, index) => `${prefix}_${String(index + 1).padStart(2, "0")}`);
+		return createScaffoldIdentity(scaffoldCivilizationName, scaffoldLeaderName, explicitIds);
 	}
 
 	function buildCivilizationScaffoldArchiveBaseName() {
@@ -701,7 +591,7 @@
 			},
 			{
 				name: `${root}/Core/${identity.fileStem}_ArtDefines.sql`,
-				content: buildCivilizationScaffoldArtSql(identity),
+				content: buildCivilizationScaffoldArtSql(identity, secondaryUnique),
 			},
 			{
 				name: `${root}/Core/${identity.fileStem}_ModSupport.sql`,
@@ -734,19 +624,6 @@
 			text,
 			tag: `TXT_KEY_SPY_NAME_${civilizationSuffix}_${index}`,
 		};
-	}
-
-	function escapeXml(value) {
-		return String(value ?? "")
-			.replace(/&/g, "&amp;")
-			.replace(/</g, "&lt;")
-			.replace(/>/g, "&gt;")
-			.replace(/"/g, "&quot;")
-			.replace(/'/g, "&apos;");
-	}
-
-	function escapeSqlLiteral(value) {
-		return String(value ?? "").replace(/'/g, "''");
 	}
 
 	function buildInsertBlock(tableName, columnName, entries) {
@@ -797,278 +674,17 @@
 						"-- Spy names",
 						buildInsertBlock("Civilization_SpyNames", "SpyName", spyEntries),
 					].join("\n"),
-					note: "Replace these naming inserts in the generated GameDefines.sql file, or your own.",
+					note: "Replace the inserts between the matching CITY NAMES and SPY NAMES markers in GameDefines.sql.",
 				},
 				{
 					label: `${scaffoldStemLabel}_GameText.xml`,
 					path: `Core/${scaffoldStemLabel}_GameText.xml`,
 					language: "xml",
 					code: textLines.join("\n"),
-					note: "Replace these Language_en_US rows in the generated GameText.xml file, or your own.",
+					note: "Copy only the Row elements into the matching CITY NAMES and SPY NAMES blocks inside Language_en_US.",
 				},
 			],
 		};
-	}
-
-	function buildScaffoldCityInsertBlock(identity) {
-		const tags = buildNumberedTags(`TXT_KEY_CITY_NAME_${identity.civSuffix}`, SCAFFOLD_CITY_PLACEHOLDER_COUNT);
-		return [
-			"INSERT INTO Civilization_CityNames (CivilizationType, CityName)",
-			"VALUES",
-			tags.map((tag, index) => `\t('${escapeSqlLiteral(identity.civType)}', '${tag}')${index === tags.length - 1 ? ";" : ","}`).join("\n"),
-		].join("\n");
-	}
-
-	function buildScaffoldSpyInsertBlock(identity) {
-		const tags = buildNumberedTags(`TXT_KEY_SPY_NAME_${identity.civSuffix}`, SCAFFOLD_SPY_PLACEHOLDER_COUNT);
-		return [
-			"INSERT INTO Civilization_SpyNames (CivilizationType, SpyName)",
-			"VALUES",
-			tags.map((tag, index) => `\t('${escapeSqlLiteral(identity.civType)}', '${tag}')${index === tags.length - 1 ? ";" : ","}`).join("\n"),
-		].join("\n");
-	}
-
-	function buildScaffoldPrimaryUnitSql(identity, primaryUnit) {
-		return [
-			"-- Unit Unique",
-			"INSERT INTO",
-			"\tUnits (Type, Class, CombatClass, PrereqTech, Combat, RangedCombat, Range, Cost, Moves, DefaultUnitAI, Domain, Description, Help, Civilopedia, Strategy, MilitarySupport, MilitaryProduction, Pillage, ObsoleteTech, GoodyHutUpgradeUnitClass, XPValueAttack, XPValueDefense, UnitArtInfo, UnitFlagAtlas, UnitFlagIconOffset, IconAtlas, PortraitIndex)",
-			"SELECT",
-			`\t'${primaryUnit.type}', Class, CombatClass, PrereqTech, Combat, RangedCombat, Range, Cost, Moves, DefaultUnitAI, Domain,`,
-			`\t'${primaryUnit.nameKey}', '${primaryUnit.helpKey}', '${primaryUnit.pediaKey}', '${primaryUnit.strategyKey}',`,
-			"\tMilitarySupport, MilitaryProduction, Pillage, ObsoleteTech, GoodyHutUpgradeUnitClass, XPValueAttack, XPValueDefense,",
-			`\tUnitArtInfo, '${identity.unitFlagAtlas}', 0, '${identity.iconAtlas}', 0`,
-			"FROM Units",
-			`WHERE Type = '${primaryUnit.baseType}';`,
-			"",
-			"INSERT INTO Civilization_UnitClassOverrides (CivilizationType, UnitClassType, UnitType)",
-			"VALUES",
-			`\t('${identity.civType}', '${primaryUnit.unitClassType}', '${primaryUnit.type}');`,
-			"",
-			"INSERT INTO Unit_AITypes (UnitType, UnitAIType)",
-			"SELECT",
-			`\t'${primaryUnit.type}', UnitAIType`,
-			"FROM Unit_AITypes",
-			`WHERE UnitType = '${primaryUnit.baseType}';`,
-			"",
-			"INSERT INTO Unit_ClassUpgrades (UnitType, UnitClassType)",
-			"SELECT",
-			`\t'${primaryUnit.type}', UnitClassType`,
-			"FROM Unit_ClassUpgrades",
-			`WHERE UnitType = '${primaryUnit.baseType}';`,
-			"",
-			"INSERT INTO Unit_Flavors (UnitType, FlavorType, Flavor)",
-			"SELECT",
-			`\t'${primaryUnit.type}', FlavorType, Flavor`,
-			"FROM Unit_Flavors",
-			`WHERE UnitType = '${primaryUnit.baseType}';`,
-			"",
-			`-- TODO: Add promotions, stats, and any class-specific tables for ${primaryUnit.displayName}.`,
-		].join("\n");
-	}
-
-	function buildScaffoldSecondaryUniqueSql(identity, unique) {
-		if (!unique) {
-			return "-- Optional second unique not selected.";
-		}
-
-		if (unique.kind === "unit") {
-			return [
-				"-- Unit Unique",
-				"INSERT INTO",
-				"\tUnits (Type, Class, CombatClass, PrereqTech, Combat, RangedCombat, Range, Cost, Moves, DefaultUnitAI, Domain, Description, Help, Civilopedia, Strategy, MilitarySupport, MilitaryProduction, Pillage, ObsoleteTech, GoodyHutUpgradeUnitClass, XPValueAttack, XPValueDefense, UnitArtInfo, UnitFlagAtlas, UnitFlagIconOffset, IconAtlas, PortraitIndex)",
-				"SELECT",
-				`\t'${unique.type}', Class, CombatClass, PrereqTech, Combat, RangedCombat, Range, Cost, Moves, DefaultUnitAI, Domain,`,
-				`\t'${unique.nameKey}', '${unique.helpKey}', '${unique.pediaKey}', '${unique.strategyKey}',`,
-				"\tMilitarySupport, MilitaryProduction, Pillage, ObsoleteTech, GoodyHutUpgradeUnitClass, XPValueAttack, XPValueDefense,",
-				`\tUnitArtInfo, '${identity.unitFlagAtlas}', 1, '${identity.iconAtlas}', 1`,
-				"FROM Units",
-				`WHERE Type = '${unique.baseType}';`,
-				"",
-				"INSERT INTO Civilization_UnitClassOverrides (CivilizationType, UnitClassType, UnitType)",
-				"VALUES",
-				`\t('${identity.civType}', '${unique.unitClassType}', '${unique.type}');`,
-				"",
-				"INSERT INTO Unit_AITypes (UnitType, UnitAIType)",
-				"SELECT",
-				`\t'${unique.type}', UnitAIType`,
-				"FROM Unit_AITypes",
-				`WHERE UnitType = '${unique.baseType}';`,
-				"",
-				"INSERT INTO Unit_ClassUpgrades (UnitType, UnitClassType)",
-				"SELECT",
-				`\t'${unique.type}', UnitClassType`,
-				"FROM Unit_ClassUpgrades",
-				`WHERE UnitType = '${unique.baseType}';`,
-				"",
-				"INSERT INTO Unit_Flavors (UnitType, FlavorType, Flavor)",
-				"SELECT",
-				`\t'${unique.type}', FlavorType, Flavor`,
-				"FROM Unit_Flavors",
-				`WHERE UnitType = '${unique.baseType}';`,
-				"",
-				`-- TODO: Add promotions and bespoke effects for ${unique.displayName}.`,
-			].join("\n");
-		}
-
-		if (unique.kind === "building") {
-			return [
-				"-- Building Unique",
-				"INSERT INTO",
-				"\tBuildings (Type, BuildingClass, Cost, GoldMaintenance, PrereqTech, Description, Help, Civilopedia, Strategy, ArtDefineTag, MinAreaSize, NeverCapture, NukeImmune, ConquestProb, IconAtlas, PortraitIndex)",
-				"SELECT",
-				`\t'${unique.type}', BuildingClass, Cost, GoldMaintenance, PrereqTech, '${unique.nameKey}', '${unique.helpKey}', '${unique.pediaKey}', '${unique.strategyKey}',`,
-				"\tArtDefineTag, MinAreaSize, NeverCapture, NukeImmune, ConquestProb,",
-				`\t'${identity.iconAtlas}', 2`,
-				"FROM Buildings",
-				`WHERE Type = '${unique.baseType}';`,
-				"",
-				"INSERT INTO Civilization_BuildingClassOverrides (CivilizationType, BuildingClassType, BuildingType)",
-				"VALUES",
-				`\t('${identity.civType}', '${unique.buildingClassType}', '${unique.type}');`,
-				"",
-				"INSERT INTO Building_Flavors (BuildingType, FlavorType, Flavor)",
-				"SELECT",
-				`\t'${unique.type}', FlavorType, Flavor`,
-				"FROM Building_Flavors",
-				`WHERE BuildingType = '${unique.baseType}';`,
-				"",
-				`-- TODO: Add any yield, specialist, or dummy-building tables for ${unique.displayName}.`,
-			].join("\n");
-		}
-
-		return [
-			"-- Improvement Unique",
-			"INSERT INTO",
-			"\tImprovements (Type, Description, Civilopedia, ArtDefineTag, PillageGold, CreatedByGreatPerson, SpecificCivRequired, CivilizationType)",
-			"SELECT",
-			`\t'${unique.type}', '${unique.nameKey}', '${unique.pediaKey}', ArtDefineTag, PillageGold, CreatedByGreatPerson, 1, '${identity.civType}'`,
-			"FROM Improvements",
-			`WHERE Type = '${unique.baseType}';`,
-			"",
-			"INSERT INTO",
-			"\tBuilds (Type, PrereqTech, Time, ImprovementType, Description, Help, Recommendation)",
-			"SELECT",
-			`\t'${unique.buildType}', PrereqTech, Time, '${unique.type}', '${unique.nameKey}', '${unique.helpKey}', Recommendation`,
-			"FROM Builds",
-			`WHERE Type = '${unique.baseBuildType}';`,
-			"",
-			"INSERT INTO Improvement_Flavors (ImprovementType, FlavorType, Flavor)",
-			"SELECT",
-			`\t'${unique.type}', FlavorType, Flavor`,
-			"FROM Improvement_Flavors",
-			`WHERE ImprovementType = '${unique.baseType}';`,
-			"",
-			`-- TODO: Decide which unit or trait should unlock ${unique.buildType} and add any resource or terrain tables it needs.`,
-		].join("\n");
-	}
-
-	function buildCivilizationScaffoldGameDefinesSql(identity, primaryUnit, secondaryUnique) {
-		const templateCivilizationType = "CIVILIZATION_AZTEC";
-		return [
-			"-- Civilization Starter generated by CMC",
-			"-- Replace template rows, art references, and placeholder values before shipping.",
-			`-- Template civ for cloning: ${templateCivilizationType}`,
-			"",
-			"INSERT INTO Traits (Type, Description, ShortDescription)",
-			"VALUES",
-			`\t('${identity.traitType}', '${identity.traitNameKey}', '${identity.traitShortKey}');`,
-			"",
-			"INSERT INTO Leaders (Type, Description, Civilopedia, CivilopediaTag, ArtDefineTag, IconAtlas, PortraitIndex)",
-			"VALUES",
-			`\t('${identity.leaderType}', '${identity.leaderNameKey}', '${identity.leaderPediaKey}', '${identity.leaderCivilopediaTag}', '${identity.leaderSceneFile}', '${identity.iconAtlas}', 0);`,
-			"",
-			"INSERT INTO Leader_Traits (LeaderType, TraitType)",
-			"VALUES",
-			`\t('${identity.leaderType}', '${identity.traitType}');`,
-			"",
-			"INSERT INTO",
-			"\tCivilizations (Type, Description, ShortDescription, Adjective, CivilopediaTag, DefaultPlayerColor, ArtDefineTag, ArtStyleType, ArtStyleSuffix, ArtStylePrefix, PortraitIndex, IconAtlas, AlphaIconAtlas, MapImage, DawnOfManQuote, DawnOfManImage, DawnOfManAudio, SoundtrackTag)",
-			"SELECT",
-			`\t'${identity.civType}', '${identity.civDescKey}', '${identity.civShortKey}', '${identity.civAdjectiveKey}', CivilopediaTag, '${identity.playerColor}', ArtDefineTag, ArtStyleType, ArtStyleSuffix, ArtStylePrefix,`,
-			`\t0, '${identity.iconAtlas}', '${identity.alphaAtlas}', '${identity.mapImage}', '${identity.dawnOfManKey}', DawnOfManImage, DawnOfManAudio, '${identity.civStem.toUpperCase()}'`,
-			"FROM Civilizations",
-			`WHERE Type = '${templateCivilizationType}';`,
-			"",
-			"INSERT INTO Civilization_Leaders (CivilizationType, LeaderheadType)",
-			"VALUES",
-			`\t('${identity.civType}', '${identity.leaderType}');`,
-			"",
-			"-- Starter free rows copied from a normal civ shell",
-			"INSERT INTO",
-			"\tCivilization_FreeBuildingClasses (CivilizationType, BuildingClassType)",
-			"SELECT",
-			`\t'${identity.civType}',`,
-			"\tBuildingClassType",
-			"FROM",
-			"\tCivilization_FreeBuildingClasses",
-			"WHERE",
-			`\tCivilizationType = '${templateCivilizationType}';`,
-			"",
-			"INSERT INTO",
-			"\tCivilization_FreeTechs (CivilizationType, TechType)",
-			"SELECT",
-			`\t'${identity.civType}',`,
-			"\tTechType",
-			"FROM",
-			"\tCivilization_FreeTechs",
-			"WHERE",
-			`\tCivilizationType = '${templateCivilizationType}';`,
-			"",
-			"INSERT INTO",
-			"\tCivilization_FreeUnits (CivilizationType, UnitClassType, Count, UnitAIType)",
-			"SELECT",
-			`\t'${identity.civType}',`,
-			"\tUnitClassType,",
-			"\tCount,",
-			"\tUnitAIType",
-			"FROM",
-			"\tCivilization_FreeUnits",
-			"WHERE",
-			`\tCivilizationType = '${templateCivilizationType}';`,
-			"",
-			buildScaffoldCityInsertBlock(identity),
-			"",
-			buildScaffoldSpyInsertBlock(identity),
-			"",
-			buildScaffoldPrimaryUnitSql(identity, primaryUnit),
-			"",
-			buildScaffoldSecondaryUniqueSql(identity, secondaryUnique),
-		].join("\n");
-	}
-
-	function buildCivilizationScaffoldArtSql(identity) {
-		return [
-			"-- Placeholder art and color registration",
-			"-- Add the DDS files later; the starter only registers the expected names.",
-			"",
-			"INSERT INTO Colors (Type, Red, Green, Blue, Alpha)",
-			"VALUES",
-			`\t('${identity.primaryColor}', 0.25, 0.25, 0.25, 1.0),`,
-			`\t('${identity.secondaryColor}', 0.85, 0.85, 0.85, 1.0);`,
-			"",
-			"INSERT INTO PlayerColors (Type, PrimaryColor, SecondaryColor, TextColor)",
-			"VALUES",
-			`\t('${identity.playerColor}', '${identity.primaryColor}', '${identity.secondaryColor}', 'COLOR_PLAYER_WHITE_TEXT');`,
-			"",
-			"INSERT INTO IconTextureAtlases (Atlas, IconSize, Filename, IconsPerRow, IconsPerColumn)",
-			"VALUES",
-			`\t('${identity.iconAtlas}', 256, '${identity.civStem}_IconAtlas_256.dds', 1, 1),`,
-			`\t('${identity.iconAtlas}', 128, '${identity.civStem}_IconAtlas_128.dds', 1, 1),`,
-			`\t('${identity.iconAtlas}', 80, '${identity.civStem}_IconAtlas_80.dds', 1, 1),`,
-			`\t('${identity.iconAtlas}', 64, '${identity.civStem}_IconAtlas_64.dds', 1, 1),`,
-			`\t('${identity.iconAtlas}', 48, '${identity.civStem}_IconAtlas_48.dds', 1, 1),`,
-			`\t('${identity.iconAtlas}', 32, '${identity.civStem}_IconAtlas_32.dds', 1, 1),`,
-			`\t('${identity.iconAtlas}', 24, '${identity.civStem}_IconAtlas_24.dds', 1, 1),`,
-			`\t('${identity.alphaAtlas}', 128, '${identity.civStem}_AlphaAtlas_128.dds', 1, 1),`,
-			`\t('${identity.alphaAtlas}', 80, '${identity.civStem}_AlphaAtlas_80.dds', 1, 1),`,
-			`\t('${identity.alphaAtlas}', 64, '${identity.civStem}_AlphaAtlas_64.dds', 1, 1),`,
-			`\t('${identity.alphaAtlas}', 48, '${identity.civStem}_AlphaAtlas_48.dds', 1, 1),`,
-			`\t('${identity.alphaAtlas}', 32, '${identity.civStem}_AlphaAtlas_32.dds', 1, 1),`,
-			`\t('${identity.alphaAtlas}', 24, '${identity.civStem}_AlphaAtlas_24.dds', 1, 1),`,
-			`\t('${identity.unitFlagAtlas}', 32, '${identity.civStem}_UnitFlagAtlas_32.dds', 1, 1),`,
-			`\t('${identity.unitFlagAtlas}', 128, '${identity.civStem}_UnitFlagAtlas_128.dds', 1, 1);`,
-		].join("\n");
 	}
 
 	function buildCivilizationScaffoldModSupportSql(identity) {
@@ -1180,35 +796,21 @@
 	function buildArtBundleIdentity() {
 		const civilizationName = normalizeDisplayName(artCivilizationName, "Shambhala");
 		const leaderName = normalizeDisplayName(artLeaderName, "Maitreya");
-		const civSuffix = normalizeIdentifier(civilizationName, "CUSTOM_CIV");
-		const leaderSuffix = normalizeIdentifier(leaderName, "CUSTOM_LEADER");
-		const civStem = buildFileStem(civilizationName);
-		const leaderStem = buildFileStem(leaderName);
+		const identity = createScaffoldIdentity(civilizationName, leaderName, explicitIds);
+		const { civSuffix } = identity;
 		return {
-			civilizationName,
-			leaderName,
-			civSuffix,
-			leaderSuffix,
-			fileStem: `${civStem}_${leaderStem}`,
-			iconAtlas: `${civSuffix}_ICON_ATLAS`,
-			alphaAtlas: `${civSuffix}_ALPHA_ATLAS`,
-			unitFlagAtlas: `${civSuffix}_UNIT_FLAG_ATLAS`,
+			...identity,
 			uiAtlas: `${civSuffix}_UI_ATLAS`,
-			playerColor: `PLAYERCOLOR_${civSuffix}`,
-			primaryColorType: `COLOR_PLAYER_${civSuffix}_ICON`,
-			secondaryColorType: `COLOR_PLAYER_${civSuffix}_BACKGROUND`,
-			peaceSoundId: `SND_LEADER_MUSIC_${civSuffix}_${leaderSuffix}_PEACE`,
-			warSoundId: `SND_LEADER_MUSIC_${civSuffix}_${leaderSuffix}_WAR`,
-			peaceScriptId: `AS2D_LEADER_MUSIC_${civSuffix}_${leaderSuffix}_PEACE`,
-			warScriptId: `AS2D_LEADER_MUSIC_${civSuffix}_${leaderSuffix}_WAR`,
 		};
 	}
 
-	function buildArtUnitRecord() {
+	function buildArtUnitRecord(identity) {
 		const displayName = normalizeDisplayName(artUnitName, "Lotus Guard");
-		const suffix = normalizeIdentifier(displayName, "CUSTOM_UNIT");
+		const { type: unitType } = buildScaffoldUnitRecord("primary", displayName, identity.civSuffix, explicitIds.unit);
+		const suffix = stripPrefix(unitType, "UNIT_");
 		return {
 			displayName,
+			unitType,
 			artDefType: `ART_DEF_UNIT_${suffix}`,
 			memberType: `ART_DEF_UNIT_MEMBER_${suffix}`,
 			baseArtType: normalizeIdentifier(artUnitBaseArtType, "ART_DEF_UNIT_CUSTOM_BASE"),
@@ -1241,157 +843,38 @@
 		const atlasRows = Math.max(1, Number.parseInt(artIconAtlasRows, 10) || 2);
 		const atlasCols = Math.max(1, Number.parseInt(artIconAtlasCols, 10) || 2);
 		const lines = [
-			"-- Audio_Sounds",
-			"INSERT INTO",
-			"\tAudio_Sounds (SoundID, Filename, LoadType)",
-			"VALUES",
-			`\t('${identity.peaceSoundId}', '${escapeSqlLiteral(normalizeDisplayName(artPeaceTrackFile, `${identity.fileStem}_Peace`))}', 'DynamicResident'),`,
-			`\t('${identity.warSoundId}', '${escapeSqlLiteral(normalizeDisplayName(artWarTrackFile, `${identity.fileStem}_War`))}', 'DynamicResident');`,
-			"",
-			"-- Audio_2DSounds",
-			"INSERT INTO",
-			"\tAudio_2DSounds (ScriptID, SoundID, SoundType, TaperSoundtrackVolume, MinVolume, MaxVolume, IsMusic, Looping)",
-			"VALUES",
-			`\t('${identity.peaceScriptId}', '${identity.peaceSoundId}', 'GAME_MUSIC', -1.0, 50, 50, 1, 0),`,
-			`\t('${identity.warScriptId}', '${identity.warSoundId}', 'GAME_MUSIC', -1.0, 50, 50, 1, 0);`,
+			leaderMusicSql(identity, artPeaceTrackFile, artWarTrackFile),
 			"",
 			"-- Colors",
 			"INSERT INTO",
 			"\tColors (Type, Red, Green, Blue, Alpha)",
 			"VALUES",
-			`\t('${identity.primaryColorType}', ${primary.red}, ${primary.green}, ${primary.blue}, 1),`,
-			`\t('${identity.secondaryColorType}', ${secondary.red}, ${secondary.green}, ${secondary.blue}, 1);`,
+			`\t('${identity.secondaryColor}', ${primary.red}, ${primary.green}, ${primary.blue}, 1),`,
+			`\t('${identity.primaryColor}', ${secondary.red}, ${secondary.green}, ${secondary.blue}, 1);`,
 			"",
 			"-- PlayerColors",
 			"INSERT INTO",
 			"\tPlayerColors (Type, PrimaryColor, SecondaryColor, TextColor)",
 			"VALUES",
-			`\t('${identity.playerColor}', '${identity.primaryColorType}', '${identity.secondaryColorType}', 'COLOR_PLAYER_WHITE_TEXT');`,
+			`\t('${identity.playerColor}', '${identity.primaryColor}', '${identity.secondaryColor}', 'COLOR_PLAYER_WHITE_TEXT');`,
 			"",
 			"-- IconTextureAtlases",
+			"-- Load GameDefines.sql first: the flag sheet width follows the registered unit flag offsets.",
 			"INSERT INTO",
 			"\tIconTextureAtlases (Atlas, IconSize, Filename, IconsPerRow, IconsPerColumn)",
 			"VALUES",
 		];
 
 		const atlasRowsSql = [
-			...alphaSizes.map((size) => `\t('${identity.alphaAtlas}', ${size}, '${identity.fileStem}_AlphaAtlas_${size}.dds', 1, 1)`),
-			...iconSizes.map((size) => `\t('${identity.iconAtlas}', ${size}, '${identity.fileStem}_IconAtlas_${size}.dds', ${atlasCols}, ${atlasRows})`),
-			...unitFlagSizes.map((size) => `\t('${identity.unitFlagAtlas}', ${size}, '${identity.fileStem}_UnitFlagAtlas_${size}.dds', 1, 1)`),
+			...alphaSizes.map(size => atlasRow(identity, identity.alphaAtlas, "AlphaAtlas", size, 1, 1)),
+			...iconSizes.map(size => atlasRow(identity, identity.iconAtlas, "IconAtlas", size, atlasCols, atlasRows)),
+			...unitFlagSizes.map((size) => unitFlagAtlasRow(identity, size)),
 			...(artIncludeUiAtlas ? uiSizes.map((size) => `\t('${identity.uiAtlas}', ${size}, '${identity.fileStem}_UIAtlas_${size}.dds', 1, 1)`) : []),
 		];
 		lines.push(`${atlasRowsSql.map((row, index) => `${row}${index === atlasRowsSql.length - 1 ? ";" : ","}`).join("\n")}`);
 		return lines.join("\n");
 	}
 
-	function buildArtUnitSql(unit) {
-		return [
-			"-- ArtDefine_UnitInfos",
-			"INSERT INTO",
-			"\tArtDefine_UnitInfos (Type, DamageStates, Formation)",
-			"SELECT",
-			`\t'${unit.artDefType}',`,
-			"\tDamageStates,",
-			"\tFormation",
-			"FROM",
-			"\tArtDefine_UnitInfos",
-			"WHERE",
-			`\tType = '${unit.baseArtType}';`,
-			"",
-			"-- ArtDefine_UnitInfoMemberInfos",
-			"INSERT INTO",
-			"\tArtDefine_UnitInfoMemberInfos (UnitInfoType, UnitMemberInfoType, NumMembers)",
-			"SELECT",
-			`\t'${unit.artDefType}',`,
-			`\t'${unit.memberType}',`,
-			"\tNumMembers",
-			"FROM",
-			"\tArtDefine_UnitInfoMemberInfos",
-			"WHERE",
-			`\tUnitInfoType = '${unit.baseArtType}';`,
-			"",
-			"-- ArtDefine_UnitMemberCombats",
-			"INSERT INTO",
-			"\tArtDefine_UnitMemberCombats (UnitMemberType, EnableActions, DisableActions, MoveRadius, ShortMoveRadius, ChargeRadius, AttackRadius, RangedAttackRadius, MoveRate, ShortMoveRate, TurnRateMin, TurnRateMax, TurnFacingRateMin, TurnFacingRateMax, RollRateMin, RollRateMax, PitchRateMin, PitchRateMax, LOSRadiusScale, TargetRadius, TargetHeight, HasShortRangedAttack, HasLongRangedAttack, HasLeftRightAttack, HasStationaryMelee, HasStationaryRangedAttack, HasRefaceAfterCombat, ReformBeforeCombat, HasIndependentWeaponFacing, HasOpponentTracking, HasCollisionAttack, AttackAltitude, AltitudeDecelerationDistance, OnlyTurnInMovementActions, RushAttackFormation)",
-			"SELECT",
-			`\t'${unit.memberType}',`,
-			"\tEnableActions, DisableActions, MoveRadius, ShortMoveRadius, ChargeRadius, AttackRadius, RangedAttackRadius, MoveRate, ShortMoveRate, TurnRateMin, TurnRateMax, TurnFacingRateMin, TurnFacingRateMax, RollRateMin, RollRateMax, PitchRateMin, PitchRateMax, LOSRadiusScale, TargetRadius, TargetHeight, HasShortRangedAttack, HasLongRangedAttack, HasLeftRightAttack, HasStationaryMelee, HasStationaryRangedAttack, HasRefaceAfterCombat, ReformBeforeCombat, HasIndependentWeaponFacing, HasOpponentTracking, HasCollisionAttack, AttackAltitude, AltitudeDecelerationDistance, OnlyTurnInMovementActions, RushAttackFormation",
-			"FROM",
-			"\tArtDefine_UnitMemberCombats",
-			"WHERE",
-			`\tUnitMemberType = '${unit.baseMemberType}';`,
-			"",
-			"-- ArtDefine_UnitMemberCombatWeapons",
-			"INSERT INTO",
-			'\tArtDefine_UnitMemberCombatWeapons (UnitMemberType, "Index", SubIndex, ID, VisKillStrengthMin, VisKillStrengthMax, ProjectileSpeed, ProjectileTurnRateMin, ProjectileTurnRateMax, HitEffect, HitEffectScale, HitRadius, ProjectileChildEffectScale, AreaDamageDelay, ContinuousFire, WaitForEffectCompletion, TargetGround, IsDropped, WeaponTypeTag, WeaponTypeSoundOverrideTag)',
-			"SELECT",
-			`\t'${unit.memberType}',`,
-			'\t"Index", SubIndex, ID, VisKillStrengthMin, VisKillStrengthMax, ProjectileSpeed, ProjectileTurnRateMin, ProjectileTurnRateMax, HitEffect, HitEffectScale, HitRadius, ProjectileChildEffectScale, AreaDamageDelay, ContinuousFire, WaitForEffectCompletion, TargetGround, IsDropped, WeaponTypeTag, WeaponTypeSoundOverrideTag',
-			"FROM",
-			"\tArtDefine_UnitMemberCombatWeapons",
-			"WHERE",
-			`\tUnitMemberType = '${unit.baseMemberType}';`,
-			"",
-			"-- ArtDefine_UnitMemberInfos",
-			"INSERT INTO",
-			"\tArtDefine_UnitMemberInfos (Type, Scale, ZOffset, Domain, Model, MaterialTypeTag, MaterialTypeSoundOverrideTag)",
-			"SELECT",
-			`\t'${unit.memberType}',`,
-			"\tScale, ZOffset, Domain,",
-			`\t'${unit.modelFile}',`,
-			"\tMaterialTypeTag, MaterialTypeSoundOverrideTag",
-			"FROM",
-			"\tArtDefine_UnitMemberInfos",
-			"WHERE",
-			`\tType = '${unit.baseMemberType}';`,
-			"",
-			"-- ArtDefine_StrategicView",
-			"INSERT OR REPLACE INTO ArtDefine_StrategicView",
-			"\t\t(StrategicViewType, TileType, Asset)",
-			"VALUES",
-			`\t('${unit.memberType}', 'Unit', '${unit.strategicAsset}');`,
-		].join("\n");
-	}
-
-	function buildArtLandmarkSql(landmark) {
-		if (landmark.kind === "feature") {
-			return [
-				"-- ArtDefine_Landmarks",
-				"INSERT INTO ArtDefine_Landmarks (Era, State, Scale, ImprovementType, LayoutHandler, ResourceType, Model, TerrainContour)",
-				"VALUES",
-				`('Any', 'Any', ${landmark.scale}, 'ART_DEF_IMPROVEMENT_NONE', 'SNAPSHOT', '${landmark.type}', '${landmark.modelFile}', 1);`,
-				"",
-				"-- ArtDefine_LandmarkTypes",
-				"INSERT INTO ArtDefine_LandmarkTypes (Type, LandmarkType, FriendlyName)",
-				"VALUES",
-				`('${landmark.type}', 'Feature', '${landmark.displayName}');`,
-				"",
-				"-- ArtDefine_StrategicView",
-				"INSERT INTO ArtDefine_StrategicView (StrategicViewType, TileType, Asset)",
-				"VALUES",
-				`('${landmark.type}', 'Feature', '${landmark.strategicAsset}');`,
-			].join("\n");
-		}
-
-		return [
-			"-- ArtDefine_Landmarks",
-			"INSERT INTO ArtDefine_Landmarks (Era, State, Scale, ImprovementType, LayoutHandler, ResourceType, Model, TerrainContour)",
-			"VALUES",
-			`('Any', 'UnderConstruction', ${landmark.scale}, '${landmark.type}', 'SNAPSHOT', 'ART_DEF_RESOURCE_ALL', '${landmark.modelFile}', 1),`,
-			`('Any', 'Constructed', ${landmark.scale}, '${landmark.type}', 'SNAPSHOT', 'ART_DEF_RESOURCE_ALL', '${landmark.modelFile}', 1),`,
-			`('Any', 'Pillaged', ${landmark.scale}, '${landmark.type}', 'SNAPSHOT', 'ART_DEF_RESOURCE_ALL', '${landmark.modelFile}', 1);`,
-			"",
-			"-- ArtDefine_LandmarkTypes",
-			"INSERT INTO ArtDefine_LandmarkTypes (Type, LandmarkType, FriendlyName)",
-			"VALUES",
-			`('${landmark.type}', 'Improvement', '${landmark.displayName}');`,
-			"",
-			"-- ArtDefine_StrategicView",
-			"INSERT INTO ArtDefine_StrategicView (StrategicViewType, TileType, Asset)",
-			"VALUES",
-			`('${landmark.type}', 'Improvement', '${landmark.strategicAsset}');`,
-		].join("\n");
-	}
 
 	function buildArtBundleSql(identity, unit, landmark) {
 		return [buildArtIdentitySql(identity), ...(artIncludeUnitArt ? [buildArtUnitSql(unit)] : []), ...(artIncludeLandmarkArt ? [buildArtLandmarkSql(landmark)] : [])].join("\n\n");
@@ -1399,7 +882,7 @@
 
 	function buildInteractiveArtBundleExample() {
 		const identity = buildArtBundleIdentity();
-		const unit = buildArtUnitRecord();
+		const unit = buildArtUnitRecord(identity);
 		const landmark = buildArtLandmarkRecord();
 		return {
 			...example,
@@ -1410,8 +893,8 @@
 					label: "<Civ_Leader>_ArtDefines.sql",
 					path: "Core/<Civ_Leader>_ArtDefines.sql",
 					language: "sql",
-					code: buildArtBundleSql(identity, unit, landmark),
-					note: "Append this art, audio, and atlas registration block to the template generator's ArtDefines.sql file.",
+					code: Object.values(artErrors).some(Boolean) ? "-- Complete the highlighted fields to generate ArtDefines.sql." : buildArtBundleSql(identity, unit, landmark),
+					note: "Replace the Starter's ArtDefines.sql with this file and load it after GameDefines.sql.",
 				},
 			],
 		};
@@ -1479,112 +962,19 @@
 		].join("\n");
 	}
 
-	function buildCivilizationScaffoldGameTextXml(identity, primaryUnit, secondaryUnique) {
-		const primaryComment = `FIRST UNIQUE UNIT: ${primaryUnit.displayName.toUpperCase()}`;
-		const secondaryCommentLabel = secondaryUnique.kind === "unit" ? "SECOND UNIQUE UNIT" : secondaryUnique.kind === "building" ? "SECOND UNIQUE BUILDING" : "SECOND UNIQUE IMPROVEMENT";
-		const secondaryComment = `${secondaryCommentLabel}: ${secondaryUnique.displayName.toUpperCase()}`;
-		const sections = [
-			{
-				comment: "CIVILIZATION",
-				rows: [identity.civAdjectiveKey, identity.civDescKey, identity.civShortKey],
-			},
-			{
-				comment: "TRAIT",
-				rows: [identity.traitNameKey, identity.traitShortKey],
-			},
-			{
-				comment: "LEADER",
-				rows: [identity.leaderNameKey, identity.leaderPediaKey, identity.leaderCivilopediaTag],
-			},
-			{
-				comment: "LEADER CIVILOPEDIA",
-				rows: [
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_NAME`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_LIVED`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_SUBTITLE`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_TITLES_1`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_HEADING_1`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_TEXT_1`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_HEADING_2`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_TEXT_2`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_HEADING_3`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_TEXT_3`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_HEADING_4`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_TEXT_4`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_HEADING_5`,
-					`TXT_KEY_CIVILOPEDIA_LEADERS_${identity.leaderSuffix}_TEXT_5`,
-				],
-			},
-			{
-				comment: primaryComment,
-				rows: [primaryUnit.nameKey, primaryUnit.helpKey, primaryUnit.strategyKey, primaryUnit.pediaKey],
-			},
-			{
-				comment: secondaryComment,
-				rows: [secondaryUnique.nameKey, secondaryUnique.helpKey, ...(secondaryUnique.strategyKey ? [secondaryUnique.strategyKey] : []), secondaryUnique.pediaKey],
-			},
-			{
-				comment: "CITY NAMES",
-				rows: buildNumberedTags(`TXT_KEY_CITY_NAME_${identity.civSuffix}`, SCAFFOLD_CITY_PLACEHOLDER_COUNT),
-			},
-			{
-				comment: "COLONIAL CITY NAMES",
-				rows: [`TXT_KEY_COLONY_NAME_${identity.civSuffix}_01`],
-			},
-			{
-				comment: "SPY NAMES",
-				rows: buildNumberedTags(`TXT_KEY_SPY_NAME_${identity.civSuffix}`, SCAFFOLD_SPY_PLACEHOLDER_COUNT),
-			},
-			{
-				comment: "DOM",
-				rows: [identity.dawnOfManKey],
-			},
-			{
-				comment: "RESPONSES",
-				rows: [
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_FIRSTGREETING_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_DEFEATED_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_ATTACKED_HOSTILE_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_DEC_FRIENDSHIP_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_DENOUNCE_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_DENOUNCE_FRIEND_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_DOW_GENERIC_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_EXPANSION_SERIOUS_WARNING_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_GREETING_HOSTILE_HELLO_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_GREETING_NEUTRAL_HELLO_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_GREETING_POLITE_HELLO_1`,
-					`TXT_KEY_LEADER_${identity.leaderSuffix}_HOSTILE_AGGRESSIVE_MILITARY_WARNING_1`,
-				],
-			},
-		];
-
-		const lines = ['<?xml version="1.0" encoding="utf-8" ?>', "<GameData>", "    <Language_en_US>"];
-		for (const section of sections) {
-			lines.push(`        <!--${section.comment}-->`);
-			for (const tag of section.rows) {
-				lines.push(`        <Row Tag="${escapeXml(tag)}">`);
-				lines.push("            <Text></Text>");
-				lines.push("        </Row>");
-			}
-		}
-		lines.push("    </Language_en_US>", "</GameData>");
-
-		return lines.join("\n");
-	}
-
 	function buildCivilizationScaffoldLeaderSceneXml(identity) {
 		return `<LeaderScene FallbackImage="${escapeXml(identity.leaderFallbackImage)}"/>`;
 	}
 
 	function buildInteractiveCivilizationScaffoldExample() {
 		const identity = buildScaffoldIdentity();
-		const primaryUnit = buildScaffoldUnitRecord("primary", scaffoldPrimaryUniqueUnitName, identity.civSuffix);
-		const secondaryUnique = buildScaffoldSecondaryUnique(identity);
+		const primaryUnit = buildScaffoldUnitRecord("primary", scaffoldPrimaryUniqueUnitName, identity.civSuffix, explicitIds.unit);
+		const secondaryUnique = buildScaffoldSecondaryUnique(identity, scaffoldSecondUniqueType, scaffoldSecondUniqueName, explicitIds.second);
 		const secondarySummary = `${secondaryUnique.kind}: ${secondaryUnique.displayName}`;
 		const root = identity.folderName;
 		const gameDefinesCode = buildCivilizationScaffoldGameDefinesSql(identity, primaryUnit, secondaryUnique);
 		const gameTextCode = buildCivilizationScaffoldGameTextXml(identity, primaryUnit, secondaryUnique);
-		const artDefinesCode = buildCivilizationScaffoldArtSql(identity);
+		const artDefinesCode = buildCivilizationScaffoldArtSql(identity, secondaryUnique);
 		const modSupportCode = buildCivilizationScaffoldModSupportSql(identity);
 		const luaCode = buildCivilizationScaffoldLua(identity, primaryUnit, secondaryUnique);
 
@@ -1606,7 +996,7 @@
 					path: `${root}/Core/${identity.fileStem}_GameText.xml`,
 					language: "xml",
 					code: gameTextCode,
-					note: "Blank text rows for civ, leader, trait, uniques, city names, and spy names.",
+					note: "Includes your civilization, leader, and unique names. Fill in the history, ability text, and city and spy lists.",
 				},
 				{
 					label: `${identity.fileStem}_ArtDefines.sql`,
@@ -1688,398 +1078,15 @@
 			.join(" ");
 	}
 
-	function buildLeaderSqlCode() {
-		const majorEntries = LEADER_MAJOR_APPROACH_FIELDS.map((field) => ({ type: field.key, value: normalizedLeaderMajorBiasValues[field.key] }));
-		const minorEntries = LEADER_MINOR_APPROACH_FIELDS.map((field) => ({ type: field.key, value: normalizedLeaderMinorBiasValues[field.key] }));
-
-		return [
-			"UPDATE Leaders",
-			"SET",
-			`\tVictoryCompetitiveness = ${normalizedLeaderPersonalityValues.VictoryCompetitiveness},`,
-			`\tWonderCompetitiveness = ${normalizedLeaderPersonalityValues.WonderCompetitiveness},`,
-			`\tMinorCivCompetitiveness = ${normalizedLeaderPersonalityValues.MinorCivCompetitiveness},`,
-			`\tBoldness = ${normalizedLeaderPersonalityValues.Boldness},`,
-			`\tDiploBalance = ${normalizedLeaderPersonalityValues.DiploBalance},`,
-			`\tWarmongerHate = ${normalizedLeaderPersonalityValues.WarmongerHate},`,
-			`\tDenounceWillingness = ${normalizedLeaderPersonalityValues.DenounceWillingness},`,
-			`\tDoFWillingness = ${normalizedLeaderPersonalityValues.DoFWillingness},`,
-			`\tLoyalty = ${normalizedLeaderPersonalityValues.Loyalty},`,
-			`\tNeediness = ${normalizedLeaderPersonalityValues.Neediness},`,
-			`\tForgiveness = ${normalizedLeaderPersonalityValues.Forgiveness},`,
-			`\tChattiness = ${normalizedLeaderPersonalityValues.Chattiness},`,
-			`\tMeanness = ${normalizedLeaderPersonalityValues.Meanness}`,
-			"WHERE",
-			`\tType = '${escapeSqlLiteral(normalizedLeaderType)}';`,
-			"",
-			"-- Leader_MajorCivApproachBiases",
-			"INSERT INTO",
-			"\tLeader_MajorCivApproachBiases (LeaderType, MajorCivApproachType, Bias)",
-			"VALUES",
-			majorEntries
-				.map((entry, index) => `\t('${escapeSqlLiteral(normalizedLeaderType)}', '${escapeSqlLiteral(entry.type)}', ${entry.value})${index === majorEntries.length - 1 ? ";" : ","}`)
-				.join("\n"),
-			"",
-			"-- Leader_MinorCivApproachBiases",
-			"INSERT INTO",
-			"\tLeader_MinorCivApproachBiases (LeaderType, MinorCivApproachType, Bias)",
-			"VALUES",
-			minorEntries
-				.map((entry, index) => `\t('${escapeSqlLiteral(normalizedLeaderType)}', '${escapeSqlLiteral(entry.type)}', ${entry.value})${index === minorEntries.length - 1 ? ";" : ","}`)
-				.join("\n"),
-			"",
-			"-- Leader_Flavors",
-			"INSERT INTO",
-			"\tLeader_Flavors (LeaderType, FlavorType, Flavor)",
-			"VALUES",
-			leaderFlavorEntries
-				.map((entry, index) => `\t('${escapeSqlLiteral(normalizedLeaderType)}', '${escapeSqlLiteral(entry.type)}', ${entry.value})${index === leaderFlavorEntries.length - 1 ? ";" : ","}`)
-				.join("\n"),
-		].join("\n");
-	}
-
-	function strongestValue(definitions, values) {
-		return definitions.reduce((best, definition) => {
-			const candidate = { label: definition.label, value: values[definition.key] };
-			if (!best || candidate.value > best.value) {
-				return candidate;
-			}
-			return best;
-		}, null);
-	}
-
-	function strongestFlavor(entries) {
-		return entries.reduce((best, entry) => {
-			if (!best || entry.value > best.value) {
-				return entry;
-			}
-			return best;
-		}, null);
-	}
-
-	function rankEntries(entries) {
-		return [...entries].sort((left, right) => right.value - left.value || left.label.localeCompare(right.label));
-	}
-
-	function joinPlainEnglish(values) {
-		if (!values.length) {
-			return "";
-		}
-		if (values.length === 1) {
-			return values[0];
-		}
-		if (values.length === 2) {
-			return `${values[0]} and ${values[1]}`;
-		}
-		return `${values.slice(0, -1).join(", ")}, and ${values.at(-1)}`;
-	}
-
-	function rankFlavorSubset(keys) {
-		return rankEntries(
-			keys.map((key) => ({
-				key,
-				label: LEADER_FLAVOR_FIELDS.find((field) => field.key === key)?.label.toLowerCase() || titleFromKey(key).toLowerCase(),
-				value: normalizedLeaderFlavorValues[key] || 0,
-			})),
-		);
-	}
-
-	function leadingFlavorPairText(entries, threshold = 2) {
-		const [first, second, third] = entries;
-		if (!first || !second) {
-			return "";
-		}
-		const pairGap = first.value - second.value;
-		const restGap = second.value - (third?.value ?? 0);
-		if (pairGap <= 1 && restGap >= threshold) {
-			return `${first.label} and ${second.label}`;
-		}
-		return "";
-	}
-
-	function extremeFlavorClauses(keys) {
-		const clauses = [];
-		for (const key of keys) {
-			const label = LEADER_FLAVOR_FIELDS.find((field) => field.key === key)?.label.toLowerCase() || titleFromKey(key).toLowerCase();
-			const value = normalizedLeaderFlavorValues[key] || 0;
-			if (value >= 8) {
-				clauses.push(`${label} is especially high`);
-			} else if (value <= 2) {
-				clauses.push(`${label} is especially low`);
-			}
-		}
-		return clauses;
-	}
-
-	function buildLeaderPlaystyleSummary() {
-		const personality = normalizedLeaderPersonalityValues;
-		const majorApproaches = rankEntries(LEADER_MAJOR_APPROACH_FIELDS.map((field) => ({ key: field.key, label: field.label.toLowerCase(), value: normalizedLeaderMajorBiasValues[field.key] })));
-		const minorApproaches = rankEntries(LEADER_MINOR_APPROACH_FIELDS.map((field) => ({ key: field.key, label: field.label.toLowerCase(), value: normalizedLeaderMinorBiasValues[field.key] })));
-
-		const diplomacyScores = [
-			{
-				key: "aggressive",
-				value:
-					personality.Boldness +
-					personality.DenounceWillingness +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_WAR || 0) +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_HOSTILE || 0),
-			},
-			{
-				key: "opportunistic",
-				value:
-					personality.Boldness +
-					personality.Neediness +
-					personality.Meanness +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_DECEPTIVE || 0) +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_GUARDED || 0),
-			},
-			{
-				key: "cooperative",
-				value:
-					personality.DoFWillingness +
-					personality.Loyalty +
-					personality.Forgiveness +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_FRIENDLY || 0) +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_NEUTRAL || 0),
-			},
-			{
-				key: "guarded",
-				value:
-					personality.DenounceWillingness +
-					Math.max(0, 10 - personality.DoFWillingness) +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_GUARDED || 0) +
-					(normalizedLeaderMajorBiasValues.MAJOR_CIV_APPROACH_NEUTRAL || 0),
-			},
-		].sort((left, right) => right.value - left.value)[0];
-
-		let overview = "This civilization will usually stay guarded and transactional, watching rivals closely before committing to either friendship or open conflict.";
-		if (diplomacyScores.key === "aggressive") {
-			overview =
-				"This civilization will usually approach other majors from a position of pressure. High boldness and war or hostile bias make it more willing to convert tension into actual conflict.";
-		} else if (diplomacyScores.key === "opportunistic") {
-			overview = "This civilization will usually act opportunistically. A strong deceptive or guarded lean means it may posture one way diplomatically while keeping harsher options in reserve.";
-		} else if (diplomacyScores.key === "cooperative") {
-			overview = "This civilization will usually try to keep workable friendships alive. High friendship, loyalty, and forgiveness values make it steadier once relations are established.";
-		}
-
-		const topMajorLabels = majorApproaches.slice(0, 2).map((entry) => entry.label);
-		if (topMajorLabels.length) {
-			overview += ` Its clearest major-civ lean is ${joinPlainEnglish(topMajorLabels)} behavior.`;
-		}
-		overview +=
-			" In practice, the strongest direct gameplay drivers here are boldness, the approach biases, and the flavor spread; most other personality values mostly tune diplomatic weighting rather than the core plan.";
-
-		const rivalryParts = [];
-		if (personality.WarmongerHate >= 7) {
-			rivalryParts.push("It reacts sharply to warmongers and conquest heavy neighbors");
-		} else if (personality.WarmongerHate <= 3) {
-			rivalryParts.push("it is comparatively tolerant of conquest and less likely to care about warmongering");
-		}
-		if (personality.VictoryCompetitiveness >= 7) {
-			rivalryParts.push("it assigns more rivalry weight to civs it thinks are chasing the same victory route, even though that value does not strongly drive decisions by itself");
-		}
-		if (personality.WonderCompetitiveness >= 7) {
-			rivalryParts.push("it takes losing wonders personally and will care more when another civ beats it to them");
-		}
-
-		let diplomacy = "";
-		if (rivalryParts.length) {
-			diplomacy = `${rivalryParts[0].charAt(0).toUpperCase()}${rivalryParts[0].slice(1)}`;
-			if (rivalryParts.length > 1) {
-				diplomacy += `, and ${joinPlainEnglish(rivalryParts.slice(1))}`;
-			}
-			diplomacy += ".";
-		}
-
-		let cityStates = "With city-states, it mostly treats them as secondary unless they become strategically useful.";
-		const topMinor = minorApproaches[0];
-		if (topMinor?.key === "MINOR_CIV_APPROACH_CONQUEST" || topMinor?.key === "MINOR_CIV_APPROACH_BULLY") {
-			cityStates = "With city-states, it is more likely to pressure, bully, or absorb them than invest in long term protection.";
-		} else if (topMinor?.key === "MINOR_CIV_APPROACH_PROTECTIVE" || topMinor?.key === "MINOR_CIV_APPROACH_FRIENDLY") {
-			cityStates = "With city-states, it prefers protection, influence, and alliance leverage over outright conquest.";
-		}
-		if (personality.MinorCivCompetitiveness >= 7 && topMinor?.key !== "MINOR_CIV_APPROACH_IGNORE") {
-			cityStates += " It will also compete actively when another civ starts dominating that space.";
-		}
-
-		let priorities = [];
-		const offense = normalizedLeaderFlavorValues.FLAVOR_OFFENSE || 0;
-		const defense = normalizedLeaderFlavorValues.FLAVOR_DEFENSE || 0;
-		const offenseDelta = offense - defense;
-		const expansion = normalizedLeaderFlavorValues.FLAVOR_EXPANSION || 0;
-		const growth = normalizedLeaderFlavorValues.FLAVOR_GROWTH || 0;
-		const expansionDelta = expansion - growth;
-		const tileImprovement = normalizedLeaderFlavorValues.FLAVOR_TILE_IMPROVEMENT || 0;
-		const infrastructure = normalizedLeaderFlavorValues.FLAVOR_INFRASTRUCTURE || 0;
-		const developmentDelta = tileImprovement - infrastructure;
-		const unitRoleRank = rankFlavorSubset(["FLAVOR_RECON", "FLAVOR_RANGED", "FLAVOR_MOBILE", "FLAVOR_NAVAL", "FLAVOR_AIR"]);
-		const economyRank = rankFlavorSubset(["FLAVOR_PRODUCTION", "FLAVOR_GOLD", "FLAVOR_SCIENCE", "FLAVOR_CULTURE"]);
-		const roleLeader = unitRoleRank[0];
-		const roleRunnerUp = unitRoleRank[1];
-		const roleMargin = (roleLeader?.value || 0) - (roleRunnerUp?.value || 0);
-		const roleLeadingPair = leadingFlavorPairText(unitRoleRank);
-		const economyLeader = economyRank[0];
-		const economyRunnerUp = economyRank[1];
-		const economyMargin = (economyLeader?.value || 0) - (economyRunnerUp?.value || 0);
-		const economyLeadingPair = leadingFlavorPairText(economyRank);
-		const priorityParts = [["On the map, the important read is which competing flavors clear their rivals, not just which raw numbers happen to be high."]];
-
-		if (offenseDelta >= 3) {
-			priorityParts[0].push("Its offense value clearly beats defense, so it should be more willing to press attacks than sit back and wait.");
-		} else if (offenseDelta <= -3) {
-			priorityParts[0].push("Its defense value clearly beats offense, so it should lean more toward holding ground and reacting to threats than starting wars.");
-		} else {
-			priorityParts[0].push("Its offense and defense values are close, so those two tendencies mostly balance each other out instead of one clearly driving the war plan.");
-		}
-
-		if (roleLeader && roleRunnerUp) {
-			if (roleLeadingPair) {
-				priorityParts[0].push(
-					`Among recon, ranged, mobile, naval, and air roles, ${roleLeadingPair} are both ahead of the rest, so those two unit styles should get more priority than the other military lanes.`,
-				);
-			} else if (roleMargin >= 3) {
-				priorityParts[0].push(
-					`Among recon, ranged, mobile, naval, and air roles, ${roleLeader.label} stands clearly above the rest, so that unit style should pull the army composition hardest.`,
-				);
-			} else if (roleMargin >= 1) {
-				priorityParts[0].push(
-					`Among the unit role flavors, ${roleLeader.label} leads but ${roleRunnerUp.label} stays close, so the CPU should favor ${roleLeader.label} while still mixing in some ${roleRunnerUp.label}.`,
-				);
-			} else {
-				priorityParts[0].push(
-					`Its unit-role flavors are tightly packed, with ${roleLeader.label} and ${roleRunnerUp.label} effectively tied, so no single combat style should dominate on its own.`,
-				);
-			}
-		}
-
-		priorityParts.push([]);
-
-		if (expansionDelta >= 3) {
-			priorityParts[1].push("Expansion beats growth by a real margin, so it should keep founding new cities longer instead of staying compact.");
-		} else if (expansionDelta <= -3) {
-			priorityParts[1].push("Growth beats expansion by a real margin, so it should be more inclined to stay tighter and invest in developing existing cities.");
-		} else {
-			priorityParts[1].push("Expansion and growth are close enough that they mostly cancel each other out, so city count and city development should stay relatively balanced.");
-		}
-
-		if (developmentDelta >= 3) {
-			priorityParts[1].push("Tile improvement clears infrastructure, so it should lean more toward worker focused land development than constructing buildings in cities.");
-		} else if (developmentDelta <= -3) {
-			priorityParts[1].push("Infrastructure clears tile improvement, so it should lean more toward building out cities than maximizing worker improvements first.");
-		} else {
-			priorityParts[1].push("Tile improvement and infrastructure are close, so neither side should overpower the other in how it develops cities.");
-		}
-
-		priorityParts.push([]);
-
-		if (economyLeader && economyRunnerUp) {
-			if (economyLeadingPair) {
-				priorityParts[2].push(
-					`Within production, gold, science, and culture, ${economyLeadingPair} are both clearly above the rest, so those two should shape the economy more than the other output priorities.`,
-				);
-			} else if (economyMargin >= 3) {
-				priorityParts[2].push(`Within production, gold, science, and culture, ${economyLeader.label} is the clearest economic priority and should suppress the others most strongly.`);
-			} else if (economyMargin >= 1) {
-				priorityParts[2].push(
-					`Within the core economy flavors, ${economyLeader.label} leads with ${economyRunnerUp.label} as the nearest backup, so the economy should tilt in that direction without becoming one note.`,
-				);
-			} else {
-				priorityParts[2].push(`Its production, gold, science, and culture values are tightly bunched, so its economic plan should stay broadly mixed rather than being dominated by one lane.`);
-			}
-		}
-
-		const combatExtremeClauses = extremeFlavorClauses(["FLAVOR_CITY_DEFENSE", "FLAVOR_MILITARY_TRAINING"]);
-		if (combatExtremeClauses.length) {
-			priorityParts.push([`Outside the main combat-role rivalry, ${joinPlainEnglish(combatExtremeClauses)}.`]);
-		}
-
-		const landTradeRoute = normalizedLeaderFlavorValues.FLAVOR_I_LAND_TRADE_ROUTE || 0;
-		const seaTradeRoute = normalizedLeaderFlavorValues.FLAVOR_I_SEA_TRADE_ROUTE || 0;
-		const navalTradeExtremeClauses = extremeFlavorClauses([
-			"FLAVOR_NAVAL_RECON",
-			"FLAVOR_NAVAL_GROWTH",
-			"FLAVOR_NAVAL_TILE_IMPROVEMENT",
-			"FLAVOR_WATER_CONNECTION",
-			"FLAVOR_AIR_CARRIER",
-			"FLAVOR_I_TRADE_ORIGIN",
-			"FLAVOR_I_TRADE_DESTINATION",
-		]);
-		if (landTradeRoute - seaTradeRoute >= 3) {
-			priorityParts.push([
-				"Land trade route clearly beats sea trade route, so commercial routing should lean more toward overland trade than maritime trade.",
-				...(navalTradeExtremeClauses.length ? [`Outside that route split, ${joinPlainEnglish(navalTradeExtremeClauses)}.`] : []),
-			]);
-		} else if (seaTradeRoute - landTradeRoute >= 3) {
-			priorityParts.push([
-				"Sea trade route clearly beats land trade route, so commercial routing should lean more toward maritime trade than overland trade.",
-				...(navalTradeExtremeClauses.length ? [`Outside that route split, ${joinPlainEnglish(navalTradeExtremeClauses)}.`] : []),
-			]);
-		} else {
-			priorityParts.push([
-				"Land and sea trade route values are fairly close, so neither route type should completely crowd out the other.",
-				...(navalTradeExtremeClauses.length ? [`Outside that route split, ${joinPlainEnglish(navalTradeExtremeClauses)}.`] : []),
-			]);
-		}
-
-		const otherExtremeClauses = extremeFlavorClauses([
-			"FLAVOR_HAPPINESS",
-			"FLAVOR_GREAT_PEOPLE",
-			"FLAVOR_WONDER",
-			"FLAVOR_ARCHAEOLOGY",
-			"FLAVOR_RELIGION",
-			"FLAVOR_DIPLOMACY",
-			"FLAVOR_ESPIONAGE",
-			"FLAVOR_SPACESHIP",
-			"FLAVOR_AIRLIFT",
-			"FLAVOR_NUKE",
-			"FLAVOR_USE_NUKE",
-		]);
-		if (otherExtremeClauses.length) {
-			priorityParts.push([`Other standout flavor values: ${joinPlainEnglish(otherExtremeClauses)}.`]);
-		}
-		priorities = priorityParts.map((part) => part.join(" ")).filter(Boolean);
-
-		const toneParts = [];
-		if (personality.Neediness >= 7) {
-			toneParts.push("it is more likely to care about denounce-request politics");
-		}
-		if (personality.Forgiveness >= 7) {
-			toneParts.push("it is somewhat less likely to punish you for refusing those denounce requests");
-		}
-		if (personality.Chattiness >= 7) {
-			toneParts.push("it will surface diplomatic chatter more often");
-		}
-		if (personality.Meanness >= 7) {
-			toneParts.push("it is more likely to gloat rivals in diplomatic popups");
-		}
-		if (personality.DiploBalance >= 7) {
-			toneParts.push("its diplo-balance entry is high, though that field has little practical impact in the base CPU settings");
-		}
-
-		let tone = "";
-		if (toneParts.length) {
-			tone = `Outside the main strategy, ${joinPlainEnglish(toneParts)}.`;
-		}
-
-		return [overview, diplomacy, cityStates, ...priorities, tone].filter(Boolean);
-	}
-
 	function buildInteractiveLeaderExample() {
-		const topMajor = strongestValue(LEADER_MAJOR_APPROACH_FIELDS, normalizedLeaderMajorBiasValues);
-		const topFlavor = strongestFlavor(leaderFlavorEntries);
-		const activeFlavorCount = leaderFlavorEntries.filter((entry) => entry.value > 0).length;
-
 		return {
 			...example,
 			title: `Interactive ${normalizedLeaderType} CPU values`,
-			summary: `${normalizedLeaderType} with ${activeFlavorCount} flavor row${activeFlavorCount === 1 ? "" : "s"}${topMajor ? ` and ${topMajor.label.toLowerCase()}-leaning diplomacy` : ""}${topFlavor ? `, led by ${titleFromKey(topFlavor.type).toLowerCase()}` : ""}.`,
+			summary: `Personality, diplomatic approaches, and ${LEADER_FLAVOR_FIELDS.length} flavor weights for ${normalizedLeaderType}.`,
 			files: [
 				{
-					label: "<Civ_Leader>_GameDefines.sql",
-					path: "Core/<Civ_Leader>_GameDefines.sql",
-					language: "sql",
-					code: buildLeaderSqlCode(),
-					note: "Append this leader-tuning block to the template generator's, or your own, GameDefines.sql file.",
+					...example.files[0],
+					code: leaderProfileSql(normalizedLeaderType, leaderTuning),
 				},
 			],
 		};
@@ -2162,6 +1169,22 @@
 	}
 </script>
 
+{#snippet starterName(key, label, placeholder, name, setName)}
+	{@const manual = needsExplicitId(name)}
+	{@const error = isInteractiveArtBundle ? artErrors[key] : scaffoldErrors[key]}
+	<div class="wizard-form-field">
+		<label for="{formId}-{key}-name">{label}</label>
+		<input id="{formId}-{key}-name" type="text" value={name} {placeholder} oninput={e => { delete explicitIds[key]; setName(e.currentTarget.value); }}
+			aria-invalid={!manual && !!error} aria-describedby={!manual && error ? `${formId}-${key}-error` : undefined} />
+		{#if manual}
+			<label for="{formId}-{key}-id">{label} database ID</label>
+			<input id="{formId}-{key}-id" type="text" value={explicitIds[key] ?? ""} oninput={e => explicitIds[key] = e.currentTarget.value}
+				spellcheck="false" required aria-invalid={!!error} aria-describedby={error ? `${formId}-${key}-error` : undefined} />
+		{/if}
+		{#if error}<small id="{formId}-{key}-error" class="field-error">{error}</small>{/if}
+	</div>
+{/snippet}
+
 <div class="wizard-example-preview">
 	{#if preview?.steps?.length}
 		<section class="wizard-intake-preview" aria-label="Sample wizard inputs">
@@ -2181,21 +1204,12 @@
 
 						{#if isInteractiveCivScaffold && step.title === "Civilization identity"}
 							<div class="wizard-form-grid wizard-form-grid--scaffold-identity">
-								<label class="wizard-form-field">
-									<span>Civilization name</span>
-									<input type="text" bind:value={scaffoldCivilizationName} placeholder="Shambhala" />
-								</label>
-								<label class="wizard-form-field">
-									<span>Leader name</span>
-									<input type="text" bind:value={scaffoldLeaderName} placeholder="Maitreya" />
-								</label>
+								{@render starterName("civ", "Civilization name", "Shambhala", scaffoldCivilizationName, value => scaffoldCivilizationName = value)}
+								{@render starterName("leader", "Leader name", "Maitreya", scaffoldLeaderName, value => scaffoldLeaderName = value)}
 							</div>
 						{:else if isInteractiveCivScaffold && step.title === "Unique loadout"}
 							<div class="wizard-form-grid wizard-form-grid--scaffold-uniques">
-								<label class="wizard-form-field">
-									<span>Unique Unit</span>
-									<input type="text" bind:value={scaffoldPrimaryUniqueUnitName} placeholder="" />
-								</label>
+								{@render starterName("unit", "Unique Unit", "", scaffoldPrimaryUniqueUnitName, value => scaffoldPrimaryUniqueUnitName = value)}
 								<label class="wizard-form-field">
 									<span>Second Unique</span>
 									<select bind:value={scaffoldSecondUniqueType}>
@@ -2204,10 +1218,7 @@
 										{/each}
 									</select>
 								</label>
-								<label class="wizard-form-field">
-									<span>Second Unique Name</span>
-									<input type="text" bind:value={scaffoldSecondUniqueName} placeholder="" />
-								</label>
+								{@render starterName("second", "Second Unique Name", "", scaffoldSecondUniqueName, value => scaffoldSecondUniqueName = value)}
 							</div>
 						{:else if isInteractiveCivScaffold && step.title === "Output bundle"}
 							<div class="wizard-form-grid wizard-form-grid--scaffold-output">
@@ -2246,19 +1257,13 @@
 								<div class="wizard-form-section wizard-form-section-inner-panel">
 									<strong>Identity</strong>
 									<div class="wizard-form-grid wizard-form-grid--art-identity-core">
-										<label class="wizard-form-field">
-											<span>Civilization name</span>
-											<input type="text" bind:value={artCivilizationName} placeholder="Shambhala" />
-										</label>
-										<label class="wizard-form-field">
-											<span>Leader name</span>
-											<input type="text" bind:value={artLeaderName} placeholder="Maitreya" />
-										</label>
+										{@render starterName("civ", "Civilization name", "Shambhala", artCivilizationName, value => artCivilizationName = value)}
+										{@render starterName("leader", "Leader name", "Maitreya", artLeaderName, value => artLeaderName = value)}
 									</div>
 									<div class="wizard-color-row" style="margin-block-start: 0.5rem">
 										<div class="wizard-color-field">
 											<label class="wizard-form-field">
-												<span>Primary color</span>
+												<span>Background color</span>
 												<div class="wizard-color-picker-row">
 													<div class="wizard-color-swatch-control relative overflow-hidden">
 														<input type="color" value={artPrimaryColorDisplay.hex} oninput={(event) => updateArtColorFromPicker("primary", event.currentTarget.value)} />
@@ -2282,7 +1287,7 @@
 										</div>
 										<div class="wizard-color-field">
 											<label class="wizard-form-field">
-												<span>Secondary color</span>
+												<span>Icon color</span>
 												<div class="wizard-color-picker-row">
 													<div class="wizard-color-swatch-control relative overflow-hidden">
 														<input
@@ -2381,10 +1386,7 @@
 								{#if artIncludeUnitArt}
 									<div class="wizard-form-section wizard-form-section-inner-panel">
 										<div class="wizard-form-grid wizard-form-grid--art-unit">
-											<label class="wizard-form-field">
-												<span>Unit display name</span>
-												<input type="text" bind:value={artUnitName} placeholder="Lotus Guard" />
-											</label>
+											{@render starterName("unit", "Unit display name", "Lotus Guard", artUnitName, value => artUnitName = value)}
 											<label class="wizard-form-field">
 												<span>Base art define</span>
 												<select bind:value={artUnitBaseArtType}>
@@ -2536,21 +1538,23 @@
 		</section>
 	{/if}
 
-	{#if isInteractiveLeaderBuilder && leaderPlaystyleSummary?.length}
+	{#if leaderPlaystyleSummary.length}
 		<section class="wizard-analysis-preview" aria-label="Leader behavior summary">
 			<div class="wizard-analysis-card">
-				<span class="wizard-analysis-eyebrow uppercase">How This CPU May Play Like</span>
-				<span class="wizard-analysis-note"
-					>Note: This is a simplified plain output based on the numbers relative to each setting and not a full accurate simulation of the game’s behavior code.</span
-				>
-				{#each leaderPlaystyleSummary as paragraph (`leader-playstyle-${paragraph}`)}
-					<p>{paragraph}</p>
-				{/each}
+				<h3 class="wizard-analysis-heading uppercase">How this leader may play</h3>
+				<div class="wizard-analysis-topics">
+					{#each leaderPlaystyleSummary as topic (topic.title)}
+						<div class="wizard-analysis-topic">
+							<h4>{topic.title}</h4>
+							<p>{topic.text}</p>
+						</div>
+					{/each}
+				</div>
 			</div>
 		</section>
 	{/if}
 
-	{#if isInteractiveCivScaffold && scaffoldDownloadUrl}
+	{#if isInteractiveCivScaffold}
 		<section class="wizard-download-preview" aria-label="Starter download">
 			<div class="wizard-download-card">
 				<div class="wizard-download-copy">
@@ -2558,12 +1562,17 @@
 					<p>ZIP export the current civilization bundled with folders and generated core files.</p>
 				</div>
 
+				{#if scaffoldDownloadUrl && stockIds && !Object.keys(scaffoldErrors).length}
 				<a class="wizard-scaffold-download-link relative" href={scaffoldDownloadUrl} download={scaffoldDownloadName}>
 					<div class="wizard-scaffold-download-link-copy">
 						<strong>Download Starter ZIP</strong>
 						<span class="wizard-scaffold-download-link-meta">{scaffoldDownloadName}</span>
 					</div>
 				</a>
+				{:else}
+					<button type="button" disabled>Download Starter ZIP</button>
+					<small role="status">{stockLoadFailed ? "Could not load BNW IDs. Reload to try again." : !stockIds ? "Checking BNW IDs..." : "Resolve the highlighted names to download."}</small>
+				{/if}
 			</div>
 		</section>
 	{/if}
@@ -2574,6 +1583,7 @@
 </div>
 
 <style>
+	.field-error { color: var(--ink, #fff); font-weight: 600; overflow-wrap: anywhere; }
 	.wizard-example-preview {
 		display: grid;
 		gap: 0.75rem;
@@ -2731,12 +1741,13 @@
 
 	.wizard-color-row {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 		gap: 0.9rem;
 	}
 
 	.wizard-color-field {
 		display: grid;
+		min-inline-size: 0;
 		align-content: start;
 		gap: 0.45rem;
 	}
@@ -2782,12 +1793,13 @@
 	}
 
 	.wizard-color-hex-input {
+		inline-size: 100%;
 		font-family: inherit;
 	}
 
 	.wizard-color-values {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(10rem, max-content));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 		align-items: start;
 		gap: 0.5rem;
 
@@ -2799,6 +1811,7 @@
 		font-size: 0.76rem;
 		font-weight: 700;
 		letter-spacing: 0.02em;
+		overflow-wrap: anywhere;
 
 		background: color-mix(in oklch, var(--panel-bg) 80%, var(--wizard-touchpoint-panel));
 		border: 1px solid color-mix(in oklch, var(--wizard-touchpoint-border) 80%, transparent);
@@ -2948,45 +1961,56 @@
 	}
 
 	.wizard-analysis-preview {
-		display: grid;
-		gap: 0.75rem;
 		padding-block-start: 1rem;
+		container-type: inline-size;
 	}
 
 	.wizard-analysis-card {
 		display: grid;
-		gap: 0.75rem;
-		background: linear-gradient(140deg, color-mix(in oklch, var(--wizard-highlight) 30%, transparent), transparent 65%), color-mix(in oklch, var(--wizard-accent-panel) 80%, var(--panel-bg));
-		border: 1px solid color-mix(in oklch, var(--panel-border) 44%, transparent);
+		gap: 1.25rem;
+		background: #202020;
+		color: var(--ink);
+		border: 1px solid var(--panel-border);
 		border-radius: 1rem;
-		padding-block: 1.25rem;
-		padding-inline: 1.25rem;
-
-		& p {
-			color: var(--muted-ink);
-			font-size: 1.125rem;
-			line-height: 1.55;
-			margin: 0;
-		}
+		padding: clamp(1rem, 2.5%, 1.75rem);
+		overflow-wrap: anywhere;
 	}
 
-	.wizard-analysis-eyebrow {
+	.wizard-analysis-heading {
 		color: var(--wizard-strong-highlight);
 		font-size: 1.125rem;
 		font-weight: 800;
 		letter-spacing: 0.12em;
+		margin: 0;
 	}
 
-	.wizard-analysis-note {
-		color: color-mix(in oklch, white 70%, var(--muted-ink)) !important;
-		font-size: 0.9rem;
-		line-height: 1.5;
-		background: color-mix(in oklch, var(--panel-bg) 88%, var(--control-bg));
-		border: 1px solid color-mix(in oklch, var(--panel-border) 40%, transparent);
-		border-radius: 0.75rem;
-		padding-block: 0.65rem;
-		padding-inline: 0.75rem;
-		margin-block: 0.5rem;
+	.wizard-analysis-topic {
+		break-inside: avoid;
+	}
+
+	.wizard-analysis-topic + .wizard-analysis-topic {
+		margin-block-start: 1.25rem;
+	}
+
+	.wizard-analysis-topics h4 {
+		color: var(--ink);
+		font-size: 1rem;
+		margin: 0 0 0.25rem;
+	}
+
+	.wizard-analysis-topics p {
+		max-inline-size: 70ch;
+		color: var(--ink);
+		font-size: 1.0625rem;
+		line-height: 1.6;
+		margin: 0;
+	}
+
+	@container (min-width: 66rem) {
+		.wizard-analysis-topics {
+			column-count: 2;
+			column-gap: 2.5rem;
+		}
 	}
 
 	.wizard-download-preview {
@@ -3151,20 +2175,13 @@
 		grid-column: 1 / -1;
 	}
 
-	.wizard-preview-steps--art-bundle {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1rem;
-	}
-
 	@media (width <= 720px) {
 		.wizard-download-card {
 			grid-template-columns: 1fr;
 		}
 
 		.wizard-preview-fields,
-		.wizard-form-grid,
-		.wizard-color-row {
+		.wizard-form-grid {
 			grid-template-columns: 1fr;
 		}
 	}
@@ -3209,6 +2226,12 @@
 
 		.wizard-preview-step--leader-flavors {
 			grid-column: 3;
+		}
+	}
+
+	@media (width <= 720px) {
+		.wizard-preview-steps--art-bundle {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>

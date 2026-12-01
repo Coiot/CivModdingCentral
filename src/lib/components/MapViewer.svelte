@@ -6893,7 +6893,7 @@
 		fill: hsl(30deg 27% 24% / 0.85);
 		stroke: hsl(56deg 50% 98% / 0.75);
 		stroke-width: 3.2;
-		font-family: "Avenir Next", "Gill Sans", sans-serif;
+		font-family: var(--font-body);
 		text-transform: uppercase;
 		font-weight: 700;
 	}

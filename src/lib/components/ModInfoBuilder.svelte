@@ -229,6 +229,11 @@
 			copy: "Use the standalone uploader to publish or update the mod once you have your mod files and .modinfo ready.",
 		},
 		{
+			title: "Mod Doctor",
+			href: "/mod-doctor",
+			copy: "Check that files referenced by the saved manifest exist in your mod folder.",
+		},
+		{
 			title: "Community Links",
 			href: "/community-links",
 			copy: "Find Discord communities, release hubs, and troubleshooting help for dependencies and launch issues.",

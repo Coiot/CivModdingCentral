@@ -20,6 +20,7 @@ const TOP_LEVEL_PAGES = [
 	{ path: "/civ-icon-maker", changefreq: "monthly", priority: "0.85" },
 	{ path: "/ui-screen-viewer", changefreq: "monthly", priority: "0.85" },
 	{ path: "/dds-converter", changefreq: "monthly", priority: "0.8" },
+	{ path: "/mod-doctor", changefreq: "monthly", priority: "0.8" },
 	{ path: "/modinfo-builder", changefreq: "monthly", priority: "0.8" },
 	{ path: "/civ5mod-ziper", changefreq: "monthly", priority: "0.8" },
 	{ path: "/workshop-uploader", changefreq: "monthly", priority: "0.9" },

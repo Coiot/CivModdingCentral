@@ -1,18 +1,15 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { DEFAULT_ROBOTS, ROUTE_SEO, SITE_LOGO, SITE_NAME, SITE_URL, socialPreview, topLevelSeo } from "../src/lib/seo/pageMetadata.js";
 import { buildPediaRouteManifest } from "./lib/pediaRouteManifest.mjs";
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST_DIR = resolve(ROOT_DIR, "dist");
 const DIST_INDEX_FILE = resolve(DIST_DIR, "index.html");
 
-const SITE_URL = "https://civmoddingcentral.dev";
-const SITE_NAME = "Civ Modding Central";
-const SITE_IMAGE = `${SITE_URL}/brand/CMC-logo.jpg`;
-const SITE_LOGO = `${SITE_URL}/icons/apple-touch-icon.png`;
-const DEFAULT_ROBOTS = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1";
 const MODDED_CIVS_PEDIA_PATH = "/modded-civs-pedia";
 const PEDIA_HUB_TITLE = "Modded Civs Pedia for Civilization V Custom Civilizations | Civ Modding Central";
 const PEDIA_HUB_PARENT_NAME = "Modded Civs Pedia";
@@ -91,10 +88,6 @@ function authorPath(authorName) {
 		.replace(/^-+|-+$/g, "")}`;
 }
 
-function imageForEntry(entry) {
-	return entry?.presentation?.mapImageUrl || entry?.presentation?.iconImageUrl || SITE_IMAGE;
-}
-
 function entryPreviewFacts(entry) {
 	return uniqueNonEmpty([
 		entry?.leader ? `Leader: ${entry.leader}` : "",
@@ -110,10 +103,6 @@ function entryPreviewDescription(entry) {
 	return truncateDescription(facts.length ? `${base} ${facts.join(". ")}.` : base);
 }
 
-function imageForCollection(collection) {
-	return collection?.imageURL || collection?.entries?.[0]?.presentation?.mapImageUrl || collection?.entries?.[0]?.presentation?.iconImageUrl || SITE_IMAGE;
-}
-
 function entryAbout(entry) {
 	return uniqueNonEmpty([
 		entry?.title,
@@ -123,17 +112,6 @@ function entryAbout(entry) {
 		...(entry?.identity?.religion || []),
 		...(entry?.collections || []).map((collection) => collection?.title),
 	]);
-}
-
-function dedupeRoutesByPath(routes) {
-	const seen = new Set();
-	return routes.filter((route) => {
-		if (seen.has(route.path)) {
-			return false;
-		}
-		seen.add(route.path);
-		return true;
-	});
 }
 
 function stripSeoTitleSuffix(title) {
@@ -170,8 +148,6 @@ function basePediaHubSeo(manifest) {
 		pageType: "CollectionPage",
 		openGraphType: "website",
 		canonical: `${SITE_URL}${MODDED_CIVS_PEDIA_PATH}`,
-		image: SITE_IMAGE,
-		imageAlt: "Modded Civs Pedia on Civ Modding Central",
 		robots: DEFAULT_ROBOTS,
 		authorName: SITE_NAME,
 		pathname: MODDED_CIVS_PEDIA_PATH,
@@ -208,8 +184,6 @@ function getPediaSeo(route, manifest) {
 			pageType: "Article",
 			openGraphType: "article",
 			canonical: `${SITE_URL}${route.path}`,
-			image: imageForEntry(entry),
-			imageAlt: `${titleBase} custom civilization map and entry artwork`,
 			robots: DEFAULT_ROBOTS,
 			dateModified: parseLastUpdatedDate(entry?.source?.lastUpdated),
 			authorName: entryAuthors(entry).join(", "),
@@ -245,8 +219,6 @@ function getPediaSeo(route, manifest) {
 			pageType: "CollectionPage",
 			openGraphType: "website",
 			canonical: `${SITE_URL}${route.path}`,
-			image: imageForCollection(collection),
-			imageAlt: `${collection.title} collection artwork`,
 			robots: DEFAULT_ROBOTS,
 			authorName: SITE_NAME,
 			pathname: route.path,
@@ -272,8 +244,6 @@ function getPediaSeo(route, manifest) {
 			pageType: "CollectionPage",
 			openGraphType: "website",
 			canonical: `${SITE_URL}${route.path}`,
-			image: category.entries[0]?.presentation?.mapImageUrl || category.entries[0]?.presentation?.iconImageUrl || SITE_IMAGE,
-			imageAlt: `${category.title} category artwork`,
 			robots: DEFAULT_ROBOTS,
 			authorName: SITE_NAME,
 			pathname: route.path,
@@ -293,8 +263,6 @@ function getPediaSeo(route, manifest) {
 		pageType: "ProfilePage",
 		openGraphType: "profile",
 		canonical: `${SITE_URL}${route.path}`,
-		image: author.entries[0]?.presentation?.iconImageUrl || author.entries[0]?.presentation?.mapImageUrl || SITE_IMAGE,
-		imageAlt: `${author.name} author page`,
 		robots: DEFAULT_ROBOTS,
 		authorName: author.name,
 		pathname: route.path,
@@ -606,10 +574,23 @@ function applySeoToHtml(template, seo, noscriptContent) {
 async function buildStaticPediaPages() {
 	const template = await readFile(DIST_INDEX_FILE, "utf8");
 	const manifest = await buildPediaRouteManifest();
-	const routes = dedupeRoutesByPath(manifest.pediaRoutes);
+	const routes = manifest.pediaRoutes;
+
+	// Vite already emits the hand-authored entry pages. Give the other tools
+	// their own initial document so unfurlers never need to execute Svelte.
+	for (const path of Object.keys(ROUTE_SEO)) {
+		if (path === MODDED_CIVS_PEDIA_PATH) continue;
+		const outputFile = routeOutputFile(path);
+		if (existsSync(resolve(ROOT_DIR, "." + path, "index.html"))) continue;
+		const seo = topLevelSeo(path);
+		const content = `<main><h1>${escapeHtml(stripSeoTitleSuffix(seo.title))}</h1><p>${escapeHtml(seo.description)}</p></main>`;
+		await mkdir(dirname(outputFile), { recursive: true });
+		await writeFile(outputFile, applySeoToHtml(template, seo, content));
+	}
 
 	for (const route of routes) {
 		const seo = getPediaSeo(route, manifest);
+		Object.assign(seo, socialPreview(route.path, seo.title));
 		const noscriptContent = renderNoscriptContent(route, seo, manifest);
 		const html = applySeoToHtml(template, seo, noscriptContent);
 		const outputFile = routeOutputFile(route.path);

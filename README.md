@@ -97,3 +97,9 @@ Outputs are written to `static/community`.
 
 Pinned civilizations are loaded from JSON files under `static/maps`.
 `/static/maps/cbrx.pins.json` is the first editor dataset.
+
+### Link preview images
+
+`npm run build:social-cards` generates 1200 × 630 JPEGs in `static/social/cards/` from the route metadata and Modded Civs Pedia catalog. The production build includes them and emits an HTML entry point for each shareable path, so Open Graph and Twitter cards work without JavaScript. Query parameters and fragments share the preview of their page.
+
+The renderer uses the bundled Arvo and Mulish fonts, CMC artwork, and tool interface crops in `scripts/assets/social/`. Pedia map and icon thumbnails are cached in `.cache/social-art/`. When artwork is unavailable the card uses the site's terrain illustration. For an offline preview, run `npm run build:social-cards -- --offline`.

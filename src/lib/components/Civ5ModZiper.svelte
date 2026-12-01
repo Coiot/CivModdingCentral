@@ -23,6 +23,11 @@
 			copy: "Use the standalone uploader once the archive is ready to publish a new mod or update an existing Workshop item.",
 		},
 		{
+			title: "Mod Doctor",
+			href: "/mod-doctor",
+			copy: "Scan the folder for missing files before you package it.",
+		},
+		{
 			title: "Community Links",
 			href: "/community-links",
 			copy: "Find Discord communities, troubleshooting help, and release channels for Civ V modding.",
@@ -369,7 +374,7 @@
 
 		& h2 {
 			align-self: start;
-			font-family: "Rockwell", "Palatino Linotype", serif;
+			font-family: var(--font-heading);
 			font-size: 1.25rem;
 			line-height: 1.05;
 		}

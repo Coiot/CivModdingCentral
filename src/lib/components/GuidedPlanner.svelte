@@ -375,7 +375,7 @@
 		if (href.includes("/lua-api-explorer")) return "Lua API";
 		if (href.includes("/pattern-library")) return "Pattern";
 		if (href.includes("/template-generators")) return "Generator";
-		if (href.includes("/map-viewer") || href.includes("/religion-support")) return "Support";
+		if (href.includes("/map-viewer") || href.includes("/religion-support") || href === "/mod-doctor") return "Support";
 		if (href.includes("/modinfo-builder") || href.includes("/civ5mod-ziper") || href.includes("/workshop-uploader")) return "Publish";
 		if (href.includes("/dds-converter") || href.includes("/civ-icon-maker") || href.includes("/text-screen-viewer")) return "UI";
 		if (kind === "directory") return "Directory";
@@ -396,7 +396,7 @@
 		if (href.includes("/workshop-uploader") || href.includes("/modinfo-builder") || href.includes("/civ5mod-ziper")) return "is-publish";
 		if (href.includes("/dds-converter") || href.includes("/civ-icon-maker") || href.includes("/text-screen-viewer")) return "is-ui";
 		if (href.includes("/tech-tree-viewer")) return "is-tool";
-		if (href.includes("/map-viewer") || href.includes("/religion-support")) return "is-support";
+		if (href.includes("/map-viewer") || href.includes("/religion-support") || href === "/mod-doctor") return "is-support";
 		return "is-tool";
 	}
 
@@ -788,7 +788,7 @@
 											<p class="card-copy">{resource.description}</p>
 										</div>
 									{:else}
-										<a class={["resource-card", resourceTone(resource), resourceAccentClass(resource)]} href={activeDeliverable.resourceHrefs?.[resource.id] ?? resource.href} target="_blank" rel="noopener noreferrer">
+										<a class={["resource-card", resourceTone(resource), resourceAccentClass(resource)]} class:mod-doctor-card={resource.href === "/mod-doctor"} href={activeDeliverable.resourceHrefs?.[resource.id] ?? resource.href} target="_blank" rel="noopener noreferrer">
 											<div class="resource-card-head resource-card-head--reference">
 												<h4 class="card-title">{resource.label}</h4>
 												<span class="resource-card-kind">{resourceSurfaceLabel(resource)}</span>
@@ -1075,7 +1075,7 @@
 
 	.planner-hero-chip strong {
 		color: var(--ink);
-		font-family: "Rockwell", "Palatino Linotype", serif;
+		font-family: var(--font-heading);
 		font-size: 1rem;
 	}
 
