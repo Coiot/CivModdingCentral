@@ -611,7 +611,7 @@
 										</svg>
 										<span class="inline">
 											<strong>{card.title}</strong>
-											<small>{card.formats}</small>
+											<small>{card.formats} · {card.actionLabel}</small>
 										</span>
 									</span>
 								{/if}

@@ -1,5 +1,5 @@
 <script>
-	import { CURRENT_VERSION, workshopUploaderDownloadCards as downloadCards } from "../data/workshopUploaderReleaseData.js";
+	import { workshopUploaderDownloadCards as downloadCards } from "../data/workshopUploaderReleaseData.js";
 	import ToolCompanionPanel from "./ToolCompanionPanel.svelte";
 
 	const featureCards = [
@@ -31,13 +31,13 @@
 
 	const requirements = [
 		"Steam desktop client logged into the account that owns or will publish the mod.",
-		"Steam copy of Civilization V installed.",
+		"Steam copy of Civilization V installed, with Steam Cloud enabled for the game.",
 		"A release .civ5mod with one root manifest, and a separate preview image. Civ V uses the manifest Name and version for the installed MODS folder; the Workshop listing title and numeric Steam item ID are separate.",
 		"For updates, the correct publishedfileid selected from <strong>My Workshop Items</strong> or the mod's workshop id in its URL.",
 	];
 
 	const installSteps = [
-		"Download the desktop package for your platform.",
+		"Download the desktop package for your platform. On macOS, open the DMG and drag CMC Workshop Uploader to Applications.",
 		"Open the app and choose <strong>New Upload</strong> or <strong>Update Existing</strong>.",
 		"If you are updating, use <strong>My Workshop Items</strong> to prefill the correct item and avoid editing the wrong publishedfileid.",
 		"Select your .civ5mod file, preview image, and metadata, then commit the upload.",
@@ -94,29 +94,23 @@
 
 		<div class="workshop-app-release-grid">
 			{#each downloadCards as card (card.title)}
-				{#if card.available}
-					<a class="workshop-app-release-card workshop-app-release-link-card" href={card.href} target="_blank" rel="noopener noreferrer">
-						<div class="workshop-app-release-head stack">
-							<div class="workshop-app-release-title-row inline">
-								<h3 class="card-title">{card.title}</h3>
-								<span class="workshop-app-pill">{card.formats}</span>
-							</div>
-							<p class="card-copy">{card.copy}</p>
+				<article class="workshop-app-release-card">
+					<div class="workshop-app-release-head stack">
+						<div class="workshop-app-release-title-row inline">
+							<h3 class="card-title">{card.title}</h3>
+							<span class="workshop-app-pill">{card.formats}</span>
 						</div>
-						<span class="workshop-app-button is-full" aria-hidden="true">{card.actionLabel}</span>
-					</a>
-				{:else}
-					<article class="workshop-app-release-card">
-						<div class="workshop-app-release-head stack">
-							<div class="workshop-app-release-title-row inline">
-								<h3 class="card-title">{card.title}</h3>
-								<span class="workshop-app-pill">{card.formats}</span>
-							</div>
-							<p class="card-copy">{card.copy}</p>
-						</div>
+						<p class="card-copy">{card.copy}</p>
+					</div>
+					{#if card.available}
+						<a class="workshop-app-button is-full" href={card.href} aria-label={`Download ${card.title} ${card.formats}`}>{card.actionLabel}</a>
+						{#each card.alternatives as alternate (alternate.href)}
+							<a href={alternate.href}>{alternate.label}</a>
+						{/each}
+					{:else}
 						<span class="workshop-app-button is-full is-disabled" aria-disabled="true">{card.actionLabel}</span>
-					</article>
-				{/if}
+					{/if}
+				</article>
 			{/each}
 		</div>
 
@@ -296,12 +290,6 @@
 	.workshop-app-release-card:has(.workshop-app-button:hover)::after,
 	.workshop-app-release-card:has(.workshop-app-button:focus-visible)::after {
 		opacity: 0.5;
-	}
-
-	.workshop-app-release-link-card {
-		color: var(--ink);
-		text-decoration: none;
-		cursor: pointer;
 	}
 
 	.workshop-app-release-head {
