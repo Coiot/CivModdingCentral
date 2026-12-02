@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 const tech = "TECH_JFD_CODE_OF_LAWS";
 const viewer = "/tech-tree-viewer?source=test";
 
-test("Tech Tree URL navigation", { skip: !base && "set TECH_TREE_BASE_URL to a running dev server" }, async (t) => {
+test("Tech Tree Viewer", { skip: !base && "set TECH_TREE_BASE_URL to a running dev server" }, async (t) => {
 	const { chromium } = require(process.env.TECH_TREE_PLAYWRIGHT_PATH || "playwright");
 	const browser = await chromium.launch();
 	t.after(() => browser.close());
@@ -111,5 +111,49 @@ test("Tech Tree URL navigation", { skip: !base && "set TECH_TREE_BASE_URL to a r
 		assert.equal(new URL(page.url()).searchParams.get("dataset"), "enlightenment");
 		assert.equal(await page.locator("#" + tech).count(), 0);
 		assert.equal(await page.evaluate(() => window.techScrolls.length), scrollCount);
+	});
+
+	await t.test("unlock details support hover, pinning, keyboard, and touch", async (t) => {
+		const page = await setup(t);
+		await page.goto(viewer + "&dataset=cbrx");
+		const splicer = page.getByRole("button", { name: "Splicer (requires Pholus Mutagen)", exact: true });
+		const panel = page.locator(".dense-preview:popover-open");
+		await splicer.hover();
+		await panel.waitFor();
+		assert.match(await panel.textContent(), /Nanomaterials/);
+		await splicer.click();
+		await page.mouse.move(0, 0);
+		assert.equal(await splicer.getAttribute("aria-expanded"), "true");
+		await page.keyboard.press("Escape");
+		await panel.waitFor({ state: "hidden" });
+
+		await page.getByRole("button", { name: "Base Game", exact: true }).click();
+		const cargo = page.locator("#TECH_SAILING").getByRole("button", { name: "Cargo Ship", exact: true });
+		await cargo.focus();
+		await page.keyboard.press("Enter");
+		await panel.getByRole("link", { name: "View schema row" }).waitFor();
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Escape");
+		assert.ok(await cargo.evaluate(button => document.activeElement === button));
+		await panel.waitFor({ state: "hidden" });
+
+		await page.getByRole("button", { name: "Enlightenment Era", exact: true }).click();
+		await cargo.click();
+		assert.match(await panel.textContent(), /Cargo Ship/);
+		await page.getByRole("button", { name: "All", exact: true }).click();
+		await panel.waitFor({ state: "hidden" });
+
+		const mobile = await browser.newContext({ baseURL: base, hasTouch: true, viewport: { width: 390, height: 640 } });
+		t.after(() => mobile.close());
+		const touch = await mobile.newPage();
+		await touch.goto(viewer + "&dataset=cbrx");
+		const pasture = touch.getByRole("button", { name: "Pasture", exact: true });
+		await pasture.tap();
+		const mobilePanel = touch.locator(".dense-preview:popover-open");
+		assert.match(await mobilePanel.textContent(), /Cattle, Horses, Sheep/);
+		const bounds = await mobilePanel.boundingBox();
+		assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390 && bounds.y >= 0 && bounds.y + bounds.height <= 640);
+		await mobilePanel.getByRole("button", { name: "Close item details" }).tap();
+		await mobilePanel.waitFor({ state: "hidden" });
 	});
 });

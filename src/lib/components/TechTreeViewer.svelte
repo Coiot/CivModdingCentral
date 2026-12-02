@@ -3,40 +3,15 @@
 <script>
 	import { onMount, tick } from "svelte";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
+	import iconIndex from "../assets/tech-tree/index.json";
+
+	const iconSheets = import.meta.glob("../assets/tech-tree/icons-*.webp", { eager: true, query: "?url", import: "default" });
 	const numberFormatter = new Intl.NumberFormat("en-US");
 	const DISPLAY_LIMITS = {
 		effects: 5,
 		previewItems: 10,
 	};
 	const MOBILE_ERA_FLOW_MEDIA = "(max-width: 760px)";
-	import { resolveFandomImageUrl } from "../utils/fandomImages.js";
-	const CVC_WIKI_FILE_REDIRECT_BASE = "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file";
-	const CIV_WIKI_FILE_REDIRECT_BASE = "https://civilization.fandom.com/wiki/Special:Redirect/file";
-	const EE_IMAGE_ALIASES = {
-		"Armour Plating": ["Armorplating"],
-		"Armor Plating": ["Armorplating"],
-		Architecture: ["Architecture ee"],
-		"Cloth Mill": ["Clothmill"],
-		"Crystal Palace": ["Crystalpalace"],
-		"Fasil Ghebbi": ["Fasilghebbi"],
-		"Field Gun": ["Fieldgun"],
-		"First Rate": ["Firstrate"],
-		Gallery: ["Museum"],
-		"Line Infantry": ["Lineinfantry"],
-		Menagerie: ["Zoo"],
-		"Natural History": ["Archaeology"],
-		Surveyor: ["Adventurer"],
-		"Ship of the Line": ["Shipoftheline"],
-		Skirmisher: ["Skirmisher_ee"],
-		"Summer Palace": ["Summerpalace"],
-		"Smithsonian Institute": ["Smithsonianinstitute"],
-		"Smithsonian Institution": ["Smithsonianinstitute"],
-		"Topkapi Palace": ["Topkapipalace"],
-		Versailles: ["Versalles"],
-		"Wat Phra Kaew": ["Watphrakaew"],
-		"Weigh House": ["Weighhouse"],
-		"Torre Del Oro": ["Torredeloro"],
-	};
 	const schemaHref = (table, tab = "rows") => `/schema-browser?table=${encodeURIComponent(table)}&tab=${encodeURIComponent(tab)}`;
 	const luaHref = (entryId, dataset = "gameEvents") => `/lua-api-explorer?${new URLSearchParams({ dataset, entry: entryId }).toString()}`;
 	const searchableCategoryFields = ["label", "detail", "rawType"];
@@ -147,81 +122,16 @@
 		selectedEras = [];
 	}
 
-	function wikiFileRedirectUrl(fileName, baseUrl = CIV_WIKI_FILE_REDIRECT_BASE) {
-		const normalized = String(fileName || "").trim();
-		return normalized ? resolveFandomImageUrl(`${baseUrl}/${encodeURIComponent(normalized)}`) : "";
-	}
+	function iconStyle(type) {
+		const slot = iconIndex[dataset]?.[type] ?? iconIndex.base[type];
+		if (slot == null) return null;
 
-	function condensedWikiName(value) {
-		return String(value || "")
-			.trim()
-			.replace(/[^A-Za-z0-9]+/g, "");
-	}
-
-	function wikiImageCandidates(baseUrl, ...parts) {
-		const seen = [];
-		const urls = [];
-		for (const part of parts) {
-			const normalized = String(part || "").trim();
-			if (!normalized) {
-				continue;
-			}
-			const compact = condensedWikiName(normalized);
-			for (const fileName of [
-				`${normalized} (Civ5).png`,
-				`${normalized}.png`,
-				`${normalized} (Civ5).jpg`,
-				`${normalized}.jpg`,
-				compact ? `${compact}.png` : "",
-				compact ? `${compact}.jpg` : "",
-			]) {
-				if (seen.includes(fileName)) {
-					continue;
-				}
-				seen.push(fileName);
-				urls.push(wikiFileRedirectUrl(fileName, baseUrl));
-			}
-		}
-		return urls;
-	}
-
-	function formatTypeForImage(rawType) {
-		return formatIdentifier(rawType, ["TECH_", "UNIT_", "BUILDING_", "PROJECT_", "PROCESS_", "BUILD_", "IMPROVEMENT_", "ROUTE_", "PROMOTION_", "RESOURCE_", "CIVILIZATION_", "DOMAIN_"]);
-	}
-
-	function techImageCandidates(tech, overlayOnly = false) {
-		const candidates = overlayOnly
-			? [
-					...wikiImageCandidates(CVC_WIKI_FILE_REDIRECT_BASE, tech?.title, ...(EE_IMAGE_ALIASES[tech?.title] || []), formatTypeForImage(tech?.type)),
-					...wikiImageCandidates(CIV_WIKI_FILE_REDIRECT_BASE, tech?.title, formatTypeForImage(tech?.type)),
-				]
-			: wikiImageCandidates(CIV_WIKI_FILE_REDIRECT_BASE, tech?.title, formatTypeForImage(tech?.type));
-		return candidates.filter(Boolean);
-	}
-
-	function previewImageCandidates({ title, rawType, overlayOnly = false }) {
-		if (rawType && String(rawType).startsWith("BUILD_")) {
-			return [];
-		}
-		const aliasParts = EE_IMAGE_ALIASES[String(title || "").trim()] || [];
-		const candidates = overlayOnly
-			? [
-					...wikiImageCandidates(CVC_WIKI_FILE_REDIRECT_BASE, title, ...aliasParts, formatTypeForImage(rawType)),
-					...wikiImageCandidates(CIV_WIKI_FILE_REDIRECT_BASE, title, formatTypeForImage(rawType)),
-				]
-			: wikiImageCandidates(CIV_WIKI_FILE_REDIRECT_BASE, title, formatTypeForImage(rawType));
-		return candidates.filter(Boolean);
-	}
-
-	function advanceImageFallback(event, candidates = []) {
-		const image = event.currentTarget;
-		const nextIndex = Number(image.dataset.fallbackIndex || "0") + 1;
-		if (nextIndex < candidates.length) {
-			image.dataset.fallbackIndex = String(nextIndex);
-			image.src = candidates[nextIndex];
-			return;
-		}
-		image.hidden = true;
+		const columns = iconIndex.columns;
+		const sheet = Math.floor(slot / (columns * columns));
+		const url = iconSheets[`../assets/tech-tree/icons-${sheet}.webp`];
+		const x = (slot % columns) * 100 / (columns - 1);
+		const y = (Math.floor(slot / columns) % columns) * 100 / (columns - 1);
+		return `background-image: url("${url}"); background-size: ${columns * 100}%; background-position: ${x}% ${y}%`;
 	}
 
 	function toggleEraFilter(eraType) {
@@ -353,22 +263,25 @@
 
 		return TECHNOLOGY_ROWS.map((row) => {
 			const era = ERA_BY_TYPE.get(row.Era);
-			const unlockGroups = dataset === "cbrx" ? row.unlockGroups : buildUnlockGroups(row);
+			const unlockGroups = dataset === "cbrx" ? row.unlockGroups.map(group => ({
+				...group,
+				items: group.items.map(item => ({
+					...item,
+					preview: {
+						...overlay.previews[item.rawType],
+						title: item.label,
+						icon: iconStyle(item.rawType),
+					},
+				})),
+			})) : buildUnlockGroups(row);
 			const supportGroups = dataset === "cbrx" ? [] : buildSupportGroups(row);
 			const notableEffects = dataset === "cbrx" ? row.effects : collectNotableEffects(row);
-			const overlayOnly = !hasBaseTypeRow("Technologies", row.Type);
 			return {
 				id: row.ID,
 				type: row.Type,
 				row,
 				title: resolveDisplayName(row, "Type"),
-				imageCandidates: techImageCandidates(
-					{
-						title: resolveDisplayName(row, "Type"),
-						type: row.Type,
-					},
-					overlayOnly,
-				),
+				icon: iconStyle(row.Type),
 				description: resolveText(row.Description),
 				help: resolveText(row.Help),
 				quote: resolveText(row.Quote),
@@ -972,11 +885,78 @@
 		return `Converts: ${rows.map((entry) => `${formatSignedNumber(entry.Yield)} ${formatYieldName(entry.YieldType)}`).join(", ")}`;
 	}
 
-	function buildPreviewFallback(preview) {
-		if (!preview) {
-			return "";
+	let activeItem = $state("");
+	let trigger = null;
+	let pinned = false;
+	let closeTimer;
+
+	function closePreview() {
+		clearTimeout(closeTimer);
+		activeItem = "";
+		trigger = null;
+		pinned = false;
+	}
+
+	function showPreview(id, button, pin = false) {
+		clearTimeout(closeTimer);
+		if (pinned && !pin) return;
+		if (pin && pinned && trigger === button) {
+			closePreview();
+			return;
 		}
-		return [preview.title, preview.rawType, ...preview.stats, preview.description].filter(Boolean).join("\n");
+		activeItem = id;
+		trigger = button;
+		pinned = pin;
+	}
+
+	function leavePreview() {
+		if (!pinned) {
+			clearTimeout(closeTimer);
+			closeTimer = setTimeout(closePreview, 180);
+		}
+	}
+
+	function placePreview(panel) {
+		const button = panel.previousElementSibling;
+		panel.showPopover();
+		function position() {
+			const rect = button.getBoundingClientRect();
+			const margin = 8;
+			const width = document.documentElement.clientWidth;
+			const height = window.innerHeight;
+			const above = rect.top - margin;
+			const below = height - rect.bottom - margin;
+			const top = below >= panel.offsetHeight || below >= above
+				? rect.bottom + margin : rect.top - margin - panel.offsetHeight;
+			panel.style.left = Math.max(margin, Math.min(rect.left, width - panel.offsetWidth - margin)) + "px";
+			panel.style.top = Math.max(margin, Math.min(top, height - panel.offsetHeight - margin)) + "px";
+		}
+		position();
+		window.addEventListener("resize", position);
+		window.addEventListener("scroll", position, true);
+		return {
+			destroy() {
+				window.removeEventListener("resize", position);
+				window.removeEventListener("scroll", position, true);
+				if (trigger === button) closePreview();
+			},
+		};
+	}
+
+	function dismissOutside(event) {
+		if (trigger && !trigger.contains(event.target) && !trigger.nextElementSibling?.contains(event.target)) closePreview();
+	}
+
+	function dismissPreview() {
+		trigger?.focus({ preventScroll: true });
+		closePreview();
+	}
+
+	function dismissWithKeyboard(event) {
+		if (event.key === "Escape" && trigger) {
+			if (trigger.nextElementSibling?.contains(document.activeElement)) dismissPreview();
+			else closePreview();
+		}
 	}
 
 	function buildEntityPreview(tableName, row, contextRow = null) {
@@ -985,7 +965,6 @@
 		}
 
 		const displayName = resolveDisplayName(row, "Type");
-		const overlayOnly = row.Type ? !hasBaseTypeRow(tableName, row.Type) : false;
 		const stats = [];
 		let description = "";
 
@@ -1090,11 +1069,7 @@
 			rawType: row.Type || "",
 			stats: stats.filter(Boolean),
 			description,
-			imageCandidates: previewImageCandidates({
-				title: displayName || formatIdentifier(row.Type || "Unknown"),
-				rawType: row.Type || "",
-				overlayOnly,
-			}),
+			icon: iconStyle(row.Type),
 		};
 	}
 
@@ -1170,6 +1145,50 @@
 	}
 </script>
 
+<svelte:window onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissWithKeyboard} />
+
+{#snippet itemRow(item, id, showDetail)}
+	<button type="button" class="dense-item-row" aria-expanded={activeItem === id}
+		aria-controls={activeItem === id ? id + "-info" : undefined}
+		onpointerenter={(e) => e.pointerType !== "touch" && showPreview(id, e.currentTarget)}
+		onpointerleave={leavePreview}
+		onfocus={(e) => {
+			if (e.currentTarget.matches(":focus-visible") && trigger !== e.currentTarget) {
+				closePreview();
+				showPreview(id, e.currentTarget);
+			}
+		}}
+		onclick={(e) => showPreview(id, e.currentTarget, true)}>
+		{#if item.preview?.icon}<span class="dense-item-icon" style={item.preview.icon} aria-hidden="true"></span>{/if}
+		<span class="dense-item-copy">
+			<span class="dense-item-label">{item.label}{!item.schemaAvailable && dataset !== "cbrx" ? "*" : ""}</span>
+			{#if showDetail && item.detail}<span class="dense-item-detail">{item.detail}</span>{/if}
+		</span>
+	</button>
+	{#if activeItem === id}
+		<section popover="manual" use:placePreview class="dense-preview" id={id + "-info"} aria-labelledby={id + "-title"}
+			onpointerenter={() => clearTimeout(closeTimer)} onpointerleave={leavePreview} onfocusin={() => { clearTimeout(closeTimer); pinned = true; }}>
+			<header>
+				{#if item.preview?.icon}<span class="dense-preview-media" style={item.preview.icon} aria-hidden="true"></span>{/if}
+				<h4 id={id + "-title"}>{item.preview?.title || item.label}</h4>
+				<button class="preview-close" type="button" aria-label="Close item details" onclick={dismissPreview}>×</button>
+			</header>
+			{#if item.preview?.description}<p>{item.preview.description}</p>{/if}
+			{#if item.preview?.stats?.length}
+				<ul>{#each item.preview.stats as stat}<li>{stat}</li>{/each}</ul>
+			{:else if item.detail}
+				<p>{item.detail}</p>
+			{/if}
+			{#if item.preview?.rawType}<code>{item.preview.rawType}</code>{/if}
+			{#if item.schemaAvailable}
+				<a href={schemaRowHref(item.schemaTableName, item.schemaType)} target="_blank" rel="noopener noreferrer">
+					{dataset === "base" ? "View schema row" : "View base schema row"}
+				</a>
+			{/if}
+		</section>
+	{/if}
+{/snippet}
+
 <section class="hero tech-tree-hero margin-block-end">
 	<div class="hero-copy">
 		<h1>Tech Tree Viewer</h1>
@@ -1243,20 +1262,12 @@
 				<div class="era-grid-wrap" style={`--grid-columns:${era.gridColumns}; --grid-rows:${era.gridRows};`}>
 					<div class="era-grid">
 						{#each era.techs as tech (tech.type)}
-							<article class:near-top={tech.rowIndex <= 2} class="tech-card" id={tech.type} style={`grid-column:${tech.columnIndex}; grid-row:${tech.rowIndex};`}>
+							<article class="tech-card" id={tech.type} style={`grid-column:${tech.columnIndex}; grid-row:${tech.rowIndex};`}>
 								<header class="tech-head">
 									<div class="tech-title">
 										<div class="tech-title-row">
-											{#if tech.imageCandidates.length}
-												<img
-													class="tech-media"
-													src={tech.imageCandidates[0]}
-													alt=""
-													loading="lazy"
-													decoding="async"
-													referrerpolicy="no-referrer"
-													onerror={(event) => advanceImageFallback(event, tech.imageCandidates)}
-												/>
+											{#if tech.icon}
+												<span class="tech-media" style={tech.icon} aria-hidden="true"></span>
 											{/if}
 											<h3>{tech.title}</h3>
 										</div>
@@ -1298,105 +1309,7 @@
 												<strong>{group.label} {group.items.length}</strong>
 												<div class="dense-item-list">
 													{#each group.previewItems as item, index (`${group.id}-${item.rawType}-${index}`)}
-														{#if item.schemaAvailable}
-															<a
-																href={schemaRowHref(item.schemaTableName, item.schemaType)}
-																target="_blank"
-																rel="noopener noreferrer"
-																class:has-preview={Boolean(item.preview)}
-																class="dense-item-row"
-															>
-																{#if item.preview?.imageCandidates?.length}
-																	<img
-																		class="dense-item-icon"
-																		src={item.preview.imageCandidates[0]}
-																		alt=""
-																		loading="lazy"
-																		decoding="async"
-																		referrerpolicy="no-referrer"
-																		onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																	/>
-																{/if}
-																<span class="dense-item-copy">
-																	<span class="dense-item-label">{item.label}</span>
-																</span>
-																{#if item.preview}
-																	<span class="dense-preview" role="tooltip">
-																		{#if item.preview.imageCandidates?.length}
-																			<img
-																				class="dense-preview-media"
-																				src={item.preview.imageCandidates[0]}
-																				alt=""
-																				loading="lazy"
-																				decoding="async"
-																				referrerpolicy="no-referrer"
-																				onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																			/>
-																		{/if}
-																		<strong>{item.preview.title}</strong>
-																		{#if item.preview.rawType}
-																			<code>{item.preview.rawType}</code>
-																		{/if}
-																		{#if item.preview.stats.length}
-																			<ul>
-																				{#each item.preview.stats as stat (`${item.rawType}-${stat}`)}
-																					<li>{stat}</li>
-																				{/each}
-																			</ul>
-																		{/if}
-																		{#if item.preview.description}
-																			<p>{item.preview.description}</p>
-																		{/if}
-																	</span>
-																{/if}
-															</a>
-														{:else}
-															<span class:has-preview={Boolean(item.preview)} class="dense-item dense-item-row">
-																{#if item.preview?.imageCandidates?.length}
-																	<img
-																		class="dense-item-icon"
-																		src={item.preview.imageCandidates[0]}
-																		alt=""
-																		loading="lazy"
-																		decoding="async"
-																		referrerpolicy="no-referrer"
-																		onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																	/>
-																{/if}
-																<span class="dense-item-copy">
-																	<span class="dense-item-label">{item.label}{dataset !== "cbrx" ? "*" : ""}</span>
-																</span>
-																{#if item.preview}
-																	<span class="dense-preview" role="tooltip">
-																		{#if item.preview.imageCandidates?.length}
-																			<img
-																				class="dense-preview-media"
-																				src={item.preview.imageCandidates[0]}
-																				alt=""
-																				loading="lazy"
-																				decoding="async"
-																				referrerpolicy="no-referrer"
-																				onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																			/>
-																		{/if}
-																		<strong>{item.preview.title}</strong>
-																		{#if item.preview.rawType}
-																			<code>{item.preview.rawType}</code>
-																		{/if}
-																		{#if item.preview.stats.length}
-																			<ul>
-																				{#each item.preview.stats as stat (`${item.rawType}-${stat}`)}
-																					<li>{stat}</li>
-																				{/each}
-																			</ul>
-																		{/if}
-																		{#if item.preview.description}
-																			<p>{item.preview.description}</p>
-																		{/if}
-																	</span>
-																{/if}
-															</span>
-														{/if}
+														{@render itemRow(item, `${tech.type}-${group.id}-${index}`, false)}
 													{/each}
 												</div>
 												{#if group.remainingCount}
@@ -1414,111 +1327,7 @@
 												<strong>{group.label} {group.items.length}</strong>
 												<div class="dense-item-list">
 													{#each group.previewItems as item, index (`${group.id}-${item.rawType}-${index}`)}
-														{#if item.schemaAvailable}
-															<a
-																href={schemaRowHref(item.schemaTableName, item.schemaType)}
-																target="_blank"
-																rel="noopener noreferrer"
-																class:has-preview={Boolean(item.preview)}
-																class="dense-item-row"
-															>
-																{#if item.preview?.imageCandidates?.length}
-																	<img
-																		class="dense-item-icon"
-																		src={item.preview.imageCandidates[0]}
-																		alt=""
-																		loading="lazy"
-																		decoding="async"
-																		referrerpolicy="no-referrer"
-																		onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																	/>
-																{/if}
-																<span class="dense-item-copy">
-																	<span class="dense-item-label">{item.label}</span>
-																	{#if item.detail}
-																		<span class="dense-item-detail">{item.detail}</span>
-																	{/if}
-																</span>
-																{#if item.preview}
-																	<span class="dense-preview" role="tooltip">
-																		{#if item.preview.imageCandidates?.length}
-																			<img
-																				class="dense-preview-media"
-																				src={item.preview.imageCandidates[0]}
-																				alt=""
-																				loading="lazy"
-																				decoding="async"
-																				referrerpolicy="no-referrer"
-																				onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																			/>
-																		{/if}
-																		<strong>{item.preview.title}</strong>
-																		{#if item.preview.rawType}
-																			<code>{item.preview.rawType}</code>
-																		{/if}
-																		{#if item.preview.stats.length}
-																			<ul>
-																				{#each item.preview.stats as stat (`${item.rawType}-${stat}`)}
-																					<li>{stat}</li>
-																				{/each}
-																			</ul>
-																		{/if}
-																		{#if item.preview.description}
-																			<p>{item.preview.description}</p>
-																		{/if}
-																	</span>
-																{/if}
-															</a>
-														{:else}
-															<span class:has-preview={Boolean(item.preview)} class="dense-item dense-item-row">
-																{#if item.preview?.imageCandidates?.length}
-																	<img
-																		class="dense-item-icon"
-																		src={item.preview.imageCandidates[0]}
-																		alt=""
-																		loading="lazy"
-																		decoding="async"
-																		referrerpolicy="no-referrer"
-																		onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																	/>
-																{/if}
-																<span class="dense-item-copy">
-																	<span class="dense-item-label">{item.label}</span>
-																	{#if item.detail}
-																		<span class="dense-item-detail">{item.detail}</span>
-																	{/if}
-																</span>
-																{#if item.preview}
-																	<span class="dense-preview" role="tooltip">
-																		{#if item.preview.imageCandidates?.length}
-																			<img
-																				class="dense-preview-media"
-																				src={item.preview.imageCandidates[0]}
-																				alt=""
-																				loading="lazy"
-																				decoding="async"
-																				referrerpolicy="no-referrer"
-																				onerror={(event) => advanceImageFallback(event, item.preview.imageCandidates)}
-																			/>
-																		{/if}
-																		<strong>{item.preview.title}</strong>
-																		{#if item.preview.rawType}
-																			<code>{item.preview.rawType}</code>
-																		{/if}
-																		{#if item.preview.stats.length}
-																			<ul>
-																				{#each item.preview.stats as stat (`${item.rawType}-${stat}`)}
-																					<li>{stat}</li>
-																				{/each}
-																			</ul>
-																		{/if}
-																		{#if item.preview.description}
-																			<p>{item.preview.description}</p>
-																		{/if}
-																	</span>
-																{/if}
-															</span>
-														{/if}
+														{@render itemRow(item, `${tech.type}-${group.id}-${index}`, true)}
 													{/each}
 												</div>
 												{#if group.remainingCount}
@@ -1796,10 +1605,12 @@
 	}
 
 	.tech-media {
+		/* The painted circle occupies about two thirds of a game atlas cell. */
+		scale: 1.35;
 		inline-size: 4rem;
 		block-size: 4rem;
 		flex: 0 0 auto;
-		object-fit: cover;
+		background-repeat: no-repeat;
 	}
 
 	.tech-title h3 {
@@ -1878,8 +1689,14 @@
 		border-style: dashed;
 	}
 
-	.dense-group a,
-	.dense-item {
+	.dense-item-row {
+		font: inherit;
+		background: transparent;
+		text-align: start;
+		padding: 0;
+		border: 0;
+		border-radius: 0.25rem;
+		cursor: pointer;
 		position: relative;
 		display: flex;
 		align-items: center;
@@ -1921,98 +1738,95 @@
 		inline-size: 2rem;
 		block-size: 2rem;
 		flex: 0 0 auto;
-		object-fit: cover;
+		background-repeat: no-repeat;
 	}
 
-	.dense-group a:hover {
+	.dense-item-row:hover .dense-item-label,
+	.dense-item-row[aria-expanded="true"] .dense-item-label {
 		color: var(--accent-soft);
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
 	}
 
-	.dense-preview {
-		position: absolute;
-		inset-block-end: calc(100% + 0.45rem);
-		inset-inline-start: 0;
-		min-inline-size: 14rem;
-		inline-size: fit-content;
-		max-inline-size: min(24rem, 50vw);
+	.dense-preview:popover-open {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		box-sizing: border-box;
+		width: min(21rem, calc(100vw - 16px));
+		max-height: calc(100dvh - 16px);
+		overflow: auto;
+		overscroll-behavior: contain;
 		display: grid;
-		gap: 0.5rem;
+		gap: 0.65rem;
 		padding: 1rem;
+		border: 1px solid var(--surface-highlight, var(--panel-border));
 		border-radius: 0.65rem;
-		border: 1px solid color-mix(in oklch, var(--surface-highlight) 58%, var(--panel-border));
-		background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-highlight) 12%, transparent) 0%, transparent 36%), color-mix(in oklch, var(--panel-bg) 94%, black 6%);
-		box-shadow: 0 10px 24px var(--shadow-soft);
+		background: var(--bg-grad-a);
+		box-shadow: 0 8px 28px var(--shadow-soft);
 		color: var(--ink);
-		line-height: 1.35;
-		opacity: 0;
-		transform: translateY(0.2rem);
-		pointer-events: none;
-		transition:
-			opacity 130ms ease,
-			transform 130ms ease;
-		z-index: 10;
+		font-size: 0.95rem;
+		line-height: 1.4;
 	}
 
-	.tech-card.near-top .dense-preview {
-		inset-block-start: calc(100% + 0.45rem);
-		inset-block-end: auto;
-		transform: translateY(-0.2rem);
+	.preview-close {
+		margin-inline-start: auto;
+		align-self: start;
+		flex: none;
+		cursor: pointer;
+		padding: 0.15rem 0.5rem;
+		font: inherit;
+		line-height: 1.4;
+		color: var(--ink);
+		background: transparent;
+		border: 1px solid var(--panel-border);
+		border-radius: 0.35rem;
 	}
 
-	.dense-group a.has-preview:hover .dense-preview,
-	.dense-group a.has-preview:focus-visible .dense-preview,
-	.dense-item.has-preview:hover .dense-preview {
-		opacity: 1;
-		transform: translateY(0);
+	.dense-preview header {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
 	}
 
-	.dense-preview strong {
-		font-size: 1.125rem;
-		font-weight: 700;
-		letter-spacing: 0;
-		text-transform: none;
-		line-height: 1.05;
+	.dense-preview h4 {
+		margin: 0;
+		font-size: 1.12rem;
+		line-height: 1.2;
 	}
 
 	.dense-preview-media {
-		inline-size: 8rem;
-		block-size: 8rem;
-		object-fit: cover;
-	}
-
-	.dense-preview code {
-		color: var(--muted-ink);
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-		font-size: 0.75rem;
-		overflow-wrap: anywhere;
-	}
-
-	.dense-preview ul {
-		display: grid;
-		gap: 0.25rem;
-		padding: 0;
-		margin: 0;
-		list-style: none;
-	}
-
-	.dense-preview li {
-		font-size: 0.9rem;
-		line-height: 1.32;
-	}
-
-	.dense-preview li::before {
-		content: "•";
-		color: var(--accent-soft);
-		margin-inline-end: 0.45rem;
+		width: 3rem;
+		height: 3rem;
+		flex: none;
+		background-repeat: no-repeat;
 	}
 
 	.dense-preview p {
 		margin: 0;
-		padding-top: 0.45rem;
-		border-top: 1px solid color-mix(in oklch, var(--panel-border) 82%, transparent);
+		white-space: pre-line;
+	}
+
+	.dense-preview ul {
+		margin: 0;
+		padding: 0.6rem 0 0;
+		list-style: none;
+		border-top: 1px solid var(--panel-border);
+	}
+
+	.dense-preview li + li {
+		margin-top: 0.15rem;
+	}
+
+	.dense-preview code {
+		font-size: 0.75rem;
+		overflow-wrap: anywhere;
 		color: var(--muted-ink);
-		font-size: 0.88rem;
-		line-height: 1.4;
+	}
+
+	.dense-preview a {
+		color: var(--accent-soft);
+		justify-self: start;
 	}
 
 	.tech-details {

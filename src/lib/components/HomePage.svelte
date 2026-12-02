@@ -599,7 +599,7 @@
 					<div class="workshop-download-panel">
 						<div class="workshop-download-copy">
 							<span class="workshop-download-label">Version {CURRENT_VERSION}</span>
-							<p>Visit the page for instructions. Requires Steam account and a Steam copy of Civilization V.</p>
+							<p>Requires a Steam account that owns Civilization V. <a href="/workshop-uploader">Setup instructions</a></p>
 						</div>
 						<div class="workshop-download-stack">
 							{#each workshopUploaderDownloadCards as card (card.id)}
@@ -608,7 +608,7 @@
 										<svg viewBox="0 0 640 640" aria-hidden="true">
 											<path d={workshopPlatformIcons[card.id]} />
 										</svg>
-										<span class="inline">
+										<span class="download-details">
 											<strong>{card.title}</strong>
 											<small>{card.formats}</small>
 										</span>
@@ -618,7 +618,7 @@
 										<svg viewBox="0 0 640 640" aria-hidden="true">
 											<path d={workshopPlatformIcons[card.id]} />
 										</svg>
-										<span class="inline">
+										<span class="download-details">
 											<strong>{card.title}</strong>
 											<small>{card.formats} · {card.actionLabel}</small>
 										</span>
@@ -735,9 +735,12 @@
 			color-mix(in srgb, var(--home-panel) 94%, #130f0d 6%);
 	}
 
-	.onramp-grid,
-	.workshop-grid {
+	.onramp-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.workshop-grid {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 	}
 
 	.support-link-card:hover,
@@ -1123,7 +1126,7 @@
 
 	.workshop-feature-shell {
 		display: grid;
-		grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 0.9fr);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 		align-items: stretch;
 		gap: 1.1rem;
 		padding: 1.2rem;
@@ -1147,7 +1150,8 @@
 
 	.workshop-download-panel {
 		display: grid;
-		gap: 0.5rem;
+		align-self: start;
+		gap: 1rem;
 		background:
 			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 42%),
 			linear-gradient(165deg, color-mix(in srgb, var(--surface-tool-panel) 74%, var(--control-bg)) 0%, color-mix(in srgb, var(--control-bg) 82%, #21130b 18%) 100%);
@@ -1160,25 +1164,28 @@
 	}
 
 	.workshop-download-panel .home-cta.is-platform-download {
-		justify-content: flex-start;
-		gap: 0.5rem;
-		padding-block: 0.5rem;
-		padding-inline: 0.65rem;
+		display: grid;
+		grid-template-columns: 1.5rem minmax(0, 1fr);
+		gap: 0.8rem;
+		padding: 0.75rem 1rem;
 	}
 
-	.workshop-download-panel .home-cta.is-platform-download small {
-		flex: 0 0 auto;
+	.download-details {
+		display: grid;
+		gap: 0.2rem;
+		line-height: 1.25;
+		letter-spacing: normal;
+	}
+
+	.download-details small {
 		color: color-mix(in srgb, white 70%, var(--muted-ink) 30%);
-		text-transform: uppercase;
-		font-size: 0.74rem;
-		font-weight: 800;
-		letter-spacing: 0.08em;
+		font-size: 0.875rem;
+		font-weight: 500;
 	}
 
 	.workshop-download-panel .home-cta.is-platform-download svg {
-		inline-size: 1.75rem;
-		block-size: 1.75rem;
-		flex: 0 0 auto;
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
 		fill: currentColor;
 	}
 
@@ -1206,6 +1213,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
+	}
+
+	.workshop-download-copy a {
+		color: inherit;
+		text-underline-offset: 0.15em;
 	}
 
 	.workshop-download-stack {
@@ -1432,10 +1444,6 @@
 		.curated-grid,
 		.pedia-spotlight-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
-		.workshop-feature-shell {
-			grid-template-columns: 1fr;
 		}
 
 		.pedia-spotlight-art-grid {
