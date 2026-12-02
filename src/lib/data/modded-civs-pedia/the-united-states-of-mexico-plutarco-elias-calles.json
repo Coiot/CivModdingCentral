@@ -1,0 +1,324 @@
+{
+  "id": "civ-the-united-states-of-mexico-plutarco-elias-calles",
+  "slug": "the-united-states-of-mexico-plutarco-elias-calles",
+  "kind": "civilization",
+  "title": "The United States of Mexico",
+  "leader": "Plutarco Elías Calles",
+  "authors": [
+    "Orangechrisy",
+    "Senshi"
+  ],
+  "summary": "Mexico led by Plutarco Calles is a custom civilization by Orangechrisy and Senshi, with contributions from Lasqueto.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Mexico (Plutarco Calles)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Mexico_(Plutarco_Calles)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3846467070",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "27 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "The United States of Mexico",
+    "adjectives": "Mexican",
+    "capital": "Mexico City",
+    "bias": "None",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Republic",
+      "Revolutionary",
+      "Dictatorship"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "CallesMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d3/CallesMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "MexicoCalles.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/MexicoCalles.png/revision/latest?format=original",
+    "leaderSceneImage": "CallesLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/ee/CallesLS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by Lasqueto",
+    "colors": {
+      "background": "#A4C276",
+      "icon": "#4C0303"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Mexico",
+      "url": "https://en.wikipedia.org/wiki/Mexico",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Plutarco Calles",
+      "body": "Plutarco Elías Calles was a child born out of wedlock and adopted by his uncle, Juan Bautista Calles. His uncle's family included many schoolteachers and he was an atheist himself, both of these values were pushed onto Calles from an early age and would define much of his later presidency. Despite coming from a prominent family, Calles' status as illegitimate led to many hardships in his childhood.",
+      "url": "https://en.wikipedia.org/wiki/Plutarco_El%C3%ADas_Calles"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "Supreme Leader Plutarco Calles, your time as president of Mexico, as a gray eminence during the next 6 years, and the long reign the party you founded had, has been described as a \"perfect dictatorship\". You brought an end to the frequent revolts of caudillos and allowed for a lasting peace to give new life to a country suffering from conflict for so long. A member of the Sonoran Triumvirate, you were a part of Carranza's administration until his corruption and attempts at maintaining power led to revolt. Together, with Obregón and de la Huerta, Mexico finally saw an end to the revolution and a path towards socialism. As the first peaceful transfer of power, from Obregón to yourself, you had a stable and supportive government to work with, allowing you to pass many reforms, including heavily limiting the powers of the Catholic Church and in doing so causing the Cristero War. When your own term came to an end, Obregón was elected once more but was assassinated, leaving you with a huge influence over the interim presidents, a period that would come to be known as the Maximoto.\nCalles, a strong government is needed to wrest control of the chaos once more. Will you take down the entrenched power of the Church? Are you able to take the reigns and lead Mexico to an era of peace? Can you build a civilization that will stand the test of time?",
+    "introduction": "It is with profound appreciation that I acknowledge this delicate manifestation of sympathy and appreciation which the authorities of your people have been good enough to render to Mexico, through my humble personality.",
+    "defeat": "From this day the presidency of Mexico ends. The dictatorship of Mexico begins."
+  },
+  "templateRefs": [
+    {
+      "label": "Science",
+      "template": "Science Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Science_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_RESEARCH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_RESEARCH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a5/Science.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/ScienceIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Research.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/ResearchIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Great People",
+      "template": "Great Person Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "Jefe Máximo",
+      "replaces": "",
+      "art": "Calles.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/87/Calles.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "Shrines and Temples provide Experience for Military Units instead of Faith. Capturing a city removes all Religions from it, providing {{Science Icon}}Science from each former Follower.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Science",
+          "template": "Science Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Science_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_RESEARCH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_RESEARCH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a5/Science.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/ScienceIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Research.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/ResearchIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Quetzalcoatl",
+      "replaces": "Great War Bomber",
+      "art": "Quetzalcoatl.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/Quetzalcoatl.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Begins with Siege I.",
+        "Produced twice as quickly in Cities without a Majority Religion."
+      ],
+      "footnotes": [],
+      "templateRefs": []
+    },
+    {
+      "slot": "unique building",
+      "name": "CROM Office",
+      "replaces": "Factory",
+      "art": "CROMOffice.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/cd/CROMOffice.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Removes Religions from the City when built.",
+        "+1% {{Great Person Icon}}Great Person Generation for each Citizen not following a Religion."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Great People",
+          "template": "Great Person Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Mexico City",
+        "Hermosillo",
+        "Monterrey",
+        "Agua Prieta",
+        "Puebla",
+        "Veracruz",
+        "Guaymas",
+        "Mérida",
+        "San Luís Potosí",
+        "Sonoyta",
+        "León",
+        "Tehuantepec",
+        "Naco",
+        "Cuernavaca",
+        "Ciudad Victoria",
+        "Cananea",
+        "Nogales",
+        "Guadalajara",
+        "Torreón",
+        "Tacubaya",
+        "San Diego",
+        "Mazatlán",
+        "Aguascalientes",
+        "Nuevo Laredo",
+        "Tapachula",
+        "Chilpancingo",
+        "Oaxaca",
+        "Tampico",
+        "Chapultepec",
+        "Ciudad Juárez",
+        "Saltillo",
+        "Durango",
+        "Guerrero",
+        "Querétaro",
+        "Sinaloa",
+        "Morelia",
+        "Chihuahua",
+        "Campeche",
+        "Xalapa",
+        "Mexicali",
+        "San Cristobal",
+        "Salina Cruz",
+        "Matamoros",
+        "Culicán",
+        "Tepic",
+        "Jiménez",
+        "Toluca",
+        "Pachuca",
+        "Tuxtepec",
+        "Tijuana"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Joaquín Amaro",
+        "Luis N. Morones",
+        "Emilio Portes Gil",
+        "Adalberto Tejeda Olivares",
+        "Elvia Carrillo Puerto",
+        "Luis Montes de Oca",
+        "Genaro Estrada",
+        "Natalia Chacón",
+        "Pascual Ortiz Rubio",
+        "Saturnino Cedillo"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'Once Upon A Time in the West'",
+      "credit": "Ennio Morriccone",
+      "url": ""
+    },
+    "war": {
+      "title": "'Faccia a Faccia - Titles'",
+      "credit": "Ennio Morriccone",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Design, Code, Map, everything else not specified"
+    },
+    {
+      "name": "Senshi",
+      "role": "Design, UU flag"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "LS + Leader Icon, Civ Icon"
+    },
+    {
+      "name": "Danrell",
+      "role": "Unit model"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Senshidenshi",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav, SenshiNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav",
+      "SenshiNav"
+    ],
+    "wikiRevisionId": 54532
+  }
+}

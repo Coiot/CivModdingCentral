@@ -10,9 +10,10 @@
   "summary": "The Netherlands led by Maurice are a custom civilization by Orangechrisy, with contributions from DarthKyofu and RawSasquatch. It is part of the Dutch Civilization Pack.",
   "source": {
     "type": "wiki",
-    "wikiPageTitle": "Republic of the Seven United Netherlands",
-    "wikiUrl": "",
+    "wikiPageTitle": "The Netherlands (Maurice)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/The_Netherlands_(Maurice)",
     "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3480631724",
+    "directDownload": "",
     "version": "v 1",
     "lastUpdated": "May 2025",
     "modFolderName": ""
@@ -26,7 +27,10 @@
       "Protestantism",
       "Lutheranism (HR)"
     ],
-    "government": "Republic\nMonarchy",
+    "government": [
+      "Republic",
+      "Monarchy"
+    ],
     "culture": "Western",
     "mapLabelsLanguage": "Germanic",
     "requiredContent": [
@@ -35,12 +39,12 @@
   },
   "presentation": {
     "mapImage": "DutchRepublicMap.png",
-    "mapImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/DutchRepublicMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3a/DutchRepublicMap.png/revision/latest?format=original",
     "mapImageCaption": "Map by Orangechrisy",
     "iconImage": "MauriceOrange.png",
-    "iconImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MauriceOrange.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/82/MauriceOrange.png/revision/latest?format=original",
     "leaderSceneImage": "Maurice.png",
-    "leaderSceneImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Maurice.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/4/45/Maurice.png/revision/latest?format=original",
     "leaderSceneArtCredit": "Art by RawSasquatch",
     "colors": {
       "background": "#db750b",
@@ -61,33 +65,159 @@
   },
   "dawnOfMan": {
     "blessing": "Maurice, your guidance brought a golden age to the people of the Netherlands that placed it as one of the greatest powers of the 17th and 18th century. You revolutionized warfare across the continent, creating new military doctrines that brought forth the modern world. Born to the legendary leader of the Dutch Revolt, your father William of Orange was killed when you were just 16, leaving you to become the head of the newly created state. As Stadtholder of Holland and Zeeland, you would lead the troubled nation through half of the Eighty Years' War, both as Stadtholder and as the captain-general of the army. You brought forth a military revolution and turned the mercenary army of the revolt into one of the first modern professional armies.\nWhile you were revolutionizing warfare, you were also leading the republic into a golden age which would last for nearly one hundred years. During this time the Dutch Republic saw unprecedented economic, cultural, and military growth, turning it into a true global power. While the Dutch East India Company was becoming the largest company in history, painters like Rembrandt and Vermeer were putting Dutch art at the forefront of the cultural world.\nMaurice, your leadership is needed once more. The Netherlands is ready to rise to the top of the world again. Can you bring about a new military revolution to the world? Can you create another miracle golden age for the Dutch people? Can you build a civilization that will stand the test of time?",
-    "introduction": ": Greetings! Welcome to this young republic! Have you come to see the wonderful art? Or perhaps you have some matters to deal with at the stock exchange?",
-    "defeat": ": The republic may be defeated, but our people will live on! The flames of our culture will never be destroyed!"
+    "introduction": "Greetings! Welcome to this young republic! Have you come to see the wonderful art? Or perhaps you have some matters to deal with at the stock exchange?",
+    "defeat": "The republic may be defeated, but our people will live on! The flames of our culture will never be destroyed!"
   },
+  "templateRefs": [
+    {
+      "label": "Great People",
+      "template": "Great Person Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Great Work",
+      "template": "Great Work Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Strength",
+      "template": "Strength Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_STRENGTH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Gold",
+      "template": "Gold Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GOLD",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
   "uniques": [
     {
       "slot": "unique ability",
       "name": "The Dutch Miracle",
       "replaces": "",
       "art": "MauriceLeaderIcon.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MauriceLeaderIcon.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f0/MauriceLeaderIcon.png/revision/latest?format=original",
       "artCredit": "Art by Orangechrisy",
-      "body": "Promoting units grants Great Person Great Artist points depending on the level of promotion. Customs Houses add Great Work Great Work of Art slots to the nearest city.",
+      "body": "Promoting units grants {{Great Person Icon}}Great Artist points depending on the level of promotion. Customs Houses add {{Great Work Icon}}Great Work of Art slots to the nearest city.",
       "civilopedia": "",
-      "bullets": []
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Great People",
+          "template": "Great Person Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Great Work",
+          "template": "Great Work Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
     },
     {
       "slot": "unique unit",
       "name": "Schutterij",
       "replaces": "Musketman",
       "art": "Schutterij.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Schutterij.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f0/Schutterij.png/revision/latest?format=original",
       "artCredit": "Art by Orangechrisy",
       "body": "",
       "civilopedia": "",
       "bullets": [
-        "+15% Strength Combat Stregngth when in or adjacent to a city",
-        "When trained, gain XP based on the Gold Gold output of the city it was trained in."
+        "+15% {{Strength Icon}}Combat Stregngth when in or adjacent to a city",
+        "When trained, gain XP based on the {{Gold Icon}}Gold output of the city it was trained in."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Strength",
+          "template": "Strength Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_STRENGTH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Gold",
+          "template": "Gold Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GOLD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+          ]
+        }
       ]
     },
     {
@@ -95,16 +225,44 @@
       "name": "Wisselbank",
       "replaces": "Bank",
       "art": "Wisselbank.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Wisselbank.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/7/77/Wisselbank.png/revision/latest?format=original",
       "artCredit": "Art by Orangechrisy",
       "body": "",
       "civilopedia": "",
       "bullets": [
         "Has an extra Merchant Specialist slot.",
-        "+20% Gold Gold instead of 25%",
-        "+5% Gold Gold for each filled Great Work of Art slot in the city, up to 50%.",
-        "+1 Gold Gold per incoming trade route (+1 for the foreign owner of the trade route)."
+        "+20% {{Gold Icon}}Gold instead of 25%",
+        "+5% {{Gold Icon}}Gold for each filled Great Work of Art slot in the city, up to 50%.",
+        "+1 {{Gold Icon}}Gold per incoming trade route (+1 for the foreign owner of the trade route)."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Gold",
+          "template": "Gold Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GOLD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+          ]
+        }
       ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "dutch-civilization-pack",
+      "title": "Dutch Civilization Pack",
+      "sourceTemplate": "",
+      "imageURL": "",
+      "blurb": "",
+      "links": [],
+      "colors": {
+        "background": "#e18d2f",
+        "accent": "#13366b"
+      }
     }
   ],
   "nameLists": [
@@ -143,9 +301,7 @@
         "Emmen",
         "Helder",
         "Dokkum",
-        "Zwolle",
-        "</div>",
-        "|-"
+        "Zwolle"
       ]
     },
     {
@@ -166,12 +322,14 @@
   ],
   "music": {
     "peace": {
-      "title": "Merck Toch Hoe Sterck",
-      "credit": "Christelijk Kamper Mannenkoor"
+      "title": "\"Het Wilhelmus\" performed",
+      "credit": "the United States Navy Band.",
+      "url": ""
     },
     "war": {
-      "title": "",
-      "credit": ""
+      "title": "Merck Toch Hoe Sterck",
+      "credit": "Christelijk Kamper Mannenkoor",
+      "url": ""
     }
   },
   "modSupport": {
@@ -210,9 +368,17 @@
     "Civilizations with Male leaders"
   ],
   "navTemplate": "Template:OrangechrisyNav",
-  "issues": [],
+  "issues": [
+    "Unresolved templates: DEFAULTSORT:Netherlands (Maurice), OrangechrisyNav"
+  ],
   "meta": {
     "formatVersion": 1,
-    "createdAt": "2026-03-22T04:32:11.423Z"
+    "createdAt": "2026-03-22T04:32:11.423Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "DEFAULTSORT:Netherlands (Maurice)",
+      "OrangechrisyNav"
+    ],
+    "wikiRevisionId": 50352
   }
 }

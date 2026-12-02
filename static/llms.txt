@@ -50,6 +50,7 @@ Civ Modding Central provides guided planning, template generators, a pattern lib
 - Coiot: https://civmoddingcentral.dev/modded-civs-pedia/author/coiot
 - EmeraldRange: https://civmoddingcentral.dev/modded-civs-pedia/author/emeraldrange
 - ExplosiveWatermelon: https://civmoddingcentral.dev/modded-civs-pedia/author/explosivewatermelon
+- Firaxis: https://civmoddingcentral.dev/modded-civs-pedia/author/firaxis
 - Lasqueto: https://civmoddingcentral.dev/modded-civs-pedia/author/lasqueto
 - More Civilisations: https://civmoddingcentral.dev/modded-civs-pedia/author/more-civilisations
 - NopeCopter: https://civmoddingcentral.dev/modded-civs-pedia/author/nopecopter
@@ -67,6 +68,7 @@ Civ Modding Central provides guided planning, template generators, a pattern lib
 - Athens (Pericles): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/athens-pericles
 - The Aztec (Tlacaelel): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/aztec-triple-alliance-tlacaelel
 - Burma (Aung San): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/burma-aung-san
+- Chihuahua (Francisco "Pancho" Villa): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/chihuahua-francisco-pancho-villa
 - County of Holland (Floris V): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/county-of-holland-floris-v
 - Savoy (Amadeus VIII): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/duchy-of-savoy-amadeus-viii
 - Egypt (Senusret III): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/egypt-senusret-iii
@@ -95,7 +97,9 @@ Civ Modding Central provides guided planning, template generators, a pattern lib
 - Malaysia (Mahathir Mohamad): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/malaysia-mahathir-mohamad
 - The Franks (Clovis I): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/merovingian-franks-clovis-i
 - Metz (Thiébaut de Heu): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/metz-thi-baut-de-heu
+- Morelos Commune (Emiliano Zapata Salazar): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/morelos-commune-emiliano-zapata-salazar
 - Nanzhao (Quanfengyou): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/nanzhao-quanfengyou
+- Neo-Assyrian Empire (Ashurbanipal): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/neo-assyrian-empire-ashurbanipal
 - Northern Yuan (Mandukhai): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/northern-yuan-dynasty-mandukhai
 - Osage Nation (Pawhuska): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/osage-nation-pawhuska
 - Pala (Dharmapala): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/pala-empire-dharmapala
@@ -142,6 +146,12 @@ Civ Modding Central provides guided planning, template generators, a pattern lib
 - The Rozvi (Changamire Dombo): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-rozvi-changamire-dombo
 - The Sahtu (Edward Blondin): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-sahtu-edward-blondin
 - The Tupiniquim (Tibiriçá): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-tupiniquim-tibiri
+- The United States of Mexico (Álvaro Obregón Salido): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-united-states-of-mexico-alvaro-obregon-salido
+- The United States of Mexico (Francisco Ignacio Madero González): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-united-states-of-mexico-francisco-ignacio-madero-gonzalez
+- The United States of Mexico (José Venustiano Carranza de la Garza): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-united-states-of-mexico-jose-venustiano-carranza-de-la-garza
+- The United States of Mexico (Lázaro Cárdenas del Río): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-united-states-of-mexico-lazaro-cardenas-del-rio
+- The United States of Mexico (Plutarco Elías Calles): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-united-states-of-mexico-plutarco-elias-calles
+- The United States of Mexico (Victoriano Huerta): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-united-states-of-mexico-victoriano-huerta
 - The Wampanoag (Massasoit): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-wampanoag-massasoit
 - The Wari (Huarmey): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-wari-huarmey
 - The Yali (Wimayuk Wandik): https://civmoddingcentral.dev/modded-civs-pedia/civilizations/the-yali-wimayuk-wandik

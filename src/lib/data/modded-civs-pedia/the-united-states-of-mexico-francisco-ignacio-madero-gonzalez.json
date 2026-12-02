@@ -1,0 +1,321 @@
+{
+  "id": "civ-the-united-states-of-mexico-francisco-ignacio-madero-gonzalez",
+  "slug": "the-united-states-of-mexico-francisco-ignacio-madero-gonzalez",
+  "kind": "civilization",
+  "title": "The United States of Mexico",
+  "leader": "Francisco Ignacio Madero González",
+  "authors": [
+    "Orangechrisy"
+  ],
+  "summary": "Mexico led by Francisco Madero is a custom civilization by Orangechrisy, with contributions from Lasqueto and Zharques.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Mexico (Francisco Madero)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Mexico_(Francisco_Madero)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3843238171",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "21 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "The United States of Mexico",
+    "adjectives": "Mexican",
+    "capital": "Mexico City",
+    "bias": "None",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Republic",
+      "Revolutionary"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "MaderoMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/cf/MaderoMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "MexicoMadero.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/30/MexicoMadero.png/revision/latest?format=original",
+    "leaderSceneImage": "MaderoLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/MaderoLS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by Lasqueto",
+    "colors": {
+      "background": "#E5E8D1",
+      "icon": "#135434"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Mexico",
+      "url": "https://en.wikipedia.org/wiki/Mexico",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Francisco Madero",
+      "body": "Francisco Ignacio Madero González was a Mexican statesman who served as the 37th president of Mexico. His 1908 book The Presidential Succession in 1910 called for Mexican voters to prevent the reelection of Porfirio Díaz. He challenged Díaz in the 1910 election, which resulted in his arrest. After Díaz declared himself winner for an eighth term in a rigged election, Madero escaped from jail, fled to the United States, and called for the overthrow of the Díaz regime in the Plan of San Luis Potosí, sparking the Mexican Revolution. Díaz resigned on 25 May 1911 after the Battle of Ciudad Juárez and went into exile. The Madero administration soon encountered opposition from conservatives and more radical revolutionaries. In February 1913, a coup d'état backed by the United States and led by conservative generals Félix Díaz, Bernardo Reyes, and Victoriano Huerta was staged in Mexico City, with the latter taking the presidency. Madero was captured and assassinated along with vice president José María Pino Suárez in a series of events now called the Ten Tragic Days.",
+      "url": "https://en.wikipedia.org/wiki/Francisco_I._Madero"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "Hail be to you Francisco Madero, martyr of the Revolution. Long had Mexico suffered under the Porfirian dictatorship, and it was you who had the courage to bring the fight for democracy to the forefront of the people's minds, it was you who started the Revolution with your Plan and brought the dictator to his knees. Coming from one of the wealthiest families in the country, you decided to spend your wealth on supporting the growing anti-Díaz sentiment, calling for an end to the dictatorship. And when that call for democracy rang out across the country, and thousands and thousands answered, rising up in your name. Then the presidency and responsibility of the future came onto you, to lead the country into a better tomorrow. Yet some of those who rose up with you soon turned their ire towards you as well, and eventually your own generals, many kept from the previous regime, turned their guns towards you.\nMadero, yet again your legacy as the inciter of the Revolution is in need. Will you heed their call and bring forth revolution once more? Will you bring democracy to those who so fervantly desire it? Can you build a civilization that will stand the test of time?",
+    "introduction": "Providence has brought me to you. Your people will have their freedom, and I do not wish for you to get in the way of that. So if you turn your back on the will of the people I will aid their noble cause.",
+    "defeat": "One ought not to consider personal losses when his fight is one which it is necessary to be resolved to sacrifice even one's own life.\nTo defend the cause of the people with all my energy, I do not pretend to be a great man, but I aspire to imitate one.\nDo not intone the hosanna of victory, for we Anti-Reelectionists have not yet fired the last cartridge."
+  },
+  "templateRefs": [
+    {
+      "label": "Strength",
+      "template": "Strength Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_STRENGTH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Production",
+      "template": "Production Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "The Apostle of Democracy",
+      "replaces": "",
+      "art": "Madero.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f7/Madero.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "Capturing a city spawns extra units and sends some enemy cities into a brief Resistance, during which you gain their yields. Declaring war against a larger Civilization provides Combat Unit Production depending on their size.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": []
+    },
+    {
+      "slot": "unique unit",
+      "name": "Antirreeleccionista",
+      "replaces": "Great War Infantry",
+      "art": "Antireeleccionista.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/82/Antireeleccionista.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Unlocked at Steam Power.",
+        "-10% {{Strength Icon}}Combat Strength (45 vs 50).",
+        "+25% {{Strength Icon}}Combat Strength in Desert.",
+        "+25% {{Strength Icon}}Combat Strength when attacking a City.",
+        "Capturing a city with an Antirreeleccionista causes a larger percent of cities to go into a brief Resistance compared to normal."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Strength",
+          "template": "Strength Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_STRENGTH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique building",
+      "name": "Prensa Libre",
+      "replaces": "Windmill",
+      "art": "PrensaLibre.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/11/PrensaLibre.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "No terrain requirements.",
+        "+5% {{Production Icon}}Production (instead of +10% Production towards Buildings).",
+        "Has a Slot for a Great Work of Writing.",
+        "Upon the outbreak of War with another Civilization, one of their Cities briefly enters Resistance for each Prensa Libre in your empire."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Production",
+          "template": "Production Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Mexico City",
+        "El Paso",
+        "Ciudad Juárez",
+        "San Luis Potosí",
+        "San Antonio",
+        "Chihuahua",
+        "Veracruz",
+        "Oaxaca",
+        "Parras de la Fuente",
+        "Monterrey",
+        "Puebla",
+        "León",
+        "Mérida",
+        "Guadalajara",
+        "Linares",
+        "Aguascalientes",
+        "Torreón",
+        "Durango",
+        "Morelia",
+        "Mazatlán",
+        "Zacatecas",
+        "Tampico",
+        "Tacubaya",
+        "San Pedro de las Colonias",
+        "Hermosillo",
+        "Campeche",
+        "Saltillo",
+        "Tuxpan",
+        "Ciudad Victoria",
+        "Guanajuato",
+        "Tuxtepec",
+        "Tehuantepec",
+        "Matamoros",
+        "Valladolid",
+        "Tijuana",
+        "Querétaro",
+        "Xalapa",
+        "Chilpancingo",
+        "Pachuca",
+        "Chapultepec",
+        "Nogales",
+        "San Cristóbal",
+        "Casas Grandes",
+        "Mexicali",
+        "Toluca",
+        "Taxco",
+        "Colima",
+        "La Paz",
+        "San Blas",
+        "Ocotlán"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Antonio I. Villareal",
+        "Sherburne Hopkins",
+        "Ramón López Velarde",
+        "Felix A. Sommerfield",
+        "María Arias Bernal",
+        "Arjuna",
+        "Sara Pérez Romero",
+        "José Yves Limantour",
+        "Valentina Ramírez Avitia",
+        "Giuseppe Garibaldi II"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'Il Grande Silenzio (Restless)'",
+      "credit": "Ennio Morriccone",
+      "url": ""
+    },
+    "war": {
+      "title": "'Day of Anger'",
+      "credit": "Riz Ortolani",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Design, Code, Map, whatever else not mentioned"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "LS + Leader Icon, Civ Icon"
+    },
+    {
+      "name": "Zharques",
+      "role": "Leader pedia"
+    },
+    {
+      "name": "Bernie14/Leugi",
+      "role": "UU Model"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav"
+    ],
+    "wikiRevisionId": 54425
+  }
+}

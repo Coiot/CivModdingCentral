@@ -11,9 +11,10 @@
   "summary": "The Northern Paiute led by Truckee are a custom civilization mod by Orangechrisy and NopeCopter, with contributions from RawSasquatch.",
   "source": {
     "type": "wiki",
-    "wikiPageTitle": "The Northern Paiute",
-    "wikiUrl": "",
+    "wikiPageTitle": "Northern Paiute (Truckee)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Northern_Paiute_(Truckee)",
     "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3634487993",
+    "directDownload": "",
     "version": "v 1",
     "lastUpdated": "January 2025",
     "modFolderName": ""
@@ -26,7 +27,9 @@
     "religion": [
       "Catholicism"
     ],
-    "government": "Tribal",
+    "government": [
+      "Tribal"
+    ],
     "culture": "Great Plains",
     "mapLabelsLanguage": "",
     "requiredContent": [
@@ -35,12 +38,12 @@
   },
   "presentation": {
     "mapImage": "NorthernPaiuteMap.png",
-    "mapImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/NorthernPaiuteMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/NorthernPaiuteMap.png/revision/latest?format=original",
     "mapImageCaption": "Map by Orangechrisy",
     "iconImage": "Northern_Paiute.png",
-    "iconImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Northern_Paiute.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/7/74/Northern_Paiute.png/revision/latest?format=original",
     "leaderSceneImage": "TruckeeLS.png",
-    "leaderSceneImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TruckeeLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c5/TruckeeLS.png/revision/latest?format=original",
     "leaderSceneArtCredit": "Art by RawSasquatch",
     "colors": {
       "background": "#11222c",
@@ -64,24 +67,99 @@
     "introduction": "Ah, welcome, friend! I had a vision of your arrival. Let's get along, yes?",
     "defeat": "I wished only for peace, yet you have slaughtered my people… why did it have to come to this?"
   },
+  "templateRefs": [
+    {
+      "label": "Faith",
+      "template": "Faith Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Faith_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_PEACE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_PEACE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/FaithIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e6/Faith.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Science",
+      "template": "Science Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Science_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_RESEARCH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_RESEARCH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a5/Science.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/ScienceIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Research.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/ResearchIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Culture",
+      "template": "Culture Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_CULTURE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Gold",
+      "template": "Gold Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GOLD",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
   "uniques": [
     {
       "slot": "unique ability",
       "name": "Paviotso Confederacy",
       "replaces": "",
       "art": "TruckeeIcon.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TruckeeIcon.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/TruckeeIcon.png/revision/latest?format=original",
       "artCredit": "Art by Orangechrisy",
-      "body": "When in a war with a friend, gain Faith faith when killing enemy units and passively research Science technology that your friend has.",
+      "body": "When in a war with a friend, gain {{Faith Icon}} faith when killing enemy units and passively research {{Science Icon}} technology that your friend has.",
       "civilopedia": "",
-      "bullets": []
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Faith",
+          "template": "Faith Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Faith_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PEACE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_PEACE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/FaithIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e6/Faith.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Science",
+          "template": "Science Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Science_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_RESEARCH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_RESEARCH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a5/Science.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/ScienceIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Research.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/ResearchIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
     },
     {
       "slot": "unique unit",
       "name": "Snake Dog-Soldier",
       "replaces": "Knight",
       "art": "NorthernPaiuteUU.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/NorthernPaiuteUU.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9c/NorthernPaiuteUU.png/revision/latest?format=original",
       "artCredit": "Art by Orangechrisy",
       "body": "",
       "civilopedia": "",
@@ -89,23 +167,62 @@
         "Gain one when a foreign city converts to your religion.",
         "Costs no maintence, but is more expensive to produce.",
         "Gains bonus strength in friendly territory."
-      ]
+      ],
+      "footnotes": [],
+      "templateRefs": []
     },
     {
-      "slot": "unique unit",
+      "slot": "unique improvement",
       "name": "Round Dance",
       "replaces": "",
       "art": "NorthernPaiuteUI.gif",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/NorthernPaiuteUI.gif",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/87/NorthernPaiuteUI.gif/revision/latest?format=original",
       "artCredit": "Art by Orangechrisy",
       "body": "",
       "civilopedia": "",
       "bullets": [
         "Can not be built adjacent to another Round Dance.",
-        "Gain +1 Faith faith, Culture culture, and Gold gold for each neighboring food resource."
+        "Gain +1 {{Faith Icon}} faith, {{Culture Icon}} culture, and {{Gold Icon}} gold for each neighboring food resource."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Faith",
+          "template": "Faith Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Faith_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PEACE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_PEACE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/FaithIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e6/Faith.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Culture",
+          "template": "Culture Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Gold",
+          "template": "Gold Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GOLD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+          ]
+        }
       ]
     }
   ],
+  "collections": [],
   "nameLists": [
     {
       "title": "City List",
@@ -137,9 +254,7 @@
         "Pogai Dükadü",
         "Dühütayohikadü",
         "Koa'aga'itöka",
-        "Paavituviwarai",
-        "</div>",
-        "|-"
+        "Paavituviwarai"
       ]
     },
     {
@@ -160,12 +275,14 @@
   ],
   "music": {
     "peace": {
-      "title": "",
-      "credit": ""
+      "title": "Healing Song provided",
+      "credit": "Judy Trejo",
+      "url": ""
     },
     "war": {
-      "title": "",
-      "credit": ""
+      "title": "Wounded Horse Thief provided",
+      "credit": "Judy Trejo",
+      "url": ""
     }
   },
   "modSupport": {
@@ -206,9 +323,17 @@
     "Plains Cultures"
   ],
   "navTemplate": "OrangechrisyNav",
-  "issues": [],
+  "issues": [
+    "Unresolved templates: OrangechrisyNav, NCnav"
+  ],
   "meta": {
     "formatVersion": 1,
-    "createdAt": "2026-03-22T04:34:22.665Z"
+    "createdAt": "2026-03-22T04:34:22.665Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav",
+      "NCnav"
+    ],
+    "wikiRevisionId": 52351
   }
 }

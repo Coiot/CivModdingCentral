@@ -1,0 +1,355 @@
+{
+  "id": "civ-the-united-states-of-mexico-victoriano-huerta",
+  "slug": "the-united-states-of-mexico-victoriano-huerta",
+  "kind": "civilization",
+  "title": "The United States of Mexico",
+  "leader": "Victoriano Huerta",
+  "authors": [
+    "Orangechrisy"
+  ],
+  "summary": "Mexico led by Victoriano Huerta is a custom civilization by Orangechrisy, with contributions from Lasqueto.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Mexico (Victoriano Huerta)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Mexico_(Victoriano_Huerta)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3843883829",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "22 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "The United States of Mexico",
+    "adjectives": "Mexican",
+    "capital": "Mexico City",
+    "bias": "None",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Military",
+      "Dictatorship"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "HuertaMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/98/HuertaMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "MexicoHuerta.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/dc/MexicoHuerta.png/revision/latest?format=original",
+    "leaderSceneImage": "HuertaLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2a/HuertaLS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by Lasqueto",
+    "colors": {
+      "background": "#2C3D27",
+      "icon": "#CACFBA"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Mexico",
+      "url": "https://en.wikipedia.org/wiki/Mexico",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Victoriano Huerta",
+      "body": "Born in Colotlán to Huichol parents in 1850, Victoriano Huerta distinguished himself from the rest of his town due to learning to read and write, one of only a few literate people. Early on he decided to escape the poor situation of his hometown through the military, and became the personal secretary of General Donato Guerra when he was 18. Guerra helped him gain admittance to the Mexican National Military Academy, where he specialized in artillery and topography.",
+      "url": "https://en.wikipedia.org/wiki/Victoriano_Huerta"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "Stand strong General Victoriano Huerta! Rising through the ranks under Díaz, you aided him when the Revolutionaries ousted him, and though you then worked under Madero, you continued to look for a way to go back. And as Madero's support fell, you took the opportunity with the Ten Tragic Days. Ruling with an iron hand, you have the esteemed distinction of turning Mexico into one of the most militaristic states the world had ever seen before. With power in your grasp and the legacy of Díaz behind you, you became the greatest uniting force of the Revolution, and after you were ousted the country fell further into civil war. Like Díaz and unlike many of the others who became president during this long decade, you died to disease in exile rather than being killed in a bloody assassination.\nHuerta, the calls of Revolution are being shouted once more, and the country needs a dictator to keep things right. Will you squash these revolters before they can grow large enough? Can you turn your country into truly the most militarized state ever? Can you build a civilization that will stand the test of time?",
+    "introduction": "I greet you not with the unsheathed sword, but with an extended hand and with the desire to bring together all of the good citizens here.",
+    "defeat": "It will always be a high and noble duty to save a nation at the cost of all principles."
+  },
+  "templateRefs": [
+    {
+      "label": "Unhappiness",
+      "template": "Unhappiness Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Unhappiness_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_HAPPINESS_3",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_HAPPINESS_3",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b3/Unhappiness.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9c/UnhappinessIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Strength",
+      "template": "Strength Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_STRENGTH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Movement",
+      "template": "Moves Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_MOVES",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "The Iron Hand",
+      "replaces": "",
+      "art": "Huerta.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/4/4e/Huerta.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "Extra Combat Unit Production for each Unemployed Citizen in Cities (increased further when {{Unhappiness Icon}}Unhappy). For every active Denouncement, Cities gain {{Strength Icon}}City Strength and heal faster.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Unhappiness",
+          "template": "Unhappiness Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Unhappiness_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_HAPPINESS_3",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_HAPPINESS_3",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b3/Unhappiness.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9c/UnhappinessIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Strength",
+          "template": "Strength Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_STRENGTH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Mondragón",
+      "replaces": "Machine Gun",
+      "art": "Mondragon.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Mondragon.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Unlocked at Railroad.",
+        "+1 Range when in or adjacent to a friendly City.",
+        "+1 {{Moves Icon}}Movement if beginning in friendly territory or on a Road or Railroad."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Movement",
+          "template": "Moves Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_MOVES",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique building",
+      "name": "Colegio Militar",
+      "replaces": "Military Academy",
+      "art": "ColegioMilitar.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/83/ColegioMilitar.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "+5XP for Gun units for each active Denouncement.",
+        "Each Unemployed Citizen in the city provides -1 {{Unhappiness Icon}}Unhappiness as long as a Combat Unit is garrisoned in the City."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Unhappiness",
+          "template": "Unhappiness Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Unhappiness_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_HAPPINESS_3",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_HAPPINESS_3",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b3/Unhappiness.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9c/UnhappinessIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Mexico City",
+        "Colotlán",
+        "Guadalajara",
+        "Oaxaca",
+        "Chihuahua",
+        "Veracruz",
+        "Tehuantepec",
+        "Chapultepec",
+        "Tampico",
+        "Torreón",
+        "Aguascalientes",
+        "Tepic",
+        "Rellano",
+        "Guanajuato",
+        "Teoloyucan",
+        "Bachimba",
+        "Monterrey",
+        "San Luis Potosí",
+        "Puebla",
+        "Ciudad Juárez",
+        "Morelia",
+        "Ocotlán",
+        "Hermosillo",
+        "Mazatlán",
+        "Mérida",
+        "Perote",
+        "Saltillo",
+        "Campeche",
+        "Pachuca",
+        "Ciudad Victoria",
+        "Tuxpan",
+        "Zacatecas",
+        "Toluca",
+        "Puerto México",
+        "Chilpancingo",
+        "Durango",
+        "Apizaco",
+        "Matamoros",
+        "León",
+        "Querétaro",
+        "Culiacán",
+        "Celaya",
+        "San Cristóbal",
+        "Colima",
+        "Juchitán",
+        "Xalapa",
+        "Salina Cruz",
+        "Nogales",
+        "Linares",
+        "Fort Bliss"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Manuel Mondragón",
+        "Henry Lane Wilson",
+        "Aureliano Blanquet",
+        "Francisco Cárdenas",
+        "Rafael Pimienta",
+        "Franz von Rintelen",
+        "Andrés Molina Enríquez",
+        "Amador Sánchez",
+        "Pascual Orozco",
+        "Gustavo Maass"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'Povero peone!'",
+      "credit": "Bruno Nicolai",
+      "url": ""
+    },
+    "war": {
+      "title": "'Vamanos Muchachos (Version 2)'",
+      "credit": "Luis Bacalov",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Everything else"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "LS + Leader Icon, Civ Icon"
+    },
+    {
+      "name": "Snafusmith",
+      "role": "UU Model"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav"
+    ],
+    "wikiRevisionId": 54440
+  }
+}

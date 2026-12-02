@@ -1,3 +1,4 @@
+import { catalogVersionAuthors } from "../../src/lib/utils/pediaVersions.js";
 import { pediaSeoCategories } from "../../src/lib/seo/pediaCategories.js";
 import { readFile, readdir } from "node:fs/promises";
 import { resolvePediaArtwork } from "../../src/lib/utils/fandomImages.js";
@@ -113,7 +114,7 @@ export async function buildPediaRouteManifest() {
 	const entries = await loadEntries();
 	const collections = await loadCollections();
 	const authorProfiles = await loadAuthorProfiles();
-	const knownAuthorNames = uniqueNonEmpty([...authorProfiles.map((profile) => profile?.name), ...entries.flatMap((entry) => entryAuthors(entry))]);
+	const knownAuthorNames = uniqueNonEmpty([...authorProfiles.map((profile) => profile?.name), ...entries.flatMap((entry) => catalogVersionAuthors(entry, entryAuthors(entry)))]);
 	const today = new Date().toISOString().slice(0, 10);
 
 	const entryRoutes = entries.map((entry) => ({
@@ -170,7 +171,7 @@ export async function buildPediaRouteManifest() {
 
 	const authorMap = new Map();
 	for (const entry of entries) {
-		for (const authorName of entryAuthors(entry)) {
+		for (const authorName of catalogVersionAuthors(entry, entryAuthors(entry))) {
 			const key = slugify(authorName);
 			const profile = authorProfiles.find((candidate) => slugify(candidate?.name) === key) || null;
 			const existing = authorMap.get(key) || {

@@ -1,0 +1,358 @@
+{
+  "id": "civ-the-united-states-of-mexico-jose-venustiano-carranza-de-la-garza",
+  "slug": "the-united-states-of-mexico-jose-venustiano-carranza-de-la-garza",
+  "kind": "civilization",
+  "title": "The United States of Mexico",
+  "leader": "José Venustiano Carranza de la Garza",
+  "authors": [
+    "Orangechrisy",
+    "Coiot"
+  ],
+  "summary": "Mexico led by Venustiano Carranza is a custom civilization by Orangechrisy and Coiot, with contributions from Lasqueto.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Mexico (Venustiano Carranza)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Mexico_(Venustiano_Carranza)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3844497472",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "23 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "The United States of Mexico",
+    "adjectives": "Mexican",
+    "capital": "Mexico City",
+    "bias": "None",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Republic",
+      "Revolutionary"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "CarranzaMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/25/CarranzaMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "MexicoCarranza.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/MexicoCarranza.png/revision/latest?format=original",
+    "leaderSceneImage": "CarranzaLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/5d/CarranzaLS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by Lasqueto",
+    "colors": {
+      "background": "#4A180D",
+      "icon": "#9ABDA2"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Mexico",
+      "url": "https://en.wikipedia.org/wiki/Mexico",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Venustiano Carranza",
+      "body": "Jesús Carranza Neira, Venustiano Carranza's father, was a colonel on the side of the Liberals, and Benito Juárez' main contact in Coahuila. The two were close and Jesús lended Juárez money when he was in exile, and when the French were kicked out he was rewarded with land. From the wealth the Carranza's found themselves with, Venustiano was able to study at higher level schools especially as he aimed to be a doctor. Though when he graduated he instead entered politics under the new Díaz dictatorship.",
+      "url": "https://en.wikipedia.org/wiki/Venustiano_Carranza"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "Peace be with you Venustiano Carranza, Primer Jefe of the new Mexico, you brought an end to the reign of tyrannical rule over Mexico. You organized the disparate factions into a united fighting force to take down the dictatorial Huerta regime, bringing together all those who desired freedom, whether liberal or radical. Though this would also end up being your undoing. As president you turned your focus towards creating a liberal constitution and putting down the insurgent forces, alienating you from the radical wing of the Revolution who wanted to see more change from you. Eventually, as you sought to maintain your control over the fledging state, too much in the eyes of many. Despite this, you were one of the most major players of the Revolution, and overtime your complicated legacy was viewed with your many contributions in mind.\nCarranza, your constitutional focus brought a lasting change to a country plagued by corruption, and paved the path for Mexico to enter the modern era. Now again you are needed, to bring order to that which lacks it. Can you unite your country for a single cause? Will you ensure that the path forward towards greatness is clear? Can you build a civilization that will stand the test of time?",
+    "introduction": "Ah, you have found Mexico on a fine day, for the social revolution has begun! A revolution that is constitutional I should say, a great liberal reform that I intend to guide to a prosperous future.",
+    "defeat": "Lawyer, they have already broken one of my legs!"
+  },
+  "templateRefs": [
+    {
+      "label": "Culture",
+      "template": "Culture Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_CULTURE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Production",
+      "template": "Production Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Strength",
+      "template": "Strength Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_STRENGTH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "Plan of Guadalupe",
+      "replaces": "",
+      "art": "Carranza.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b9/Carranza.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "For each started but unfinished Policy branch, Cities gain +1 {{Culture Icon}}Culture and +1 {{Production Icon}}Production for every 6 Buildings. Capturing a city gives a burst of {{Culture Icon}}Culture for every Declaration of Friendship.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Culture",
+          "template": "Culture Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Production",
+          "template": "Production Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Dynamite Corps",
+      "replaces": "Marine",
+      "art": "DynamiteCorps.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6e/DynamiteCorps.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Unlocked at Dynamite.",
+        "-31% {{Strength Icon}}Combat Strength (45 vs 65).",
+        "+1 Range.",
+        "Has the Sapper Promotion.",
+        "Upgrades into the Bazooka."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Strength",
+          "template": "Strength Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_STRENGTH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique building",
+      "name": "Casa del Obrero",
+      "replaces": "Factory",
+      "art": "CasaObrero.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/cf/CasaObrero.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Chance for Units to begin with the 'Red Batallion' Promotion, granting +15 {{Strength Icon}}Combat Strength when near a City (5% base chance, increasing by 5% for each Political Treatise written, to a maximum of 30%).",
+        "City enters a brief 'We Love the King' Day whenever a Social Policy is adopted."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Strength",
+          "template": "Strength Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_STRENGTH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Mexico City",
+        "Saltillo",
+        "Veracruz",
+        "Ciudad Juárez",
+        "Cuatro Ciénegas",
+        "Guadalajara",
+        "Torreón",
+        "Hacienda de Guadalupe",
+        "Querétaro",
+        "Oaxaca",
+        "Aguascalientes",
+        "Tlaxcalantongo",
+        "Tehuantepec",
+        "Celaya",
+        "Monterrey",
+        "Chapultepec",
+        "Zacatecas",
+        "Teoloyucan",
+        "Ramos Arizpe",
+        "Puebla",
+        "Monclova",
+        "Tepic",
+        "Guanajuato",
+        "Parras de la Fuente",
+        "Durango",
+        "Nogales",
+        "Agua Prieta",
+        "Ciudad Victoria",
+        "San Luis Potosí",
+        "Piedras Negras",
+        "Tampico",
+        "Morelia",
+        "Tuxtepec",
+        "Jiménez",
+        "Hermosillo",
+        "Mazatlán",
+        "Mérida",
+        "Campeche",
+        "Sabinas",
+        "Tuxpan",
+        "Xalapa",
+        "Toluca",
+        "Valladolid",
+        "León",
+        "Chilpancingo",
+        "Ocotlán",
+        "Chihuahua",
+        "Apizaco",
+        "Matamoros",
+        "Culiacán"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Rafael Zubarán Capmany",
+        "Jesús Guajardo",
+        "Pablo González Garza",
+        "Jacinto B. Treviño",
+        "Ignacio Bonillas",
+        "Petra Herrera",
+        "Hermila Galindo",
+        "Ángel Jiménez",
+        "Felipe Ángeles",
+        "Luis Cabrera"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'The Ecstasy of Gold'",
+      "credit": "Ennio Morriccone",
+      "url": ""
+    },
+    "war": {
+      "title": "'Bamba Vivace (Titoli di Testa)'",
+      "credit": "Ennio Morriccone",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Design, Code, Map, UU Model, everything else not specified"
+    },
+    {
+      "name": "Coiot",
+      "role": "Design"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "LS + Leader Icon"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Coiot",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav, CoiotNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav",
+      "CoiotNav"
+    ],
+    "wikiRevisionId": 54476
+  }
+}

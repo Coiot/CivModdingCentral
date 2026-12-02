@@ -1,0 +1,378 @@
+{
+  "id": "civ-the-united-states-of-mexico-lazaro-cardenas-del-rio",
+  "slug": "the-united-states-of-mexico-lazaro-cardenas-del-rio",
+  "kind": "civilization",
+  "title": "The United States of Mexico",
+  "leader": "Lázaro Cárdenas del Río",
+  "authors": [
+    "Orangechrisy",
+    "Senshi"
+  ],
+  "summary": "Mexico led by Lázaro Cárdenas is a custom civilization by Orangechrisy and Senshi, with contributions from EmeraldRange, Tradboy, Lasqueto, and Coiot.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Mexico (Lázaro Cárdenas)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Mexico_(L%C3%A1zaro_C%C3%A1rdenas)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3847068288",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "27 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "The United States of Mexico",
+    "adjectives": "Mexican",
+    "capital": "Mexico City",
+    "bias": "None",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Republic",
+      "Revolutionary"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "CardenasMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/4/4d/CardenasMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "MexicoCardenas.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/11/MexicoCardenas.png/revision/latest?format=original",
+    "leaderSceneImage": "Cardenas LS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c1/Cardenas_LS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by EmeraldRange and Tradboy",
+    "colors": {
+      "background": "#5C0915",
+      "icon": "#7CC175"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Mexico",
+      "url": "https://en.wikipedia.org/wiki/Mexico",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Lázaro Cárdenas",
+      "body": "Lázaro Cárdenas del Río was born in the middle of the Porfiriato in Jiquilpan, Michoacán, to a family of prominent Purépecha ancestry. While his formal education stopped when he was 11, he was an avid reader, especially of history, something that would greatly effect his leadership later on in life. His father also died in 1911 when he was 16, and Cárdenas worked a number of jobs to support his family.",
+      "url": "https://en.wikipedia.org/wiki/L%C3%A1zaro_C%C3%A1rdenas"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "Beloved by all President Lázaro Cárdenas, you inherited a Mexico that was over a decade past it's great tipping point, yet without the vision it promised. You took charge and brought the country forward into the world that the revolutionaries fought for, breaking the era of oppressive rule that had lasted for far too long. You implemented the long awaited land reform by redistrubing estates into communal ejidos, took back economic control from foreign states through the oil expropriation, and pushed for greater rights for all.\nCárdenas, your people call for an upheaval of society once more, a call for a revolution that only you can lead to success. Will you ensure the freedoms of the people are protected once more? Can you defeat the capitalists and bring forth socialism to the masses? Can you build a civilization that will stand the test of time?",
+    "introduction": "At this time of social affirmation, I greet you warmly and wish you complete solidarity among all the workers of the Americas.",
+    "defeat": "I came to this position due to the enthusiastic cooperation and faith of the Mexican people. I said that if I succeed, it is the work of all, and if I fail, it is my responsibility alone. For this failure, I express my deepest regrets."
+  },
+  "templateRefs": [
+    {
+      "label": "Happiness",
+      "template": "Happiness Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Happiness_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_HAPPINESS_1",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_HAPPINESS_1",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/23/Happy.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/Happiness.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/63/HappinessIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Culture",
+      "template": "Culture Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_CULTURE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Oil",
+      "template": "Oil Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Oil_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_RES_OIL",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_RES_OIL",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/06/Oil.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/OilIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Food",
+      "template": "Food Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_FOOD",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "Moral Conscience of the Revolution",
+      "replaces": "",
+      "art": "Cardenas.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/63/Cardenas.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "+1 {{Happiness Icon}}Happiness per every 3 copies of Strategic Resource stockpiled. After the first Strategic Resource is improved, 50% of excess {{Happiness Icon}}Happiness is turned into {{Culture Icon}}Culture.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Happiness",
+          "template": "Happiness Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Happiness_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_HAPPINESS_1",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_HAPPINESS_1",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/23/Happy.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/Happiness.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/63/HappinessIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Culture",
+          "template": "Culture Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Aztec Eagle",
+      "replaces": "Fighter",
+      "art": "AztecEagle.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/83/AztecEagle.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Does not require {{Oil Icon}}Oil.",
+        "+2 Range.",
+        "Begins with Bombardment I."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Oil",
+          "template": "Oil Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Oil_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_RES_OIL",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_RES_OIL",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/06/Oil.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/OilIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique improvement",
+      "name": "Ejido",
+      "replaces": "",
+      "art": "Ejido.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2e/Ejido.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Unlocked at Industrialization.",
+        "May only be built on Farms and cannot be built adjacent to another Ejido.",
+        "+2 {{Food Icon}}Food and +2 {{Culture Icon}}Culture.",
+        "Farms adjacent to an Ejido receive +1 {{Food Icon}}Food."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Food",
+          "template": "Food Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_FOOD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Culture",
+          "template": "Culture Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Mexico City",
+        "Morelia",
+        "Jiquilpan",
+        "Tampico",
+        "Veracruz",
+        "Guadalajara",
+        "Pátzcuaro",
+        "Mérida",
+        "Mexicali",
+        "Melchor Ocampo",
+        "San Luis Potosí",
+        "Minatitlán",
+        "Aguascalientes",
+        "Poza Rica",
+        "Puebla",
+        "Monterrey",
+        "Xalapa",
+        "Ciudad Victoria",
+        "Hermosillo",
+        "León",
+        "Torreón",
+        "Salina Cruz",
+        "Cuernavaca",
+        "Ciudad Juárez",
+        "Coatzacoalcos",
+        "Campeche",
+        "Nuevo Laredo",
+        "Matamoros",
+        "Querétaro",
+        "Oaxaca",
+        "Mazatlán",
+        "Durango",
+        "Tehuantepec",
+        "Chihuahua",
+        "Tapachula",
+        "Chilpancingo",
+        "Saltillo",
+        "Nueva Italia",
+        "Lombardía",
+        "Zamora",
+        "Uruapan",
+        "Toluca",
+        "Tepic",
+        "Colima",
+        "Villahermosa",
+        "Zacatecas",
+        "Ciudad Madero",
+        "Tuxtla",
+        "Tuxtepec",
+        "Tzintzuntzan"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Luis María Martínez",
+        "Rafael M. Pedrajo",
+        "Eréndira",
+        "Francisco J. Múgica",
+        "Concha Michel",
+        "Vicente Lombardo Toledano",
+        "Leon Trotsky",
+        "Frida Kahlo",
+        "Adelina Zendejas",
+        "Aurora Reyes"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'A La Orilla del Mar'",
+      "credit": "Manuel Esperón, performed by México Sinfónico",
+      "url": ""
+    },
+    "war": {
+      "title": "'Allá En El Rancho Grande'",
+      "credit": "Lorenzo Barcelata, performed by México Sinfónico",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Design, Code, Map, UI model, everything else not specified"
+    },
+    {
+      "name": "Senshi",
+      "role": "Design"
+    },
+    {
+      "name": "Coiot",
+      "role": "UU Flag"
+    },
+    {
+      "name": "EmeraldRange + Tradboy",
+      "role": "LS"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "Civ Icon, Leader Icon"
+    },
+    {
+      "name": "Danrell",
+      "role": "Unit model"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Senshidenshi",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav, SenshiNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav",
+      "SenshiNav"
+    ],
+    "wikiRevisionId": 54541
+  }
+}

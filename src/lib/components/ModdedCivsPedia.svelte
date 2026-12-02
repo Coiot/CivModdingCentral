@@ -1,5 +1,7 @@
 <script>
 	import { tick } from "svelte";
+	import PediaVersionSwitch from "./PediaVersionSwitch.svelte";
+	import { applyVersionFormEdits, catalogVersionAuthors, selectReaderVersion, viewPediaVersion } from "../utils/pediaVersions.js";
 	import { normalizeSearchText } from "../utils/searchText.js";
 	import { entrySearchText } from "../utils/pediaSearch.js";
 	import FandomReimportReview from "./FandomReimportReview.svelte";
@@ -7,7 +9,7 @@
 	import PEDIA_AUTHOR_PROFILES from "../data/pediaAuthorProfiles.json";
 	import PediaInlineIconAutocomplete from "./PediaInlineIconAutocomplete.svelte";
 	import PediaInlineText from "./PediaInlineText.svelte";
-	import { PEDIA_INLINE_ICONS, resolvePediaInlineIconRef } from "../data/pediaInlineIcons.js";
+	import { pediaIconMarkup, searchPediaInlineIcons } from "../data/pediaInlineIcons.js";
 	import { PEDIA_COLLECTIONS } from "../data/pediaCollections.js";
 	import { BUILTIN_MODDED_CIVS, MOD_SUPPORT_LABELS, sortModdedCivsEntries } from "../data/moddedCivsPedia.js";
 	import {
@@ -73,8 +75,8 @@
 	let converterStatus = $state("");
 	let converterIssues = $state([]);
 	let entryEditorOpen = $state(false);
-	let fandomWikiExportOpen = $state(false);
-	let fandomWikiExportEntryId = $state("");
+	let entryEditorEntryId = $state("");
+	let fandomFileInput;
 	let fandomWikiImportInput = $state("");
 	let fandomWikiImportStatus = $state("");
 	let fandomWikiImportBusy = $state(false);
@@ -136,7 +138,7 @@
 	let inlineIconActiveIndex = $state(0);
 	let deletedEntryIds = $state([]);
 	let folderInputEl = $state();
-	let jsonInputEl = $state();
+	let entryFileInputEl = $state();
 	let activeMusicPreviewKey = $state("");
 	let failedImageUrls = $state([]);
 	let imageFailureResetSignature = "";
@@ -224,7 +226,7 @@
 	}
 
 	function entryAuthorKey(entry) {
-		return entryAuthors(entry).map((author) => authorFilterKey(author));
+		return catalogVersionAuthors(entry, entryAuthors(entry)).map(authorFilterKey);
 	}
 
 	function catalogComponent(entry, index) {
@@ -530,23 +532,12 @@
 		const source = String(value || "");
 		const caret = Math.max(0, Number(selectionStart || 0));
 		const beforeCaret = source.slice(0, caret);
-		const openIndex = beforeCaret.lastIndexOf("{{");
-		if (openIndex < 0) {
-			return null;
-		}
-		const closeIndex = beforeCaret.lastIndexOf("}}");
-		if (closeIndex > openIndex) {
-			return null;
-		}
-		const query = beforeCaret.slice(openIndex + 2);
-		if (query.includes("\n") || query.includes("{") || query.includes("}")) {
-			return null;
-		}
-		return {
-			query,
-			start: openIndex,
-			end: caret,
-		};
+		const match = beforeCaret.match(/(?:\{\{([^{}|\[\]\n]*)|\[(ICON_[A-Z0-9_]*))$/i);
+		if (!match) return null;
+		// When editing inside a complete token, replace its remaining name as well.
+		const rest = source.slice(caret);
+		const suffix = match[2] ? rest.match(/^[A-Z0-9_]*\]/i) : rest.match(/^[^{}|\[\]\n]*}}/);
+		return { query: match[1] ?? match[2], start: match.index, end: caret + (suffix?.[0].length || 0) };
 	}
 
 	function syncInlineIconPopover(fieldKey, label, event) {
@@ -571,18 +562,13 @@
 		}
 	}
 
-	async function insertInlineIcon(template) {
-		if (!activeInlineIconFieldKey) {
-			return;
-		}
-		const token = `{{${template}}}`;
+	async function insertInlineIcon(icon) {
+		if (!icon || !activeInlineIconFieldKey) return;
+		const token = pediaIconMarkup(icon);
 		const currentValue = inlineIconFieldValue(activeInlineIconFieldKey);
 		const textarea = activeInlineIconTextarea;
 		const start = inlineIconPopoverStart >= 0 ? inlineIconPopoverStart : textarea && typeof textarea.selectionStart === "number" ? textarea.selectionStart : currentValue.length;
-		let end = inlineIconPopoverEnd >= 0 ? inlineIconPopoverEnd : textarea && typeof textarea.selectionEnd === "number" ? textarea.selectionEnd : currentValue.length;
-		if (currentValue.slice(end, end + 2) === "}}") {
-			end += 2;
-		}
+		const end = inlineIconPopoverEnd >= 0 ? inlineIconPopoverEnd : textarea && typeof textarea.selectionEnd === "number" ? textarea.selectionEnd : currentValue.length;
 		updateInlineIconFieldValue(activeInlineIconFieldKey, `${currentValue.slice(0, start)}${token}${currentValue.slice(end)}`);
 		closeInlineIconPopover();
 		await tick();
@@ -597,7 +583,7 @@
 
 	function handleInlineIconKeydown(fieldKey, label, event) {
 		syncInlineIconPopover(fieldKey, label, event);
-		if (!inlineIconOptions.length) {
+		if (inlineIconPopoverStart < 0 || !inlineIconOptions.length) {
 			return;
 		}
 		if (event.key === "ArrowDown") {
@@ -612,7 +598,7 @@
 		}
 		if ((event.key === "Enter" || event.key === "Tab") && inlineIconPopoverStart >= 0) {
 			event.preventDefault();
-			insertInlineIcon(inlineIconOptions[inlineIconActiveIndex]?.template || inlineIconOptions[0]?.template || "");
+			insertInlineIcon(inlineIconOptions[inlineIconActiveIndex] || inlineIconOptions[0]);
 			return;
 		}
 		if (event.key === "Escape") {
@@ -867,7 +853,10 @@
 	}
 
 	function parseEntryEditorFormDraft() {
-		return entryFromFormDraft(entryFormDraft, selectedEntry);
+		const base = parseEntryEditorDraft();
+		const active = viewPediaVersion(base, editingVersion);
+		if (serializeEntryFormDraft(entryFormDraft) === serializeEntryFormDraft(createEntryFormDraft(active))) return base;
+		return applyVersionFormEdits(base, editingVersion, entryFromFormDraft(entryFormDraft, active));
 	}
 
 	function resolveEntryEditorDraft() {
@@ -878,7 +867,7 @@
 		const normalized = normalizePediaEntry(nextEntry);
 		const nextJson = `${JSON.stringify(normalized, null, 2)}\n`;
 		entryEditorDraft = nextJson;
-		entryFormDraft = createEntryFormDraft(normalized);
+		entryFormDraft = createEntryFormDraft(viewPediaVersion(normalized, editingVersion));
 		if (options.saved) {
 			entryEditorBaseline = nextJson;
 			entryFormBaseline = serializeEntryFormDraft(entryFormDraft);
@@ -890,11 +879,13 @@
 			return;
 		}
 		try {
+			const current = resolveEntryEditorDraft();
+			if (entryEditorMode === "form") entryEditorDraft = `${JSON.stringify(current, null, 2)}\n`;
 			if (nextMode === "form") {
-				entryFormDraft = createEntryFormDraft(parseEntryEditorDraft());
-			} else {
-				entryEditorDraft = `${JSON.stringify(parseEntryEditorFormDraft(), null, 2)}\n`;
+				entryFormDraft = createEntryFormDraft(viewPediaVersion(current, editingVersion));
+				entryFormBaseline = serializeEntryFormDraft(createEntryFormDraft(viewPediaVersion(JSON.parse(entryEditorBaseline), editingVersion)));
 			}
+			resetFandomReview();
 			entryEditorMode = nextMode;
 			entryStatus = "";
 		} catch (error) {
@@ -969,7 +960,9 @@
 			return false;
 		}
 		if (entryEditorMode === "form") {
-			return serializeEntryFormDraft(entryFormDraft) !== entryFormBaseline;
+			if (serializeEntryFormDraft(entryFormDraft) !== entryFormBaseline) return true;
+			if (entryEditorDraft === entryEditorBaseline) return false;
+			return JSON.stringify(parseEntryEditorFormDraft()) !== JSON.stringify(JSON.parse(entryEditorBaseline));
 		}
 		return normalizeMultilineText(entryEditorDraft).trim() !== normalizeMultilineText(entryEditorBaseline).trim();
 	}
@@ -1023,7 +1016,7 @@
 	function dirtyEditorLabels() {
 		const labels = [];
 		if (isEntryEditorDirty()) {
-			labels.push("entry JSON");
+			labels.push("entry draft");
 		}
 		if (isAuthorProfileDirty()) {
 			labels.push("author profile");
@@ -1172,6 +1165,10 @@
 
 	function creditFilterTarget(entry, credit) {
 		const creditName = String(credit?.name || "").trim();
+		if (/\boriginal author\b/i.test(credit?.role || "")) {
+			const creditedAuthor = authorLookup.get(slugifyPediaValue(creditName));
+			if (creditedAuthor) return creditedAuthor;
+		}
 		return entryAuthors(entry).includes(creditName) ? creditName : primaryAuthor(entry);
 	}
 
@@ -1257,22 +1254,9 @@
 		return (refs || []).filter((ref) => !ref?.imageUrl);
 	}
 
-	const sharedInlineTemplateRefs = (() => {
-		const byKey = new Map();
-		for (const icon of PEDIA_INLINE_ICONS) {
-			const resolved = resolvePediaInlineIconRef(icon);
-			const key = pediaLookupKey(resolved?.label || resolved?.template || resolved?.href);
-			if (!key || byKey.has(key)) {
-				continue;
-			}
-			byKey.set(key, resolved);
-		}
-		return [...byKey.values()];
-	})();
-
 	function entryTemplateRefs(entry, scopedRefs = []) {
 		const byKey = new Map();
-		for (const ref of [...(scopedRefs || []), ...(entry?.templateRefs || []), ...sharedInlineTemplateRefs]) {
+		for (const ref of [...(scopedRefs || []), ...(entry?.templateRefs || [])]) {
 			const template = String(ref?.template || "").trim();
 			const label = String(ref?.label || "").trim();
 			const href = String(ref?.href || "").trim();
@@ -1286,7 +1270,7 @@
 	}
 
 	function authorEntriesForName(authorName) {
-		return allEntries.filter((candidate) => entryAuthors(candidate).includes(authorName)).sort(comparePediaEntriesByTitle);
+		return allEntries.filter((candidate) => catalogVersionAuthors(candidate, entryAuthors(candidate)).includes(authorName)).sort(comparePediaEntriesByTitle);
 	}
 
 	function proseNeedsDisclosure(value) {
@@ -1312,6 +1296,15 @@
 		return `${PEDIA_BASE_PATH}/civilizations/${slugifyPediaValue(entry?.slug || entry?.title)}`;
 	}
 
+	function authorEntryPath(entry, author) {
+		const group = entry.versionSet;
+		const defaultVersion = viewPediaVersion(entry, selectReaderVersion(group, ""));
+		const href = entryPath(entry);
+		if (!group || entryAuthors(defaultVersion).includes(author)) return href;
+		const label = entryAuthors(entry).includes(author) ? group.baseLabel : group.alternatives.find(choice => choice.overrides.authors?.includes(author))?.label;
+		return label ? `${href}#${encodeURIComponent(label.replaceAll(" ", "_"))}` : href;
+	}
+
 	function collectionPath(collection) {
 		return `${PEDIA_BASE_PATH}/collection/${slugifyPediaValue(collection?.id || collection?.title)}`;
 	}
@@ -1333,7 +1326,7 @@
 	}
 
 	function handleRouteAnchorClick(event, href, options = {}) {
-		if (!navigate || !href) {
+		if (!navigate || !href || href.includes("#")) {
 			return;
 		}
 		if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -1699,7 +1692,7 @@
 	const authorLookup = $derived.by(() => {
 		const bySlug = new Map();
 		for (const entry of allEntries) {
-			for (const author of entryAuthors(entry)) {
+			for (const author of catalogVersionAuthors(entry, entryAuthors(entry))) {
 				const slug = slugifyPediaValue(author);
 				if (!bySlug.has(slug)) {
 					bySlug.set(slug, author);
@@ -1731,7 +1724,8 @@
 	const recentUpdatedEntries = $derived.by(() => buildRecentEntries(filteredEntries, entryUpdatedTimestamp));
 	const catalogGroups = $derived.by(() =>
 		filteredEntries.reduce((groups, entry) => {
-			const authors = activeAuthorFilterKey ? entryAuthors(entry).filter((author) => authorFilterKey(author) === activeAuthorFilterKey) : entryAuthors(entry);
+			const listedAuthors = catalogVersionAuthors(entry, entryAuthors(entry));
+			const authors = activeAuthorFilterKey ? listedAuthors.filter((author) => authorFilterKey(author) === activeAuthorFilterKey) : listedAuthors;
 			for (const author of authors) {
 				if (!groups.has(author)) {
 					groups.set(author, []);
@@ -1812,7 +1806,32 @@
 		return bySlug;
 	});
 	const selectedEntry = $derived(allEntries.find((entry) => entry.id === selectedEntryId) || null);
-	const fandomWikiExportText = $derived(fandomWikiExportOpen && selectedEntry ? renderWikiMarkupFromEntry(selectedEntry) : "");
+	let versionHash = $state("");
+	let editingVersion = $state("");
+	function readVersionHash() {
+		try { versionHash = decodeURIComponent(window.location.hash.slice(1)).replaceAll("_", " "); }
+		catch { versionHash = ""; }
+	}
+	$effect(() => { routePath; readVersionHash(); });
+	const versionGroup = $derived(selectedEntry?.versionSet);
+	const versionLabel = $derived(selectReaderVersion(versionGroup, versionHash));
+	const visibleEntry = $derived(viewPediaVersion(selectedEntry, versionLabel));
+	function chooseVersion(label) {
+		if (entryEditorOpen && entryEditorMode === "form") {
+			const current = parseEntryEditorFormDraft();
+			editingVersion = label;
+			syncEntryEditorDrafts(current);
+			entryFormBaseline = serializeEntryFormDraft(createEntryFormDraft(viewPediaVersion(JSON.parse(entryEditorBaseline), label)));
+		} else if (entryEditorOpen) {
+			editingVersion = label;
+		}
+		const url = new URL(window.location.href);
+		url.hash = encodeURIComponent(label.replaceAll(" ", "_"));
+		window.history.replaceState(window.history.state, "", url);
+		readVersionHash();
+	}
+
+	const fandomWikiExportText = $derived(entryEditorOpen && entryEditorMode === "fandom" ? renderWikiMarkupFromEntry(parseEntryEditorDraft()) : "");
 	const convertedJsonText = $derived(convertedEntry ? JSON.stringify(convertedEntry, null, 2) : "");
 	const convertedWikiText = $derived(convertedEntry ? renderWikiMarkupFromEntry(convertedEntry) : "");
 	const routeState = $derived(parseRouteState(routePath));
@@ -1889,19 +1908,7 @@
 		}
 		return "Sign in with pedia upload access, or use localhost, to upload converted entries.";
 	});
-	const inlineIconOptions = $derived.by(() => {
-		const query = normalizeSearchText(inlineIconPopoverQuery);
-		return uniqueBy(PEDIA_INLINE_ICONS, (icon) => icon.template)
-			.filter((icon) => !query || normalizeSearchText(`${icon.label} ${icon.template}`).includes(query))
-			.sort((left, right) => {
-				const leftText = normalizeSearchText(`${left.label} ${left.template}`);
-				const rightText = normalizeSearchText(`${right.label} ${right.template}`);
-				const leftStarts = query ? Number(!leftText.startsWith(query)) : 0;
-				const rightStarts = query ? Number(!rightText.startsWith(query)) : 0;
-				return leftStarts - rightStarts || left.label.localeCompare(right.label);
-			})
-			.slice(0, query ? 18 : 12);
-	});
+	const inlineIconOptions = $derived(inlineIconPopoverStart < 0 ? [] : searchPediaInlineIcons(inlineIconPopoverQuery));
 
 	$effect(() => {
 		authUsernameKey;
@@ -1944,8 +1951,8 @@
 
 	$effect(() => {
 		const nextEntryId = selectedEntry?.id || "";
-		if (fandomWikiExportEntryId && fandomWikiExportEntryId !== nextEntryId) {
-			closeFandomWikiExport();
+		if (entryEditorEntryId && entryEditorEntryId !== nextEntryId) {
+			stopEditingEntry();
 		}
 		if (nextEntryId === collectionEditorEntryId) {
 			if (nextEntryId !== categoryEditorEntryId) {
@@ -2159,12 +2166,16 @@
 		return payload;
 	}
 
-	function startEditingEntry(entry) {
-		if (!entry) {
+	function startEditingEntry(entry, mode = "form") {
+		if (!entry) return;
+		if (entryEditorOpen && entryEditorEntryId === entry.id) {
+			setEntryEditorMode(mode);
 			return;
 		}
+		entryEditorEntryId = entry.id;
+		editingVersion = versionLabel;
 		entryEditorOpen = true;
-		entryEditorMode = "form";
+		entryEditorMode = mode;
 		entryEditorSection = "core";
 		entryStatus = "";
 		entrySavedAt = 0;
@@ -2172,6 +2183,9 @@
 	}
 
 	function stopEditingEntry() {
+		resetFandomReview();
+		fandomWikiImportInput = "";
+		entryEditorEntryId = "";
 		entryEditorOpen = false;
 		entryEditorMode = "form";
 		entryEditorSection = "core";
@@ -2194,6 +2208,7 @@
 			deletedEntryIds = deletedEntryIds.filter((id) => id !== nextEntry.id);
 			entryStatus = `Previewing edits for ${nextEntry.title}.`;
 			entrySavedAt = 0;
+			entryEditorEntryId = nextEntry.id;
 			openEntry(nextEntry, { replace: true, bypassDirtyCheck: true });
 			syncEntryEditorDrafts(nextEntry);
 		} catch (error) {
@@ -2208,6 +2223,7 @@
 			entryStatus = "Saving edited entry...";
 			entrySavedAt = 0;
 			await saveEntryToProject(nextEntry, renderWikiMarkupFromEntry(nextEntry), `${nextEntry.title} saved to project data.`);
+			entryEditorEntryId = nextEntry.id;
 			openEntry(nextEntry, { replace: true, bypassDirtyCheck: true });
 			syncEntryEditorDrafts(nextEntry, { saved: true });
 			entrySavedAt = Date.now();
@@ -2684,38 +2700,62 @@
 		}
 	}
 
+	async function readWikiMarkup(markup) {
+		const nextEntry = await createPediaEntryFromWikiMarkup(markup);
+		setConvertedEntry(nextEntry, "Wiki markup");
+		converterStatus = nextEntry.title ? `Converted ${nextEntry.title} from Fandom markup.` : "Wiki conversion finished with warnings.";
+	}
+
 	async function convertWikiMarkup() {
+		if (converterBusy || !wikiMarkupInput.trim()) return;
 		converterBusy = true;
 		converterStatus = "Converting fandom markup...";
 		try {
-			const nextEntry = await createPediaEntryFromWikiMarkup(wikiMarkupInput);
-			setConvertedEntry(nextEntry, "Wiki markup");
-			converterStatus = nextEntry?.title ? `Converted ${nextEntry.title} from fandom markup.` : "Wiki conversion finished with warnings.";
+			await readWikiMarkup(wikiMarkupInput);
+		} catch (error) {
+			setConvertedEntry(null, "");
+			converterStatus = error?.message || "Unable to convert Fandom markup.";
 		} finally {
 			converterBusy = false;
 		}
 	}
 
-	function exportEntryToFandomWiki(entry) {
-		if (!entry) {
-			return;
-		}
-		if (fandomWikiExportEntryId !== entry.id) closeFandomWikiExport();
-		fandomWikiExportEntryId = entry.id;
-		fandomWikiExportOpen = true;
-		fandomWikiImportStatus = "";
-		entryEditorOpen = false;
-		entryStatus = `${entry.title || "Entry"} rendered into fandom wiki markup.`;
+	function resetFandomReview() {
+		fandomWikiRequest += 1;
+		fandomWikiImportBusy = false;
+		clearReimportPreview();
 	}
 
-	function closeFandomWikiExport() {
-		fandomWikiRequest += 1;
-		fandomWikiReview = null;
-		fandomWikiImportInput = "";
-		fandomWikiImportBusy = false;
-		fandomWikiExportOpen = false;
-		fandomWikiExportEntryId = "";
-		fandomWikiImportStatus = "";
+	async function copyFandomMarkup() {
+		const request = fandomWikiRequest;
+		try {
+			await navigator.clipboard.writeText(fandomWikiExportText);
+			if (request === fandomWikiRequest) fandomWikiImportStatus = "Draft markup copied.";
+		} catch {
+			if (request === fandomWikiRequest) fandomWikiImportStatus = "Select the wiki output and copy it, or download the file.";
+		}
+	}
+
+	async function loadFandomMarkup(event) {
+		const input = event.currentTarget;
+		const file = input.files?.[0];
+		if (!file) return;
+		input.value = "";
+		resetFandomReview();
+		const request = fandomWikiRequest;
+		fandomWikiImportBusy = true;
+		try {
+			const markup = await file.text();
+			if (request !== fandomWikiRequest) return;
+			fandomWikiImportInput = markup;
+			fandomWikiImportBusy = false;
+			await previewFandomReimport();
+		} catch (error) {
+			if (request === fandomWikiRequest) {
+				fandomWikiImportBusy = false;
+				fandomWikiImportStatus = error?.message || "Unable to read the wiki file.";
+			}
+		}
 	}
 
 	function downloadFandomWikiExport() {
@@ -2743,14 +2783,15 @@
 		fandomWikiImportBusy = true;
 		fandomWikiImportStatus = "Parsing Fandom markup...";
 		try {
-			const current = normalizePediaEntry(selectedEntry);
-			const incoming = normalizePediaEntry(await createPediaEntryFromWikiMarkup(markup, {
-				wikiUrl: current.source?.wikiUrl || "", title: current.title, leader: current.leader,
-			}));
-			if (request !== fandomWikiRequest || selectedEntry?.id !== current.id) return;
-			const changes = buildReimportChanges(current, incoming);
-			fandomWikiReview = changes.length ? { id: current.id, baseline: JSON.stringify(current), changes } : null;
-			fandomWikiImportStatus = changes.length ? "" : "No changes found. Nothing was saved.";
+			const current = resolveEntryEditorDraft();
+			const options = { wikiUrl: current.source.wikiUrl, title: current.title, leader: current.leader };
+			const [incoming, exported] = await Promise.all([markup, fandomWikiExportText].map(async source =>
+				normalizePediaEntry(await createPediaEntryFromWikiMarkup(source, options))
+			));
+			if (request !== fandomWikiRequest) return;
+			const changes = buildReimportChanges(current, incoming, exported);
+			fandomWikiReview = changes.length ? { baseline: JSON.stringify(current), changes } : null;
+			fandomWikiImportStatus = changes.length ? "" : "No importable changes found.";
 			if (incoming.issues.length) fandomWikiImportStatus += " " + incoming.issues.join(" ");
 		} catch (error) {
 			if (request === fandomWikiRequest) fandomWikiImportStatus = error?.message || "Unable to preview Fandom markup.";
@@ -2759,33 +2800,18 @@
 		}
 	}
 
-	async function applyFandomReimport(changes) {
-		if (!fandomWikiReview || !changes.length || fandomWikiImportBusy || selectedEntry?.id !== fandomWikiReview.id) return;
-		if (!canEdit || !canUploadConvertedEntry) {
-			fandomWikiImportStatus = converterUploadBlockedReason || "Saving is not available right now.";
-			return;
-		}
-		const current = normalizePediaEntry(selectedEntry);
+	function applyFandomReimport(changes) {
+		if (!canEdit || !fandomWikiReview || !changes.length || fandomWikiImportBusy) return;
+		const current = resolveEntryEditorDraft();
 		if (JSON.stringify(current) !== fandomWikiReview.baseline) {
-			fandomWikiReview = null;
-			fandomWikiImportStatus = "This entry changed since the preview. Preview again before applying updates.";
+			clearReimportPreview();
+			fandomWikiImportStatus = "Your draft changed. Preview the markup again.";
 			return;
 		}
-
-		const request = ++fandomWikiRequest;
-		fandomWikiImportBusy = true;
-		try {
-			const next = applyReimportChanges(current, changes);
-			await saveEntryToProject(next, renderWikiMarkupFromEntry(next), "");
-			if (request !== fandomWikiRequest) return;
-			fandomWikiReview = null;
-			fandomWikiImportStatus = `Saved ${changes.length} Fandom ${changes.length === 1 ? "change" : "changes"} to ${next.title}.`;
-			entryStatus = fandomWikiImportStatus;
-		} catch (error) {
-			if (request === fandomWikiRequest) fandomWikiImportStatus = error?.message || "Unable to save Fandom changes.";
-		} finally {
-			if (request === fandomWikiRequest) fandomWikiImportBusy = false;
-		}
+		syncEntryEditorDrafts(applyReimportChanges(current, changes));
+		clearReimportPreview();
+		entrySavedAt = 0;
+		fandomWikiImportStatus = `Applied ${changes.length} ${changes.length === 1 ? "change" : "changes"} to the draft. Use Save Edits to save the entry.`;
 	}
 
 	async function handleFolderChange(event) {
@@ -2808,16 +2834,22 @@
 		folderInputEl?.click();
 	}
 
-	async function handleJsonImportChange(event) {
-		const file = event.currentTarget?.files?.[0];
+	async function handleEntryFileChange(event) {
+		const input = event.currentTarget;
+		const file = input.files?.[0];
 		if (!file) {
 			return;
 		}
 
 		converterBusy = true;
-		converterStatus = "Reading pedia JSON...";
+		converterStatus = `Reading ${file.name}...`;
 		try {
 			const rawText = await file.text();
+			if (/\.(?:wiki|wikitext|txt)$/i.test(file.name)) {
+				wikiMarkupInput = rawText;
+				await readWikiMarkup(rawText);
+				return;
+			}
 			const payload = JSON.parse(rawText || "{}");
 			const nextEntry = normalizePediaEntry(payload);
 			if (!nextEntry?.id || !nextEntry?.title) {
@@ -2826,15 +2858,16 @@
 			setConvertedEntry(nextEntry, "JSON import");
 			converterStatus = `Loaded ${nextEntry.title} from JSON.`;
 		} catch (error) {
-			converterStatus = error?.message || "Unable to read that JSON file.";
+			setConvertedEntry(null, "");
+			converterStatus = error?.message || "Unable to read that entry file.";
 		} finally {
-			event.currentTarget.value = "";
+			input.value = "";
 			converterBusy = false;
 		}
 	}
 
-	function triggerJsonImport() {
-		jsonInputEl?.click();
+	function triggerEntryFileImport() {
+		entryFileInputEl?.click();
 	}
 
 	async function saveConvertedEntryToProject() {
@@ -3191,6 +3224,8 @@
 	}
 </script>
 
+<svelte:window onhashchange={readVersionHash} onpopstate={readVersionHash} />
+
 <section class="pedia-page themed-controls stack">
 	<header class="hero pedia-hero">
 		<div class="stack half">
@@ -3468,12 +3503,13 @@
 									<div class="pedia-catalog-entry-list stack margin-block-start-half" role="list">
 										{#each group.entries as entry (entry.id)}
 											{@const collections = entryCollections(entry)}
+											{@const href = authorEntryPath(entry, group.author)}
 											<div role="listitem">
 												<a
 													class="pedia-catalog-row"
-													href={entryPath(entry)}
+													{href}
 													style={catalogRowStyle(entry)}
-													onclick={(event) => handleRouteAnchorClick(event, entryPath(entry))}
+													onclick={(event) => handleRouteAnchorClick(event, href)}
 												>
 													{#if collections.length}
 														<div class="pedia-catalog-row-meta">
@@ -3633,10 +3669,10 @@
 						<div class="pedia-section-head">
 							<div class="stack half">
 								<h3 class="section-title">Fandom Wiki Markup</h3>
-								<p class="section-copy">Paste a full fandom wiki page block here to generate both site JSON and regenerated wiki output.</p>
+								<p class="section-copy">Paste Fandom page source to generate Pedia JSON and wiki markup. Game icons such as <code>[ICON_FOOD]</code> and Fandom templates such as <code>{"{{Food Icon}}"}</code> are both recognized.</p>
 							</div>
 							<div class="inline margin-block-start-half">
-								<button type="button" class="pedia-button" onclick={convertWikiMarkup}>Convert Wiki Markup</button>
+								<button type="button" class="pedia-button" onclick={convertWikiMarkup} disabled={converterBusy || !wikiMarkupInput.trim()}>Convert Wiki Markup</button>
 							</div>
 						</div>
 
@@ -3650,13 +3686,13 @@
 
 					<section class="pedia-converter-panel pedia-converter-panel-side stack">
 						<div class="pedia-converter-side-card stack">
-							<h3 class="section-title">Scan Mod Folder or Import JSON</h3>
-							<p class="section-copy">Upload a mod folder or JSON file to auto-fill a pedia entry.</p>
+							<h3 class="section-title">Import from a File or Folder</h3>
+							<p class="section-copy">Open a Fandom wikitext file, a Pedia JSON entry, or a mod folder.</p>
 							<div class="inline">
 								<button type="button" class="pedia-button pedia-button-secondary" onclick={triggerFolderImport} disabled={converterBusy}>Import Mod Folder</button>
-								<button type="button" class="pedia-button pedia-button-secondary" onclick={triggerJsonImport} disabled={converterBusy}>Import JSON</button>
+								<button type="button" class="pedia-button pedia-button-secondary" onclick={triggerEntryFileImport} disabled={converterBusy}>Open Wiki or JSON File</button>
 								<input bind:this={folderInputEl} class="pedia-hidden-input" type="file" webkitdirectory multiple onchange={handleFolderChange} />
-								<input bind:this={jsonInputEl} class="pedia-hidden-input" type="file" accept="application/json,.json" onchange={handleJsonImportChange} />
+								<input bind:this={entryFileInputEl} class="pedia-hidden-input" type="file" accept=".wiki,.wikitext,.txt,.json" onchange={handleEntryFileChange} />
 							</div>
 						</div>
 
@@ -3673,7 +3709,7 @@
 									<span class="pedia-preview-kicker">Converted a {convertedEntrySource}</span>
 									<div class="inline">
 										<span class="pedia-tooltip-wrap">
-											<button type="button" class="pedia-button" onclick={saveConvertedEntryToProject} disabled={converterBusy || !canUploadConvertedEntry}>Upload</button>
+											<button type="button" class="pedia-button" onclick={saveConvertedEntryToProject} disabled={converterBusy || !convertedEntry.title || !canUploadConvertedEntry}>Upload</button>
 											{#if !canUploadConvertedEntry}
 												<span class="pedia-tooltip">{converterUploadBlockedReason}</span>
 											{/if}
@@ -4104,10 +4140,10 @@
 				<div class="pedia-link-row inline half flex-wrap">
 					{#if canEdit}
 						<button type="button" class="pedia-button pedia-button-secondary" onclick={() => startEditingEntry(selectedEntry)}>Edit Entry</button>
-						<button type="button" class="pedia-button pedia-button-secondary" onclick={() => exportEntryToFandomWiki(selectedEntry)}>Reconvert</button>
+						<button type="button" class="pedia-button pedia-button-secondary" onclick={() => startEditingEntry(selectedEntry, "fandom")}>Fandom Import / Export</button>
 						<button type="button" class="pedia-button pedia-button-danger" onclick={deleteSelectedEntry}>Delete Entry</button>
 					{/if}
-					{#each sourceLinks(selectedEntry) as link (link.href)}
+					{#each sourceLinks(visibleEntry) as link (link.href)}
 						<a class="pedia-button pedia-button-secondary" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
 					{/each}
 				</div>
@@ -4117,85 +4153,40 @@
 				<header class="pedia-wiki-header">
 					<div class="pedia-wiki-header-row inline">
 						<div class="civ-icon">
-							{#if hasWorkingImage(selectedEntry.presentation?.iconImageUrl)}
+							{#if hasWorkingImage(visibleEntry.presentation?.iconImageUrl)}
 								<img
-									src={pediaImageSrc(selectedEntry.presentation.iconImageUrl, selectedEntry)}
-									alt={`${selectedEntry.title} icon`}
+									src={pediaImageSrc(visibleEntry.presentation.iconImageUrl, visibleEntry)}
+									alt={`${visibleEntry.title} icon`}
 									loading="lazy"
 									referrerpolicy="no-referrer"
-									onerror={() => markImageFailed(selectedEntry.presentation.iconImageUrl)}
+									onerror={() => markImageFailed(visibleEntry.presentation.iconImageUrl)}
 								/>
 							{:else}
 								<div class="pedia-media-placeholder">
 									<strong>Icon</strong>
-									<span>{selectedEntry.presentation?.iconImage || "No icon yet"}</span>
+									<span>{visibleEntry.presentation?.iconImage || "No icon yet"}</span>
 								</div>
 							{/if}
 						</div>
 						<div class="stack quarter">
 							<!-- <p class="eyebrow">Entry</p> -->
-							<h2 class="section-title">{selectedEntry.title}</h2>
-							<PediaInlineText as="p" className="section-copy" text={entryDisplaySummary(selectedEntry)} templateRefs={entryTemplateRefs(selectedEntry)} />
+							<h2 class="section-title">{visibleEntry.title}</h2>
+							{#if versionGroup?.scope === "page"}
+								<PediaVersionSwitch group={versionGroup} value={versionLabel} onchange={chooseVersion} />
+							{/if}
+							<PediaInlineText as="p" className="section-copy" text={entryDisplaySummary(visibleEntry)} templateRefs={entryTemplateRefs(visibleEntry)} />
 						</div>
 					</div>
 				</header>
 
-				{#if canEdit && fandomWikiExportOpen && fandomWikiExportEntryId === selectedEntry.id}
-					<section class="pedia-editor-panel stack half">
-						<div class="pedia-editor-panel-head">
-							<div class="stack quarter min-inline-size-0">
-								<p class="eyebrow">Fandom Export</p>
-								<h3 class="card-title">{selectedEntry.title} Wiki Markup</h3>
-								<p class="card-copy">Render this CMC entry back into fandom markup, or paste fandom markup to update this CMC entry.</p>
-							</div>
-							<div class="pedia-entry-editor-button-row">
-								<button type="button" class="pedia-button pedia-button-secondary" onclick={downloadFandomWikiExport}>Download Wiki Markup</button>
-								<button type="button" class="pedia-button pedia-button-secondary" onclick={closeFandomWikiExport}>Close</button>
-							</div>
-						</div>
-						<div class="pedia-preview-grid">
-							<label class="pedia-preview-panel stack half">
-								<span class="eyebrow">Fandom Wiki Output</span>
-								<textarea rows="20" readonly wrap="off">{fandomWikiExportText}</textarea>
-							</label>
-							<div class="pedia-preview-panel stack half">
-								<div class="inline between flex-wrap half align-center">
-									<span class="eyebrow">Reimport Fandom</span>
-									<button type="button" class="pedia-button pedia-button-secondary" onclick={previewFandomReimport} disabled={fandomWikiImportBusy || !fandomWikiImportInput.trim()}>
-										Preview changes
-									</button>
-								</div>
-								<textarea
-									rows="20"
-									wrap="off"
-									aria-label="Fandom markup to reimport"
-									bind:value={fandomWikiImportInput}
-									oninput={clearReimportPreview}
-									placeholder="Paste updated fandom wiki markup here to update this CMC pedia entry."
-									disabled={fandomWikiImportBusy}
-								></textarea>
-								{#if fandomWikiImportStatus}
-									<p class="pedia-status" role="status">{fandomWikiImportStatus}</p>
-								{/if}
-							</div>
-						</div>
-						{#if fandomWikiReview}
-							{#key fandomWikiReview}
-								<FandomReimportReview changes={fandomWikiReview.changes} busy={fandomWikiImportBusy} canApply={canUploadConvertedEntry}
-									onapply={applyFandomReimport} oncancel={clearReimportPreview} />
-							{/key}
-							{#if !canUploadConvertedEntry}<p class="pedia-status">{converterUploadBlockedReason}</p>{/if}
-						{/if}
-					</section>
-				{/if}
 
 				{#if entryEditorOpen}
 					<section class="pedia-editor-panel stack half">
 						<div class="pedia-editor-panel-head">
 							<div class="stack quarter min-inline-size-0">
 								<p class="eyebrow">Entry Editor</p>
-								<h3 class="card-title">Edit {selectedEntry.title}</h3>
-								<p class="card-copy">Use the Form view for input fields or JSON for exact raw edits.</p>
+								<h3 class="card-title">Edit {selectedEntry.title}{entryEditorMode === "form" && editingVersion ? ` · ${editingVersion}` : ""}</h3>
+								<p class="card-copy">Edit the fields, work directly in JSON, or exchange wiki markup with Fandom.</p>
 							</div>
 
 							<div class="pedia-entry-editor-button-row">
@@ -4218,6 +4209,8 @@
 									>
 										JSON
 									</button>
+									<button type="button" class="pedia-view-chip" class:is-active={entryEditorMode === "fandom"}
+										role="tab" aria-selected={entryEditorMode === "fandom"} onclick={() => setEntryEditorMode("fandom")}>Fandom</button>
 								</div>
 								<button type="button" class="pedia-button" onclick={previewEditedEntry}>Preview Edits</button>
 								<button type="button" class="pedia-button pedia-button-secondary" onclick={saveEditedEntryToProject}>Save Edits</button>
@@ -4232,7 +4225,53 @@
 								{/if}
 							</p>
 						{/if}
-						{#if entryEditorMode === "form" && entryFormDraft}
+						{#if entryEditorMode === "fandom"}
+							<div class="pedia-editor-panel-head">
+								<div class="stack quarter min-inline-size-0">
+									<p class="eyebrow">Fandom Export</p>
+									<h3 class="card-title">Draft wiki markup</h3>
+									<p class="card-copy">Copy this draft to Fandom, or import wiki source and choose which changes to bring back.</p>
+								</div>
+								<div class="pedia-entry-editor-button-row">
+									<button type="button" class="pedia-button pedia-button-secondary" onclick={downloadFandomWikiExport}>Download Wiki Markup</button>
+									<button type="button" class="pedia-button pedia-button-secondary" onclick={copyFandomMarkup}>Copy Markup</button>
+								</div>
+							</div>
+							<div class="pedia-preview-grid">
+								<label class="pedia-preview-panel stack half">
+									<span class="eyebrow">Fandom Wiki Output</span>
+									<textarea rows="20" readonly wrap="off">{fandomWikiExportText}</textarea>
+								</label>
+								<div class="pedia-preview-panel stack half">
+									<div class="inline between flex-wrap half align-center">
+										<span class="eyebrow">Reimport Fandom</span>
+										<button type="button" class="pedia-button pedia-button-secondary" disabled={fandomWikiImportBusy} onclick={() => fandomFileInput?.click()}>Open Wiki File</button>
+										<input class="pedia-hidden-input" type="file" accept=".wiki,.wikitext,.txt" bind:this={fandomFileInput} onchange={loadFandomMarkup} />
+										<button type="button" class="pedia-button pedia-button-secondary" onclick={previewFandomReimport} disabled={fandomWikiImportBusy || !fandomWikiImportInput.trim()}>
+											Preview changes
+										</button>
+									</div>
+									<textarea
+										rows="20"
+										wrap="off"
+										aria-label="Fandom markup to reimport"
+										bind:value={fandomWikiImportInput}
+										oninput={clearReimportPreview}
+										placeholder="Paste updated fandom wiki markup here to update this CMC pedia entry."
+										disabled={fandomWikiImportBusy}
+									></textarea>
+									{#if fandomWikiImportStatus}
+										<p class="pedia-status" role="status">{fandomWikiImportStatus}</p>
+									{/if}
+								</div>
+							</div>
+							{#if fandomWikiReview}
+								{#key fandomWikiReview}
+									<FandomReimportReview changes={fandomWikiReview.changes} busy={fandomWikiImportBusy} canApply={canEdit}
+										onapply={applyFandomReimport} oncancel={clearReimportPreview} />
+								{/key}
+							{/if}
+						{:else if entryEditorMode === "form" && entryFormDraft}
 							<div class="pedia-entry-form">
 								<div class="pedia-entry-form-nav" role="tablist" aria-label="Entry form sections">
 									<button
@@ -4315,7 +4354,7 @@
 												</label>
 											</div>
 											<label class="stack quarter pedia-inline-icon-target">
-												<span class="pedia-entry-form-label-row"><span class="eyebrow">Summary</span><span class="pedia-entry-form-field-hint">line breaks kept</span></span>
+												<span class="pedia-entry-form-label-row"><span class="eyebrow">Summary</span><span class="pedia-entry-form-field-hint">Type <code>{"{{"}</code> or <code>[ICON_</code> to find an icon</span></span>
 												<textarea
 													class="pedia-field pedia-textarea-compact pedia-textarea-multiline"
 													rows="3"
@@ -4652,6 +4691,9 @@
 										</div>
 									{:else if entryEditorSection === "uniques"}
 										<div class="pedia-entry-form-body stack half">
+											{#if versionGroup?.scope === "uniques"}
+												<PediaVersionSwitch group={versionGroup} value={editingVersion} onchange={chooseVersion} />
+											{/if}
 											<button type="button" class="pedia-button pedia-button-secondary" onclick={addEntryFormUnique}>Add Unique</button>
 
 											{#if entryFormDraft.uniques.length}
@@ -4945,15 +4987,15 @@
 							<h3 class="section-title">Overview</h3>
 							<div class="pedia-copy-grid">
 								<article class="pedia-copy-card">
-									<strong class="card-title">{selectedEntry.overview.civilization.title || selectedEntry.title}</strong>
-									{#if proseNeedsDisclosure(selectedEntry.overview.civilization.body)}
+									<strong class="card-title">{visibleEntry.overview.civilization.title || visibleEntry.title}</strong>
+									{#if proseNeedsDisclosure(visibleEntry.overview.civilization.body)}
 										<details class="pedia-prose-disclosure">
 											<summary class="pedia-prose-summary">
 												<PediaInlineText
 													as="span"
 													className="card-copy pedia-prose-clamp"
-													text={sanitizePediaProse(selectedEntry.overview.civilization.body)}
-													templateRefs={entryTemplateRefs(selectedEntry)}
+													text={sanitizePediaProse(visibleEntry.overview.civilization.body)}
+													templateRefs={entryTemplateRefs(visibleEntry)}
 												/>
 												<span class="pedia-prose-toggle-row">
 													<span class="pedia-prose-toggle-more">More</span>
@@ -4963,17 +5005,17 @@
 											</summary>
 											<div class="pedia-prose-expanded">
 												<div class="pedia-prose-paragraphs">
-													{#each proseParagraphs(selectedEntry.overview.civilization.body) as paragraph, index (`${selectedEntry.id}-overview-civ-${index}`)}
-														<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(selectedEntry)} />
+													{#each proseParagraphs(visibleEntry.overview.civilization.body) as paragraph, index (`${visibleEntry.id}-overview-civ-${index}`)}
+														<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(visibleEntry)} />
 													{/each}
 												</div>
 											</div>
 										</details>
 									{:else}
 										<div class="pedia-prose-paragraphs">
-											{#if proseParagraphs(selectedEntry.overview.civilization.body).length}
-												{#each proseParagraphs(selectedEntry.overview.civilization.body) as paragraph, index (`${selectedEntry.id}-overview-civ-short-${index}`)}
-													<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(selectedEntry)} />
+											{#if proseParagraphs(visibleEntry.overview.civilization.body).length}
+												{#each proseParagraphs(visibleEntry.overview.civilization.body) as paragraph, index (`${visibleEntry.id}-overview-civ-short-${index}`)}
+													<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(visibleEntry)} />
 												{/each}
 											{:else}
 												<p class="card-copy">No civilization overview yet.</p>
@@ -4982,15 +5024,15 @@
 									{/if}
 								</article>
 								<article class="pedia-copy-card">
-									<strong class="card-title">{selectedEntry.leader}</strong>
-									{#if proseNeedsDisclosure(selectedEntry.overview.leader.body)}
+									<strong class="card-title">{visibleEntry.leader}</strong>
+									{#if proseNeedsDisclosure(visibleEntry.overview.leader.body)}
 										<details class="pedia-prose-disclosure">
 											<summary class="pedia-prose-summary">
 												<PediaInlineText
 													as="span"
 													className="card-copy pedia-prose-clamp"
-													text={sanitizePediaProse(selectedEntry.overview.leader.body)}
-													templateRefs={entryTemplateRefs(selectedEntry)}
+													text={sanitizePediaProse(visibleEntry.overview.leader.body)}
+													templateRefs={entryTemplateRefs(visibleEntry)}
 												/>
 												<span class="pedia-prose-toggle-row">
 													<span class="pedia-prose-toggle-more">More</span>
@@ -5000,17 +5042,17 @@
 											</summary>
 											<div class="pedia-prose-expanded">
 												<div class="pedia-prose-paragraphs">
-													{#each proseParagraphs(selectedEntry.overview.leader.body) as paragraph, index (`${selectedEntry.id}-overview-leader-${index}`)}
-														<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(selectedEntry)} />
+													{#each proseParagraphs(visibleEntry.overview.leader.body) as paragraph, index (`${visibleEntry.id}-overview-leader-${index}`)}
+														<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(visibleEntry)} />
 													{/each}
 												</div>
 											</div>
 										</details>
 									{:else}
 										<div class="pedia-prose-paragraphs">
-											{#if proseParagraphs(selectedEntry.overview.leader.body).length}
-												{#each proseParagraphs(selectedEntry.overview.leader.body) as paragraph, index (`${selectedEntry.id}-overview-leader-short-${index}`)}
-													<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(selectedEntry)} />
+											{#if proseParagraphs(visibleEntry.overview.leader.body).length}
+												{#each proseParagraphs(visibleEntry.overview.leader.body) as paragraph, index (`${visibleEntry.id}-overview-leader-short-${index}`)}
+													<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(visibleEntry)} />
 												{/each}
 											{:else}
 												<p class="card-copy">No leader overview yet.</p>
@@ -5024,28 +5066,28 @@
 						<section class="pedia-wiki-section" id="dawn-of-man">
 							<h3 class="section-title">Dawn of Man</h3>
 							<div class="pedia-dawn-layout inline align-start">
-								{#if hasWorkingImage(selectedEntry.presentation?.leaderSceneImageUrl)}
+								{#if hasWorkingImage(visibleEntry.presentation?.leaderSceneImageUrl)}
 									<figure class="pedia-figure-card">
 										<img
-											src={pediaImageSrc(selectedEntry.presentation.leaderSceneImageUrl, selectedEntry)}
-											alt={`${selectedEntry.title} Dawn of Man art`}
+											src={pediaImageSrc(visibleEntry.presentation.leaderSceneImageUrl, visibleEntry)}
+											alt={`${visibleEntry.title} Dawn of Man art`}
 											loading="lazy"
 											referrerpolicy="no-referrer"
-											onerror={() => markImageFailed(selectedEntry.presentation.leaderSceneImageUrl)}
+											onerror={() => markImageFailed(visibleEntry.presentation.leaderSceneImageUrl)}
 										/>
-										<figcaption>{selectedEntry.presentation.leaderSceneArtCredit || selectedEntry.presentation.leaderSceneImage || "Dawn of Man art"}</figcaption>
+										<figcaption>{visibleEntry.presentation.leaderSceneArtCredit || visibleEntry.presentation.leaderSceneImage || "Dawn of Man art"}</figcaption>
 									</figure>
 								{/if}
 
 								<div class="stack">
-									{#if proseNeedsDisclosure(selectedEntry.dawnOfMan.blessing)}
+									{#if proseNeedsDisclosure(visibleEntry.dawnOfMan.blessing)}
 										<details class="pedia-prose-disclosure">
 											<summary class="pedia-prose-summary">
 												<PediaInlineText
 													as="span"
 													className="card-copy pedia-prose-clamp"
-													text={sanitizePediaProse(selectedEntry.dawnOfMan.blessing)}
-													templateRefs={entryTemplateRefs(selectedEntry)}
+													text={sanitizePediaProse(visibleEntry.dawnOfMan.blessing)}
+													templateRefs={entryTemplateRefs(visibleEntry)}
 												/>
 												<span class="pedia-prose-toggle-row">
 													<span class="pedia-prose-toggle-more">More</span>
@@ -5055,17 +5097,17 @@
 											</summary>
 											<div class="pedia-prose-expanded">
 												<div class="pedia-prose-paragraphs">
-													{#each proseParagraphs(selectedEntry.dawnOfMan.blessing) as paragraph, index (`${selectedEntry.id}-dom-${index}`)}
-														<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(selectedEntry)} />
+													{#each proseParagraphs(visibleEntry.dawnOfMan.blessing) as paragraph, index (`${visibleEntry.id}-dom-${index}`)}
+														<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(visibleEntry)} />
 													{/each}
 												</div>
 											</div>
 										</details>
 									{:else}
 										<div class="pedia-prose-paragraphs">
-											{#if proseParagraphs(selectedEntry.dawnOfMan.blessing).length}
-												{#each proseParagraphs(selectedEntry.dawnOfMan.blessing) as paragraph, index (`${selectedEntry.id}-dom-short-${index}`)}
-													<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(selectedEntry)} />
+											{#if proseParagraphs(visibleEntry.dawnOfMan.blessing).length}
+												{#each proseParagraphs(visibleEntry.dawnOfMan.blessing) as paragraph, index (`${visibleEntry.id}-dom-short-${index}`)}
+													<PediaInlineText as="p" className="card-copy" text={paragraph} templateRefs={entryTemplateRefs(visibleEntry)} />
 												{/each}
 											{:else}
 												<p class="card-copy">No blessing text yet.</p>
@@ -5075,13 +5117,13 @@
 									<p class="card-copy">
 										<strong>Introduction:</strong>
 										<PediaInlineText
-											text={sanitizePediaProse(selectedEntry.dawnOfMan.introduction) || "No introduction text yet."}
-											templateRefs={entryTemplateRefs(selectedEntry)}
+											text={sanitizePediaProse(visibleEntry.dawnOfMan.introduction) || "No introduction text yet."}
+											templateRefs={entryTemplateRefs(visibleEntry)}
 										/>
 									</p>
 									<p class="card-copy">
 										<strong>Defeat:</strong>
-										<PediaInlineText text={sanitizePediaProse(selectedEntry.dawnOfMan.defeat) || "No defeat text yet."} templateRefs={entryTemplateRefs(selectedEntry)} />
+										<PediaInlineText text={sanitizePediaProse(visibleEntry.dawnOfMan.defeat) || "No defeat text yet."} templateRefs={entryTemplateRefs(visibleEntry)} />
 									</p>
 								</div>
 							</div>
@@ -5089,8 +5131,11 @@
 
 						<section class="pedia-wiki-section" id="unique-attributes">
 							<h3 class="section-title">Unique Attributes</h3>
+							{#if versionGroup?.scope === "uniques"}
+								<PediaVersionSwitch group={versionGroup} value={versionLabel} onchange={chooseVersion} />
+							{/if}
 							<div class="pedia-unique-list margin-block-start">
-								{#each selectedEntry.uniques as unique (`${selectedEntry.id}-${unique.name}-${unique.slot}`)}
+								{#each visibleEntry.uniques as unique (`${visibleEntry.id}-${unique.name}-${unique.slot}`)}
 									<article class="pedia-unique-row">
 										<div class="pedia-unique-figure-stack stack half">
 											<div class="pedia-unique-figure">
@@ -5132,13 +5177,13 @@
 													as="p"
 													className="card-copy"
 													text={sanitizePediaProse(unique.body)}
-													templateRefs={entryTemplateRefs(selectedEntry, unique.templateRefs || [])}
+													templateRefs={entryTemplateRefs(visibleEntry, unique.templateRefs || [])}
 												/>
 											{/if}
 											{#if unique.bullets.length}
 												<ul class="pedia-list-copy">
 													{#each unique.bullets as bullet (`${unique.name}-${bullet}`)}
-														<li><PediaInlineText text={sanitizePediaProse(bullet)} templateRefs={entryTemplateRefs(selectedEntry, unique.templateRefs || [])} /></li>
+														<li><PediaInlineText text={sanitizePediaProse(bullet)} templateRefs={entryTemplateRefs(visibleEntry, unique.templateRefs || [])} /></li>
 													{/each}
 												</ul>
 											{/if}
@@ -5148,7 +5193,7 @@
 														<span>Civilopedia</span>
 													</summary>
 													<div class="pedia-unique-pedia-body">
-														{#each proseParagraphs(unique.civilopedia) as paragraph, index (`${selectedEntry.id}-${unique.name}-pedia-${index}`)}
+														{#each proseParagraphs(unique.civilopedia) as paragraph, index (`${visibleEntry.id}-${unique.name}-pedia-${index}`)}
 															<p class="card-copy">{paragraph}</p>
 														{/each}
 													</div>
@@ -5160,23 +5205,23 @@
 														<span>Notes{unique.footnotes.length > 1 ? ` (${unique.footnotes.length})` : ""}</span>
 													</summary>
 													<div class="pedia-unique-pedia-body">
-														{#each unique.footnotes as footnote, noteIndex (`${selectedEntry.id}-${unique.name}-footnote-${noteIndex}`)}
+														{#each unique.footnotes as footnote, noteIndex (`${visibleEntry.id}-${unique.name}-footnote-${noteIndex}`)}
 															{@const noteLines = uniqueFootnoteLines(footnote)}
 															{@const noteBullets = noteLines.filter((line) => /^[-*]/.test(line)).map((line) => line.replace(/^[-*]+\s*/, ""))}
 															{@const noteParagraphs = noteLines.filter((line) => !/^[-*]/.test(line))}
 															<div class="stack quarter">
-																{#each noteParagraphs as paragraph (`${selectedEntry.id}-${unique.name}-footnote-paragraph-${paragraph}`)}
+																{#each noteParagraphs as paragraph (`${visibleEntry.id}-${unique.name}-footnote-paragraph-${paragraph}`)}
 																	<PediaInlineText
 																		as="p"
 																		className="card-copy"
 																		text={paragraph}
-																		templateRefs={entryTemplateRefs(selectedEntry, unique.templateRefs || [])}
+																		templateRefs={entryTemplateRefs(visibleEntry, unique.templateRefs || [])}
 																	/>
 																{/each}
 																{#if noteBullets.length}
 																	<ul class="pedia-list-copy">
-																		{#each noteBullets as bullet (`${selectedEntry.id}-${unique.name}-footnote-bullet-${bullet}`)}
-																			<li><PediaInlineText text={bullet} templateRefs={entryTemplateRefs(selectedEntry, unique.templateRefs || [])} /></li>
+																		{#each noteBullets as bullet (`${visibleEntry.id}-${unique.name}-footnote-bullet-${bullet}`)}
+																			<li><PediaInlineText text={bullet} templateRefs={entryTemplateRefs(visibleEntry, unique.templateRefs || [])} /></li>
 																		{/each}
 																	</ul>
 																{/if}
@@ -5185,9 +5230,9 @@
 													</div>
 												</details>
 											{/if}
-											{#if unresolvedTemplateRefs(entryTemplateRefs(selectedEntry, unique.templateRefs || [])).length}
+											{#if unresolvedTemplateRefs(entryTemplateRefs(visibleEntry, unique.templateRefs || [])).length}
 												<div class="pedia-template-ref-row inline half flex-wrap">
-													{#each unresolvedTemplateRefs(entryTemplateRefs(selectedEntry, unique.templateRefs || [])) as reference (`${selectedEntry.id}-${unique.name}-${reference.href}`)}
+													{#each unresolvedTemplateRefs(entryTemplateRefs(visibleEntry, unique.templateRefs || [])) as reference (`${visibleEntry.id}-${unique.name}-${reference.href}`)}
 														<a class="pedia-template-ref" href={reference.href} target="_blank" rel="noreferrer">
 															{reference.label}
 														</a>
@@ -5204,7 +5249,7 @@
 							<section class="pedia-wiki-section" id="name-lists">
 								<h3 class="section-title">Lists</h3>
 								<div class="pedia-name-lists inline align-start">
-									{#each selectedEntry.nameLists as list (`${selectedEntry.id}-${list.title}`)}
+									{#each visibleEntry.nameLists as list (`${visibleEntry.id}-${list.title}`)}
 										<details class="pedia-list-panel">
 											<summary class="pedia-list-panel-summary">
 												<strong class="card-title block padding-block-start-quarter">{list.title}</strong>
@@ -5212,7 +5257,7 @@
 											<div class="pedia-list-panel-body">
 												{#if list.items.length > 0}
 													<ol class="pedia-name-list card-copy">
-														{#each list.items as item, index (`${selectedEntry.id}-${list.title}-${index}`)}
+														{#each list.items as item, index (`${visibleEntry.id}-${list.title}-${index}`)}
 															<li>{item}</li>
 														{/each}
 													</ol>
@@ -5230,53 +5275,53 @@
 								<div class="pedia-copy-grid">
 									<article class="pedia-copy-card">
 										<strong class="card-title">Peace Theme</strong>
-										{#if entryMusicEmbedUrl(selectedEntry, "peace") && activeMusicPreviewKey === musicPreviewKey(selectedEntry, "peace")}
+										{#if entryMusicEmbedUrl(visibleEntry, "peace") && activeMusicPreviewKey === musicPreviewKey(visibleEntry, "peace")}
 											<div class="pedia-music-embed">
 												<iframe
-													src={entryMusicEmbedUrl(selectedEntry, "peace")}
-													title={`${selectedEntry.music.peace.title || selectedEntry.title} peace theme`}
+													src={entryMusicEmbedUrl(visibleEntry, "peace")}
+													title={`${visibleEntry.music.peace.title || visibleEntry.title} peace theme`}
 													loading="lazy"
 													referrerpolicy="strict-origin-when-cross-origin"
 													allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 													allowfullscreen
 												></iframe>
 											</div>
-										{:else if entryMusicThumbnailUrl(selectedEntry, "peace")}
-											<button type="button" class="pedia-music-preview" onclick={() => (activeMusicPreviewKey = musicPreviewKey(selectedEntry, "peace"))}>
-												<img src={entryMusicThumbnailUrl(selectedEntry, "peace")} alt={`${selectedEntry.music.peace.title || selectedEntry.title} preview`} loading="lazy" />
+										{:else if entryMusicThumbnailUrl(visibleEntry, "peace")}
+											<button type="button" class="pedia-music-preview" onclick={() => (activeMusicPreviewKey = musicPreviewKey(visibleEntry, "peace"))}>
+												<img src={entryMusicThumbnailUrl(visibleEntry, "peace")} alt={`${visibleEntry.music.peace.title || visibleEntry.title} preview`} loading="lazy" />
 												<span class="pedia-music-preview-copy">
 													<strong>Play Preview</strong>
 													<span>Load peace theme video</span>
 												</span>
 											</button>
 										{/if}
-										<p class="card-copy">{selectedEntry.music.peace.title || "Unknown"}</p>
-										<p class="card-copy">{selectedEntry.music.peace.credit || "Credit pending"}</p>
+										<p class="card-copy">{visibleEntry.music.peace.title || "Unknown"}</p>
+										<p class="card-copy">{visibleEntry.music.peace.credit || "Credit pending"}</p>
 									</article>
 									<article class="pedia-copy-card">
 										<strong class="card-title">War Theme</strong>
-										{#if entryMusicEmbedUrl(selectedEntry, "war") && activeMusicPreviewKey === musicPreviewKey(selectedEntry, "war")}
+										{#if entryMusicEmbedUrl(visibleEntry, "war") && activeMusicPreviewKey === musicPreviewKey(visibleEntry, "war")}
 											<div class="pedia-music-embed">
 												<iframe
-													src={entryMusicEmbedUrl(selectedEntry, "war")}
-													title={`${selectedEntry.music.war.title || selectedEntry.title} war theme`}
+													src={entryMusicEmbedUrl(visibleEntry, "war")}
+													title={`${visibleEntry.music.war.title || visibleEntry.title} war theme`}
 													loading="lazy"
 													referrerpolicy="strict-origin-when-cross-origin"
 													allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 													allowfullscreen
 												></iframe>
 											</div>
-										{:else if entryMusicThumbnailUrl(selectedEntry, "war")}
-											<button type="button" class="pedia-music-preview" onclick={() => (activeMusicPreviewKey = musicPreviewKey(selectedEntry, "war"))}>
-												<img src={entryMusicThumbnailUrl(selectedEntry, "war")} alt={`${selectedEntry.music.war.title || selectedEntry.title} preview`} loading="lazy" />
+										{:else if entryMusicThumbnailUrl(visibleEntry, "war")}
+											<button type="button" class="pedia-music-preview" onclick={() => (activeMusicPreviewKey = musicPreviewKey(visibleEntry, "war"))}>
+												<img src={entryMusicThumbnailUrl(visibleEntry, "war")} alt={`${visibleEntry.music.war.title || visibleEntry.title} preview`} loading="lazy" />
 												<span class="pedia-music-preview-copy">
 													<strong>Play Preview</strong>
 													<span>Load war theme video</span>
 												</span>
 											</button>
 										{/if}
-										<p class="card-copy">{selectedEntry.music.war.title || "Unknown"}</p>
-										<p class="card-copy">{selectedEntry.music.war.credit || "Credit pending"}</p>
+										<p class="card-copy">{visibleEntry.music.war.title || "Unknown"}</p>
+										<p class="card-copy">{visibleEntry.music.war.credit || "Credit pending"}</p>
 									</article>
 								</div>
 							</section>
@@ -5284,7 +5329,7 @@
 							<section class="pedia-wiki-section" id="mod-support">
 								<h3 class="section-title">Mod Support</h3>
 								<div class="pedia-support-table" role="table" aria-label="Mod support matrix">
-									{#each supportMatrix(selectedEntry).filter((support) => support.value) as support (support.key)}
+									{#each supportMatrix(visibleEntry).filter((support) => support.value) as support (support.key)}
 										<div class="pedia-support-row" role="row">
 											<strong>{support.label}</strong>
 										</div>
@@ -5293,11 +5338,11 @@
 							</section>
 						</div>
 
-						{#if entryMediaSlots(selectedEntry).length}
+						{#if entryMediaSlots(visibleEntry).length}
 							<section class="pedia-wiki-section" id="artwork">
 								<h3 class="section-title">Artwork Downloads</h3>
 								<div class="pedia-artwork-download-list">
-									{#each entryMediaSlots(selectedEntry) as slot (slot.id)}
+									{#each entryMediaSlots(visibleEntry) as slot (slot.id)}
 										<div class="pedia-artwork-download-row">
 											<div class="stack quarter min-inline-size-0">
 												<strong class="card-title text-box-trim">{slot.label}</strong>
@@ -5307,7 +5352,7 @@
 												<a
 													class="pedia-button pedia-button-secondary"
 													href={slot.url}
-													download={imageDownloadName(selectedEntry, slot.url, slot.file)}
+													download={imageDownloadName(visibleEntry, slot.url, slot.file)}
 													target="_blank"
 													rel="noreferrer"
 												>
@@ -5323,12 +5368,12 @@
 						<section class="pedia-wiki-section" id="credits">
 							<h3 class="section-title">Credits</h3>
 							<div class="pedia-credit-grid">
-								{#each selectedEntry.credits as credit (`${selectedEntry.id}-${credit.name}-${credit.role}`)}
+								{#each visibleEntry.credits as credit (`${visibleEntry.id}-${credit.name}-${credit.role}`)}
 									<button
 										type="button"
 										class="pedia-credit-card pedia-credit-card-button"
 										style={creditCardStyle(credit.name)}
-										onclick={() => filterCatalogByAuthor(creditFilterTarget(selectedEntry, credit))}
+										onclick={() => filterCatalogByAuthor(creditFilterTarget(visibleEntry, credit))}
 									>
 										<strong class="card-title">{credit.name}</strong>
 										<p class="card-copy">{credit.role}</p>
@@ -5613,7 +5658,7 @@
 						<section class="pedia-wiki-section" id="more-by-author">
 							<h3 class="section-title">More by Author</h3>
 							<div class="stack">
-								{#each entryAuthors(selectedEntry) as authorName (`${selectedEntry.id}-${authorName}`)}
+								{#each entryAuthors(visibleEntry) as authorName (`${selectedEntry.id}-${authorName}`)}
 									<section class="pedia-author-section stack half">
 										<div class="inline between flex-wrap half align-baseline">
 											<h4 class="card-title text-xl margin-block-start-half">{authorName}</h4>
@@ -5623,13 +5668,14 @@
 										</div>
 										<div class="pedia-author-works stack half" role="list">
 											{#each authorEntriesForName(authorName) as entry (`${authorName}-${entry.id}`)}
+											{@const href = authorEntryPath(entry, authorName)}
 												<div role="listitem">
 													<a
 														class="pedia-author-work"
 														class:is-current={entry.id === selectedEntry.id}
-														href={entryPath(entry)}
+													{href}
 														style={catalogRowStyle(entry)}
-														onclick={(event) => handleRouteAnchorClick(event, entryPath(entry))}
+													onclick={(event) => handleRouteAnchorClick(event, href)}
 													>
 														<div class="pedia-author-work-icon">
 															{#if hasWorkingImage(entry.presentation?.iconImageUrl)}
@@ -5675,49 +5721,49 @@
 						</section>
 					</div>
 
-					<aside class="pedia-infobox" style={infoboxStyle(selectedEntry)} aria-label={`${selectedEntry.title} infobox`}>
+					<aside class="pedia-infobox" style={infoboxStyle(visibleEntry)} aria-label={`${visibleEntry.title} infobox`}>
 						<div class="pedia-infobox-media overflow-hidden">
-							{#if hasWorkingImage(selectedEntry.presentation?.mapImageUrl)}
+							{#if hasWorkingImage(visibleEntry.presentation?.mapImageUrl)}
 								<img
-									src={pediaImageSrc(selectedEntry.presentation.mapImageUrl, selectedEntry)}
-									alt={`${selectedEntry.title} map`}
+									src={pediaImageSrc(visibleEntry.presentation.mapImageUrl, visibleEntry)}
+									alt={`${visibleEntry.title} map`}
 									loading="lazy"
 									referrerpolicy="no-referrer"
-									onerror={() => markImageFailed(selectedEntry.presentation.mapImageUrl)}
+									onerror={() => markImageFailed(visibleEntry.presentation.mapImageUrl)}
 								/>
 							{:else}
 								<div class="pedia-media-placeholder text-center">
 									<strong>Map</strong>
-									<span>{selectedEntry.presentation?.mapImage || "Map pending"}</span>
+									<span>{visibleEntry.presentation?.mapImage || "Map pending"}</span>
 								</div>
 							{/if}
 						</div>
 
-						{#if selectedEntry.presentation?.mapImageCaption}
-							<p class="card-copy pedia-infobox-caption">{selectedEntry.presentation.mapImageCaption}</p>
+						{#if visibleEntry.presentation?.mapImageCaption}
+							<p class="card-copy pedia-infobox-caption">{visibleEntry.presentation.mapImageCaption}</p>
 						{/if}
 
-						<!-- {#if hasWorkingImage(selectedEntry.presentation?.iconImageUrl)}
+						<!-- {#if hasWorkingImage(visibleEntry.presentation?.iconImageUrl)}
 							<div class="pedia-infobox-icon overflow-hidden">
 								<img
-									src={selectedEntry.presentation.iconImageUrl}
-									alt={`${selectedEntry.title} icon`}
+									src={visibleEntry.presentation.iconImageUrl}
+									alt={`${visibleEntry.title} icon`}
 									loading="lazy"
 									referrerpolicy="no-referrer"
-									onerror={() => markImageFailed(selectedEntry.presentation.iconImageUrl)}
+									onerror={() => markImageFailed(visibleEntry.presentation.iconImageUrl)}
 								/>
 							</div>
 						{/if} -->
 
 						<div class="pedia-infobox-rows">
-							{#each infoboxRows(selectedEntry) as row (row.label)}
+							{#each infoboxRows(visibleEntry) as row (row.label)}
 								<div class="pedia-infobox-row">
 									<strong>{row.label}</strong>
 									{#if row.values?.length > 1}
 										<div class="pedia-infobox-values">
 											{#each row.values as value (`${row.label}-${value}`)}
 												<span class="negative-margin pedia-infobox-value">
-													<PediaInlineText text={value} templateRefs={infoboxRowTemplateRefs(selectedEntry, { ...row, value })} />
+													<PediaInlineText text={value} templateRefs={infoboxRowTemplateRefs(visibleEntry, { ...row, value })} />
 													{#if infoboxColorSwatch(value)}
 														<span class="pedia-color-swatch-dot" style={`--swatch:${infoboxColorSwatch(value)}`} aria-hidden="true"></span>
 													{/if}
@@ -5726,7 +5772,7 @@
 										</div>
 									{:else}
 										<span class="pedia-infobox-value">
-											<PediaInlineText text={row.value} templateRefs={infoboxRowTemplateRefs(selectedEntry, row)} />
+											<PediaInlineText text={row.value} templateRefs={infoboxRowTemplateRefs(visibleEntry, row)} />
 											{#if infoboxColorSwatch(row.value)}
 												<span class="pedia-color-swatch-dot" style={`--swatch:${infoboxColorSwatch(row.value)}`} aria-hidden="true"></span>
 											{/if}
@@ -5736,10 +5782,10 @@
 							{/each}
 						</div>
 
-						<!-- {#if selectedEntry.identity?.requiredContent?.length}
+						<!-- {#if visibleEntry.identity?.requiredContent?.length}
 							<div class="pedia-required-note">
 								<strong class="card-title">Requires</strong>
-								<p class="card-copy">{selectedEntry.identity.requiredContent.join(", ")}</p>
+								<p class="card-copy">{visibleEntry.identity.requiredContent.join(", ")}</p>
 							</div>
 						{/if} -->
 					</aside>

@@ -11,7 +11,7 @@ const sections = [
 	["Dawn of Man", "dawnOfMan", ["blessing", "introduction", "defeat"]],
 	["Peace music", "music.peace", ["title", "credit", "url"]],
 	["War music", "music.war", ["title", "credit", "url"]],
-	["Page details", "", ["nameLists", "credits", "collections", "categories", "navTemplate", "templateRefs"]],
+	["Page details", "", ["nameLists", "credits", "collections", "categories", "navTemplate", "templateRefs", "versionSet"]],
 ];
 const uniqueFields = ["slot", "name", "replaces", ["art", "artUrl"], "artCredit", "body", "civilopedia", "bullets", "footnotes", "templateRefs"];
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -19,7 +19,7 @@ const at = (entry, path) => path.reduce((value, key) => value?.[key], entry);
 const labelOf = key => (key[0].toUpperCase() + key.slice(1)).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/Url\b/i, "URL");
 const hasValue = value => value != null && value !== "" && (!Array.isArray(value) || value.length > 0);
 
-export function buildReimportChanges(current, incoming) {
+export function buildReimportChanges(current, incoming, exported) {
 	const changes = [];
 	function fields(section, path, before, after, keys) {
 		for (const field of keys) {
@@ -54,9 +54,20 @@ export function buildReimportChanges(current, incoming) {
 		const index = matches.get(i);
 		const section = "Unique: " + (item.name || item.slot || i + 1);
 		if (index === undefined) changes.push({ section, label: "Add unique", addUnique: true, before: [], after: [item] });
-		else fields(section, ["uniques", index], old[index], item, uniqueFields);
+		else {
+			const keys = item.slot === "unique component" && old[index].slot ? uniqueFields.filter(field => field !== "slot") : uniqueFields;
+			fields(section, ["uniques", index], old[index], item, keys);
+		}
 	});
-	return changes;
+	if (!exported) return changes;
+	// Ignore differences introduced by rendering and parsing our own markup,
+	// such as a derived image URL replacing a manually curated one.
+	const unchanged = new Set(buildReimportChanges(current, exported).map(reimportSignature));
+	return changes.filter(change => !unchanged.has(reimportSignature(change)));
+}
+
+function reimportSignature(change) {
+	return JSON.stringify([change.path, change.names, change.addUnique, change.after]);
 }
 
 export function applyReimportChanges(current, changes) {

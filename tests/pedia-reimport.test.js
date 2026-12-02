@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildReimportChanges, applyReimportChanges } from "../src/lib/utils/pediaReimport.js";
-import { createPediaEntryFromWikiMarkup, normalizePediaEntry } from "../src/lib/utils/moddedCivsPedia.js";
+import { createPediaEntryFromWikiMarkup, normalizePediaEntry, renderWikiMarkupFromEntry } from "../src/lib/utils/moddedCivsPedia.js";
 
 test("partial wiki reimport only changes checked fields and never writes into the baseline", async () => {
 	const current = normalizePediaEntry({
@@ -44,4 +44,19 @@ test("empty or omitted fields are retained, but an explicit negative mod support
 	const incoming = normalizePediaEntry({ modSupport: { piety: false } });
 	const changes = buildReimportChanges(current, incoming);
 	assert.deepEqual(applyReimportChanges(current, changes), { ...current, modSupport: { piety: false, ynaemp: true } });
+});
+
+test("reviewing an edited export offers wiki edits and preserves draft-only values", async () => {
+	const current = normalizePediaEntry({
+		title: "Draft civilization", leader: "Draft leader", identity: { capital: "Old capital" },
+		source: { wikiPageTitle: "Custom article title", directDownload: "/manual-download" },
+		overview: { leader: { url: "https://example.org/lore" } },
+	});
+	const markup = renderWikiMarkupFromEntry(current);
+	const exported = normalizePediaEntry(await createPediaEntryFromWikiMarkup(markup));
+	assert.deepEqual(buildReimportChanges(current, exported, exported), []);
+	const incoming = normalizePediaEntry(await createPediaEntryFromWikiMarkup(markup.replace("|capital = Old capital", "|capital = New capital")));
+	const changes = buildReimportChanges(current, incoming, exported);
+	assert.deepEqual(changes.map(change => change.names), [["capital"]]);
+	assert.deepEqual(applyReimportChanges(current, changes), { ...current, identity: { ...current.identity, capital: "New capital" } });
 });

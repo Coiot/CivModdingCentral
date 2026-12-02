@@ -1,0 +1,364 @@
+{
+  "id": "civ-chihuahua-francisco-pancho-villa",
+  "slug": "chihuahua-francisco-pancho-villa",
+  "kind": "civilization",
+  "title": "Chihuahua",
+  "leader": "Francisco \"Pancho\" Villa",
+  "authors": [
+    "Orangechrisy"
+  ],
+  "summary": "Chihuahua led by Pancho Villa is a custom civilization by Orangechrisy, with contributions from RawSasquatch and Lasqueto.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Chihuahua (Pancho Villa)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Chihuahua_(Pancho_Villa)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3845045942",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "24 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "Chihuahua",
+    "adjectives": "Villista",
+    "capital": "Chihuahua",
+    "bias": "Avoid Hills, Forest, and Jungle",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Republic",
+      "Nomadic"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "VillaMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/VillaMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "Chihuahua.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/4/48/Chihuahua.png/revision/latest?format=original",
+    "leaderSceneImage": "PanchoVillaLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/39/PanchoVillaLS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by RawSasquatch",
+    "colors": {
+      "background": "#DEC08C",
+      "icon": "#731B09"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Chihuahua",
+      "url": "https://en.wikipedia.org/wiki/Chihuahua_(state)",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Pancho Villa",
+      "body": "Francisco \"Pancho\" Villa was one of the most legendary figures of the Mexican Revolution who lead one of the largest revolutionary forces in Latin American history. Starting life as a bandit, Villa ended up joining Francisco Madero's revolutionary army in the north of Chihuahua, quickly showing himself to be a capable leader. He played a key role in the victory of the first Battle of Ciudad Juárez and causing Porfirio Díaz to resign. During the interim presidency and Madero's own presidency, Villa would come into conflict with Madero due to Madero's lacking follow-through of the radical desires of his own revolutionaries. Pancho Villa's allegencies for the next few years would vary, going back to support Madero against Orozco's rebellion, fighting for Carranza against Huerta after the Ten Tragic Days, and then fighting against Carranza. During this time he saw his greatest relevancy, with his División del Norte becoming a massive armed force, well loved by those across the country, becoming governor of Chihuahua, and in the media spotlight both in Mexico and in the USA. His success could not go forever though, as Obregon's modern strategies countered his forces well and led to a rapid shrinking of the Villistas. After years of small-scale banditry, Obregon's ascension to the Presidency brought a peace deal to Villa, offering him a stipend and place to retire, and three years later bullets into his body. In the century since his assassination, Pancho Villa maintained his prominence and avoided any appropriation by the government, being seen as an almost mythical figure who fought relentlessly for the people.",
+      "url": "https://en.wikipedia.org/wiki/Pancho_Villa"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "The true star of the Revolution, Pancho Villa you were able to become a legendary figure in both Mexico and America through your larger than life presence. It is safe to say everyone was entranced with you, leading to you being able to star in a number of film documentaries about the Revolution, and a great number of actors would attempt to portray your visage on the silver screen long beyond your own time. A time that was stopped too short, as after fighting for Madero against Díaz, against Madero, for Carranza against Huerta, and against Carranza, even a brokered peace with Obregón could not stop the government from feeling the need to end any opposition there may be.\nVilla, you were called many names, but it is time for you to take the mantle of Hero once more. Can you fight for your freedoms no matter the enemy? Can you stand atop the world as a star among stars? Can you build a civilization that will stand the test of time?",
+    "introduction": "I, Pancho Villa, am a loyal man that destiny has brought the world to fight for the good of the poor and I will never betray nor forget my duty.",
+    "defeat": "Don't let it end like this. Tell them I said something."
+  },
+  "templateRefs": [
+    {
+      "label": "Movement",
+      "template": "Moves Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_MOVES",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Culture",
+      "template": "Culture Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_CULTURE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Great People",
+      "template": "Great Person Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "Centaur of the North",
+      "replaces": "",
+      "art": "PanchoVilla.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/5f/PanchoVilla.png/revision/latest?format=original",
+      "artCredit": "Art by RawSasquatch",
+      "body": "Great People expended in or near enemy territory during war spawn Rebels near enemy Cities. Mounted Units gain extra {{Moves Icon}}Movement on Open Terrain and suffer no penalty attacking Cities.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Movement",
+          "template": "Moves Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_MOVES",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Dorado",
+      "replaces": "Cavalry",
+      "art": "Dorado.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/18/Dorado.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "May Pillage without expending Movement.",
+        "Pillaging tiles adjacent to a City damages that City and grants {{Culture Icon}}Culture and {{Great Person Icon}}Great Musician Points."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Culture",
+          "template": "Culture Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Great People",
+          "template": "Great Person Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Train Hospital",
+      "replaces": "",
+      "art": "TrainHospital.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/0b/TrainHospital.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Standalone Civilian Unit.",
+        "Unlocked at Scientific Theory.",
+        "Heals adjacent Units and grants additional {{Moves Icon}}Movement to Units on or adjacent to Roads or Railroads.",
+        "May use enemy Roads and Railroads."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Movement",
+          "template": "Moves Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_MOVES",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Chihuahua",
+        "Ciudad Juárez",
+        "Tierra Blanca",
+        "Parral",
+        "Torreón",
+        "Zacatecas",
+        "Namiquipa",
+        "Aguascalientes",
+        "San Juan del Rio",
+        "Jiménez",
+        "Durango",
+        "Naica",
+        "Camargo",
+        "El Paso",
+        "Saltillo",
+        "Ojinaga",
+        "Columbus",
+        "Pilar de Conchos",
+        "Gómez Palacio",
+        "Canutillo",
+        "Lerdo",
+        "Palomas",
+        "Bachínava",
+        "Guerrero",
+        "Nuevo Casas Grandes",
+        "Santa Isabel",
+        "Durango",
+        "San Andrés",
+        "Paredón",
+        "San Miguel de Allende",
+        "Meoqui",
+        "Aldama",
+        "Santa Bárbara",
+        "Ciudad Madera",
+        "Cruces",
+        "San Buenaventura",
+        "Galeana",
+        "Janos",
+        "Ascensión",
+        "Satevó",
+        "Valle de Zaragoza",
+        "Matamoros",
+        "San Francisco del Oro",
+        "Guachochi",
+        "Coronado",
+        "Mariano Balleza",
+        "El Vergel",
+        "Santa Eulalia",
+        "Belem",
+        "Mexico City"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Arango",
+        "Julio Cárdenas",
+        "Helene Pontipirani",
+        "Nellie Campobello",
+        "Antonio Banderas",
+        "María Quinteras de Meras",
+        "Wallace Beery",
+        "Florencia Antillón",
+        "Rodolfo Fierro",
+        "Tomás Urbina"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'La Cucaracha' arranged by Naohiro Iwai",
+      "credit": "",
+      "url": ""
+    },
+    "war": {
+      "title": "'La Cucaracha' performed by Capital City Symphony",
+      "credit": "",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Design, Code, Map, everything else not specified"
+    },
+    {
+      "name": "RawSasquatch",
+      "role": "LS + Leader Icon"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "Dorado Icon, Civ Icon"
+    },
+    {
+      "name": "Tangjinfeng & Porkbean",
+      "role": "UU Models"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav"
+    ],
+    "wikiRevisionId": 54485
+  }
+}

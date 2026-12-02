@@ -1,0 +1,360 @@
+{
+  "id": "civ-morelos-commune-emiliano-zapata-salazar",
+  "slug": "morelos-commune-emiliano-zapata-salazar",
+  "kind": "civilization",
+  "title": "Morelos Commune",
+  "leader": "Emiliano Zapata Salazar",
+  "authors": [
+    "Orangechrisy",
+    "Coiot"
+  ],
+  "summary": "Morelos led by Emiliano Zapata is a custom civilization by Orangechrisy and Coiot, with contributions from Lasqueto and Senshi.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Morelos (Emiliano Zapata)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Morelos_(Emiliano_Zapata)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3845555649",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "25 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "Morelos Commune",
+    "adjectives": "Zapatista",
+    "capital": "Tlaltizapán",
+    "bias": "Avoid Desert and Tundra",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Revolutionary",
+      "Republic"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "ZapataMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/4/42/ZapataMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "Morelos.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/99/Morelos.png/revision/latest?format=original",
+    "leaderSceneImage": "ZapataLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/7/77/ZapataLS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by Orangechrisy and Lasqueto",
+    "colors": {
+      "background": "#AB3D32",
+      "icon": "#180101"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Morelos",
+      "url": "https://en.wikipedia.org/wiki/Morelos_Commune",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Emiliano Zapata",
+      "body": "Born to Gabriel Zapata and Cleofas Jertrudiz Salazar, Emiliano Zapata Salazar was one of nine other siblings on a hacienda in Anenecuilco, Morelos. While working on the hacienda, the Zapata's were well-off compared to their peers, though they all lived through the struggles of their land having been taken from them. Zapata had a small amount of education and could reportedly speak Nahuatl fluently. He worked as a farmer and horse trainer, growing watermelons as a cash crop and becoming a skilled horseman. When Zapata was only 13 he was one of a few community members sent as a delegation to meet with Díaz in regards to land seizures. Díaz had promised to help them favorably and then proceeded to have them arrested and conscript Zapata into the Federal Army. Years later Zapata would intersect with the Dictator's family once again as he ended up working as a horse trainer for Díaz' son-in-law Ignacio de la Torre y Mier for half a year. Mier was a closeted homosexual, this was a few years after the Dance of the 41 in 1901, and Mier's wife stated that she had seen the two men being intimate at one point (Zapata would also still go on to have at least 14 children with 9 women and further relationships with many more). Nonetheless, even the alleged relationship did not sway Zapata's opinions towards Díaz and the harm he had caused towards the peasantry.",
+      "url": "https://en.wikipedia.org/wiki/Emiliano_Zapata"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "Zapata vive! Your legacy preceeds you, mythic hero of the Revolution. No one embodied the revolutionary spirit and ardent beliefs as you did, and for that you continue to be seen as one of the most iconic and beloved figures of the era, with only that of your tenuous ally Pancho Villa seen similarly. Your struggle for agrarian reform and an end to the oppressive systems that had so long plagued Mexico put you in stark contrast to so many of the other revolutionary leaders who shied away from radical ideas once in power, but you fought against them all and called out their failure to give the people what they so desperately needed. Even long after your death, your movement remained influential, and in 1994 another radical revolt in the south would take on the mantle of neozapatismo, rising up against the aging neoliberal state.\nZapata, you became a martyr when your life was cut short, but the people, as they always have and continue to do, demand revolution; They demand a new era of freedom that only you can provide. Will you lead your people against the forces of oppression yet again? Will you stay true to your beliefs even after victory? Can you build a civilization that will stand the test of time?",
+    "introduction": "Land and Liberty! We are those who sacrifice themselves for the noble causes of the people.",
+    "defeat": "I'd rather die on my feet than live on my knees."
+  },
+  "templateRefs": [
+    {
+      "label": "Culture",
+      "template": "Culture Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_CULTURE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Strength",
+      "template": "Strength Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_STRENGTH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Movement",
+      "template": "Moves Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_MOVES",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "Tierra y Libertad",
+      "replaces": "",
+      "art": "Zapata.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/03/Zapata.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "+1 {{Culture Icon}}Culture on Farms and Plantations, and they heal your Units when not pillaged. Units claim enemy Farms and Plantations after being stationed on them for 5 consecutive turns.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Culture",
+          "template": "Culture Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Death Legion",
+      "replaces": "Cavalry",
+      "art": "DeathLegion.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/88/DeathLegion.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "+9% {{Strength Icon}}Combat Strength (37 vs 34).",
+        "-1 {{Moves Icon}}Movement (3 vs 4).",
+        "Ignores Terrain Cost and Zone of Control when starting a turn in friendly territory.",
+        "Can be upgraded from Workers."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Strength",
+          "template": "Strength Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_STRENGTH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Movement",
+          "template": "Moves Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_MOVES",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Soldadera",
+      "replaces": "Gatling Gun",
+      "art": "Soldadera.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/85/Soldadera.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Starts with the Medic II promotion.",
+        "May instantly repair improvements."
+      ],
+      "footnotes": [],
+      "templateRefs": []
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Tlaltizapán",
+        "Cuautla",
+        "Anenecuilco",
+        "Villa de Ayala",
+        "Cuernavaca",
+        "Puebla",
+        "Ayoxuxtla",
+        "Yautepec",
+        "Chilpancingo",
+        "Jojutla",
+        "Acapulco",
+        "Jonacatepec",
+        "Tepoztlán",
+        "Tlaquiltenango",
+        "Jiutepec",
+        "Iguala",
+        "Tetecala",
+        "Tepalcingo",
+        "Zacatepec",
+        "Puente de Ixtla",
+        "Xochitepec",
+        "Miacatlán",
+        "Tochimilco",
+        "Mazatepec",
+        "Amacuzac",
+        "Coatlán del Río",
+        "Zacualpan de Amilpas",
+        "Yecapixtla",
+        "Toluca",
+        "Axochiapan",
+        "Cuautlixco",
+        "Cocoyoc",
+        "Oaxtepec",
+        "Tlalnepantla",
+        "Milpa Alta",
+        "Huautla",
+        "Chinameca",
+        "Quilamula",
+        "Ticumán",
+        "Zacualpan",
+        "Temixco",
+        "Izúcar de Matamoros",
+        "Jolalpan",
+        "Teotlalco",
+        "Huachinantla",
+        "Atlixco",
+        "Iguala",
+        "Buenavista de Cuéllar",
+        "Xochimilco",
+        "Huitzilac",
+        "Mexico City"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Amelio Robles Ávila",
+        "Margarita Neri",
+        "Otilio Montaño Sánchez",
+        "Carmen Serdán",
+        "Felipa Ángeles",
+        "Gilardo Magaña",
+        "Ignacio de la Torre y Mier",
+        "Juana Belén Gutiérrez",
+        "El Ave Negra",
+        "Dolores Jiménez y Muro"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'Quién Sabe?'",
+      "credit": "Luis Bacalov",
+      "url": ""
+    },
+    "war": {
+      "title": "'Death Rides A Horse'",
+      "credit": "Ennio Morriccone",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Design, Code, Map, LS, everything else not specified"
+    },
+    {
+      "name": "Coiot",
+      "role": "Design, UU Flags, City List"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "Civ Icon, Leader Icon, LS help"
+    },
+    {
+      "name": "Senshi",
+      "role": "Design"
+    },
+    {
+      "name": "Bernie14",
+      "role": "Unit Models"
+    },
+    {
+      "name": "Leugi",
+      "role": "Unit Models"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Coiot",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav, CoiotNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav",
+      "CoiotNav"
+    ],
+    "wikiRevisionId": 54503
+  }
+}

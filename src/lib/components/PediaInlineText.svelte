@@ -13,7 +13,7 @@
 				<img
 					class="pedia-inline-icon"
 					src={segment.icon.imageUrls?.[0] || segment.icon.imageUrl}
-					alt={segment.text}
+					alt={segment.icon.label || segment.text}
 					title={segment.icon.template || segment.icon.label || segment.text}
 					loading="lazy"
 					referrerpolicy="no-referrer"
@@ -29,6 +29,8 @@
 						event.currentTarget.hidden = true;
 					}}
 				/>
+			{:else}
+				{segment.icon?.label || segment.text}
 			{/if}
 		{:else}
 			{segment.text}

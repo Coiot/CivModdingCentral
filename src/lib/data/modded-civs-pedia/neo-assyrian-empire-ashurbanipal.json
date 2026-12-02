@@ -1,0 +1,497 @@
+{
+  "id": "civ-neo-assyrian-empire-ashurbanipal",
+  "slug": "neo-assyrian-empire-ashurbanipal",
+  "kind": "civilization",
+  "title": "Neo-Assyrian Empire",
+  "leader": "Ashurbanipal",
+  "authors": [
+    "Firaxis"
+  ],
+  "summary": "Assyria led by Ashurbanipal is a civilization available in vanilla Civilization V. It requires the Brave New World expansion pack.\nUsing JFD's Assyria (Tiglath-Pileser III) replaces the Siege Tower with a new unique unit.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Assyria (Ashurbanipal)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Assyria_(Ashurbanipal)",
+    "workshopUrl": "",
+    "directDownload": "",
+    "version": "",
+    "lastUpdated": "",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "Assyrian Empire",
+    "adjectives": "Assyrian",
+    "capital": "Assur",
+    "bias": "Avoid Tundra",
+    "religion": [
+      "Zoroastrianism",
+      "Ashurism (HR)"
+    ],
+    "government": [
+      "Monarchy"
+    ],
+    "culture": "Mesopotamic",
+    "mapLabelsLanguage": "Arabian",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "Mapassyria.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/98/Mapassyria.png/revision/latest?format=original",
+    "mapImageCaption": "Map by Firaxis",
+    "iconImage": "Assyria.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9e/Assyria.png/revision/latest?format=original",
+    "leaderSceneImage": "ashur.jpg",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/65/Ashur.jpg/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by Firaxis",
+    "colors": {
+      "background": "#fff4ae",
+      "icon": "#ffa90d"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Assyria",
+      "url": "https://en.wikipedia.org/wiki/Assyria",
+      "body": "The many ancient kingdoms of Assyria, long since swept into the dust of history, were at various times among the most prosperous and powerful of any on Earth. Centered in the heart of Mesopotamia (modern northern Iraq), Assyria was founded by Semitic descendants of Akkadian and Sumerian refugees following the collapse of the Akkadian Empire c. 2154 BC, whose languages and customs slowly coalesced into two distinct Mesopotamian peoples: the Assyrians in the north and Babylonians in the south. Despite a number of initial attempts at forming an independent kingdom, the Assyrians were continually thwarted by the expansion of their neighbors, particularly Babylon. Eventually, commencing with the near-legendary Tudiya, Assyrian kings succeeded in establishing a great empire - and on more than one occasion Assyria was the most powerful state in the region. However, Assyria also continued to suffer at the hands of neighboring rivals, and by the late 6th century BC, the empire was no more."
+    },
+    "leader": {
+      "title": "Ashurbanipal",
+      "body": "Ashurbanipal, King of Assyria for over 40 years during the mid-7th century BC, is most famously noted in history for his seemingly unquenchable thirst for knowledge, which he sustained through both careful negotiation and ruthless conquest. Whether through direct conflict or simply the threat of violence against those who refused him, Ashurbanipal sought to gather the texts and histories of a wide range of cultures and civilizations surrounding his empire. In forming the great archive of cuneiform manuscripts and stone tablets that bears his name, Ashurbanipal established one of the most remarkable libraries of ancient material found anywhere in the world. Aside from his scholarly pursuits, Ashurbanipal was also known to be a fearsome warrior, who deftly managed both the military and administrative tasks required of him. As an intimidating force with both the intellect and might to lead the formidable Neo-Assyrian Empire, Ashurbanipal's legacy as one of Assyria's greatest kings has endured for more than two thousand years.",
+      "url": "https://en.wikipedia.org/wiki/Ashurbanipal"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "The people bow to your esteemed will, o wise and illustrious King Ashurbanipal of Assyria. Across the world, you are known as both a scholar and a warrior, and yet the legends represent merely a glimmer of your true ambition. Although your enemies cowered at the thought of your ferocity in conquest, you were most proud of your intellectual pursuits. Your thirst for knowledge led to your establishment of the royal library at Nineveh, which came to represent one of the greatest collections of ancient texts and tablets found anywhere in the world - securing your legacy as one of Assyria's greatest kings.\nWise and fearsome king, the time has come for you to return the kingdom of Assyria to its greatest heights. Will you once again strive to acquire the knowledge and histories of all the world's peoples? Can you build a civilization that will stand the test of time?",
+    "introduction": "Audio: I welcome you to the great kingdom of Assyria...have you come to view my library?\nText: Greetings from Assyria! I hope to learn the histories of your people.",
+    "defeat": "Audio: We may be defeated, but our legacy will live on in the written word!\nText: You have bested my forces...perhaps it was I that underestimated you."
+  },
+  "templateRefs": [
+    {
+      "label": "Strength",
+      "template": "Strength Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_STRENGTH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Great Work",
+      "template": "Great Work Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Gold",
+      "template": "Gold Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GOLD",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Magistrates",
+      "template": "Magistrates Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Magistrates_Icon",
+      "imageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/01/Magistrates.png/revision/latest?format=original",
+      "imageUrls": [
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/01/Magistrates.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/56/MagistratesIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "Treasures of Nineveh",
+      "replaces": "",
+      "art": "Ashurbanipal.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/98/Ashurbanipal.png/revision/latest?format=original",
+      "artCredit": "Art by Firaxis",
+      "body": "When a city is conquered, gain a free Technology already discovered by its owner. (Gaining a city through a trade deal does not count. Can only occur once per enemy city.)",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": []
+    },
+    {
+      "slot": "unique unit",
+      "name": "Siege Tower",
+      "replaces": "Catapult",
+      "art": "Siegetower.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/Siegetower.png/revision/latest?format=original",
+      "artCredit": "Art by Firaxis",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Grants a 50% combat bonus vs cities to units within 2 tiles",
+        "Starts with the Cover I promotion",
+        "+70% {{Strength Icon}}Combat Strength (12 vs 7)",
+        "+1 Sight",
+        "May only melee attack cities"
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Strength",
+          "template": "Strength Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_STRENGTH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique building",
+      "name": "Royal Library",
+      "replaces": "Library",
+      "art": "Royallibrary.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e0/Royallibrary.png/revision/latest?format=original",
+      "artCredit": "Art by Firaxis",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Has a slot for a {{Great Work Icon}}Great Work of Writing, which grants newly trained units +10 Experience when filled"
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Great Work",
+          "template": "Great Work Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "vanilla-civilizations",
+      "title": "Vanilla Civilizations",
+      "sourceTemplate": "Vanillanav",
+      "imageURL": "",
+      "blurb": "",
+      "links": [],
+      "colors": {
+        "background": "#715d38",
+        "accent": "#d8b56a"
+      }
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Assur",
+        "Nineveh",
+        "Nimrud",
+        "Kar-Tukulti-Ninurta",
+        "Dur-Sharrukin",
+        "Halab",
+        "Carchemish",
+        "Kanesh",
+        "Harran",
+        "Imgur-Enlil",
+        "Shubat-Enlil",
+        "Qatna",
+        "Sareisa",
+        "Sam al",
+        "Qarqar",
+        "Til Barsip",
+        "Sultantepe",
+        "Erbil",
+        "Hamath",
+        "Guzana",
+        "Turuspa",
+        "Nasibina",
+        "Arpad",
+        "Kelashin",
+        "Tadmor",
+        "Urartu",
+        "Sabata",
+        "Hit"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Adapa",
+        "Kubaba",
+        "Nabu",
+        "Nergal",
+        "Ninlil",
+        "Ninurta",
+        "Nisroch",
+        "Shamash",
+        "Pazuzu",
+        "Qingu"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "\"Ancient Assyrian Chant\"",
+      "credit": "Geoff Knorr",
+      "url": ""
+    },
+    "war": {
+      "title": "\"Ancient Assyrian Chant\"",
+      "credit": "Geoff Knorr",
+      "url": ""
+    }
+  },
+  "modSupport": {},
+  "credits": [
+    {
+      "name": "Firaxis",
+      "role": "Author"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Vanilla Civilizations",
+    "Brave New World",
+    "Mesopotamic Cultures"
+  ],
+  "navTemplate": "Vanillanav",
+  "issues": [
+    "Unresolved templates: Vanillanav, JFDnav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "",
+    "updatedAt": "",
+    "unresolvedTemplates": [
+      "Vanillanav",
+      "JFDnav"
+    ],
+    "wikiRevisionId": 47731
+  },
+  "versionSet": {
+    "scope": "uniques",
+    "baseLabel": "Vanilla",
+    "alternatives": [
+      {
+        "label": "with JFD's Assyria (Tiglath-Pileser III) installed",
+        "overrides": {
+          "uniques": [
+            {
+              "slot": "unique ability",
+              "name": "Treasures of Nineveh",
+              "replaces": "",
+              "art": "Ashurbanipal.png",
+              "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/98/Ashurbanipal.png/revision/latest?format=original",
+              "artCredit": "Art by Firaxis",
+              "body": "When a city is conquered, gain a free Technology already discovered by its owner. (Gaining a city through a trade deal does not count. Can only occur once per enemy city.)",
+              "civilopedia": "",
+              "bullets": [],
+              "footnotes": [],
+              "templateRefs": []
+            },
+            {
+              "slot": "unique unit",
+              "name": "Qurubuti",
+              "replaces": "Swordsman",
+              "art": "JFDQurubutiIcon.png",
+              "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/7/71/JFDQurubutiIcon.png/revision/latest?format=original",
+              "artCredit": "Art by Grant",
+              "body": "",
+              "civilopedia": "",
+              "bullets": [
+                "Initimidates (-15% {{Strength Icon}}Combat Strength) nearby enemy units whilst beginning its turn garrisoned in the {{Capital}}Capital or a former {{Capital}}Capital.",
+                "Does not require {{Iron Icon}}Iron to be trained."
+              ],
+              "footnotes": [],
+              "templateRefs": [
+                {
+                  "label": "Strength",
+                  "template": "Strength Icon",
+                  "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+                  "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+                  "imageUrls": [
+                    "/img/pedia-game-icons.svg#ICON_STRENGTH",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+                  ]
+                },
+                {
+                  "label": "Capital",
+                  "template": "Capital",
+                  "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Capital",
+                  "imageUrl": "/img/pedia-game-icons.svg#ICON_CAPITAL",
+                  "imageUrls": [
+                    "/img/pedia-game-icons.svg#ICON_CAPITAL",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6e/Capital.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/CapitalIcon.png/revision/latest?format=original"
+                  ]
+                },
+                {
+                  "label": "Iron",
+                  "template": "Iron Icon",
+                  "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Iron_Icon",
+                  "imageUrl": "/img/pedia-game-icons.svg#ICON_RES_IRON",
+                  "imageUrls": [
+                    "/img/pedia-game-icons.svg#ICON_RES_IRON",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/13/Iron_Icon.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/4/45/Iron.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/ff/IronIcon.png/revision/latest?format=original"
+                  ]
+                }
+              ]
+            },
+            {
+              "slot": "unique building",
+              "name": "Royal Library",
+              "replaces": "Library",
+              "art": "Royallibrary.png",
+              "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e0/Royallibrary.png/revision/latest?format=original",
+              "artCredit": "Art by Firaxis",
+              "body": "",
+              "civilopedia": "",
+              "bullets": [
+                "Has a slot for a {{Great Work Icon}}Great Work of Writing, which grants newly trained units +10 Experience when filled"
+              ],
+              "footnotes": [],
+              "templateRefs": [
+                {
+                  "label": "Great Work",
+                  "template": "Great Work Icon",
+                  "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
+                  "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+                  "imageUrls": [
+                    "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+                    "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
+                  ]
+                }
+              ]
+            }
+          ],
+          "templateRefs": [
+            {
+              "label": "Strength",
+              "template": "Strength Icon",
+              "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Strength_Icon",
+              "imageUrl": "/img/pedia-game-icons.svg#ICON_STRENGTH",
+              "imageUrls": [
+                "/img/pedia-game-icons.svg#ICON_STRENGTH",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/Strength.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/15/StrengthIcon.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/be/CombatStrength.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a9/CombatStrengthIcon.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e2/Combatstrength.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/3d/CombatstrengthIcon.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/66/Defense.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/61/DefenseIcon.png/revision/latest?format=original"
+              ]
+            },
+            {
+              "label": "Capital",
+              "template": "Capital",
+              "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Capital",
+              "imageUrl": "/img/pedia-game-icons.svg#ICON_CAPITAL",
+              "imageUrls": [
+                "/img/pedia-game-icons.svg#ICON_CAPITAL",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6e/Capital.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/CapitalIcon.png/revision/latest?format=original"
+              ]
+            },
+            {
+              "label": "Iron",
+              "template": "Iron Icon",
+              "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Iron_Icon",
+              "imageUrl": "/img/pedia-game-icons.svg#ICON_RES_IRON",
+              "imageUrls": [
+                "/img/pedia-game-icons.svg#ICON_RES_IRON",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/13/Iron_Icon.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/4/45/Iron.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/ff/IronIcon.png/revision/latest?format=original"
+              ]
+            },
+            {
+              "label": "Great Work",
+              "template": "Great Work Icon",
+              "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
+              "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+              "imageUrls": [
+                "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
+              ]
+            },
+            {
+              "label": "Gold",
+              "template": "Gold Icon",
+              "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+              "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+              "imageUrls": [
+                "/img/pedia-game-icons.svg#ICON_GOLD",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+              ]
+            },
+            {
+              "label": "Magistrates",
+              "template": "Magistrates Icon",
+              "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Magistrates_Icon",
+              "imageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/01/Magistrates.png/revision/latest?format=original",
+              "imageUrls": [
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/01/Magistrates.png/revision/latest?format=original",
+                "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/56/MagistratesIcon.png/revision/latest?format=original"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

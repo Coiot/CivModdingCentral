@@ -22,7 +22,7 @@
 		<h3 tabindex="-1" bind:this={heading}>Review changes</h3>
 		<span>{changes.length} proposed · {selected.length} selected</span>
 	</header>
-	<p>Only checked changes will be saved. Fields and uniques missing from the markup are kept.</p>
+	<p>Checked changes are applied to your draft. Fields and uniques missing from the markup are kept.</p>
 	<fieldset disabled={busy}>
 		<legend>Proposed changes</legend>
 		{#each sections as [section, indices] (section)}
@@ -40,7 +40,7 @@
 	</fieldset>
 	<footer>
 		<button type="button" class="pedia-button" disabled={busy || !canApply || !selected.length} onclick={() => onapply(changes.filter((_, i) => selected.includes(i)))}>
-			{busy ? "Saving..." : `Apply ${selected.length} selected ${selected.length === 1 ? "change" : "changes"}`}
+			Apply {selected.length} selected {selected.length === 1 ? "change" : "changes"} to draft
 		</button>
 		<button type="button" class="pedia-button pedia-button-secondary" disabled={busy} onclick={oncancel}>Cancel preview</button>
 	</footer>

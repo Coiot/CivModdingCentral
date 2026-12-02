@@ -1,5 +1,5 @@
 <script>
-	import PediaInlineText from "./PediaInlineText.svelte";
+	import { pediaIconMarkup } from "../data/pediaInlineIcons.js";
 
 	let { visible = false, options = [], fieldLabel = "", fieldValue = "", activeIndex = 0, onSelect = () => {} } = $props();
 </script>
@@ -27,8 +27,8 @@
 						class:active={index === activeIndex}
 						class="pedia-inline-icon-popover-chip"
 						onmousedown={(event) => event.preventDefault()}
-						onclick={() => onSelect(icon.template)}
-						title={`Insert {{${icon.template}}}`}
+						onclick={() => onSelect(icon)}
+						title={`Insert ${pediaIconMarkup(icon)}`}
 					>
 						<span class="pedia-inline-icon-popover-media">
 							{#if icon.imageUrl}
@@ -55,7 +55,7 @@
 						</span>
 						<span class="pedia-inline-icon-popover-copy">
 							<strong>{icon.label}</strong>
-							<code>{`{{${icon.template}}}`}</code>
+							<code>{pediaIconMarkup(icon)}</code>
 						</span>
 					</button>
 				</div>

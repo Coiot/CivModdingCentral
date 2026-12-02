@@ -11,9 +11,10 @@
   "summary": "The Pomo led by Essie Parrish are a custom civilization mod by Coiot and Orangechrisy, with contributions from DarthKyofu.",
   "source": {
     "type": "wiki",
-    "wikiPageTitle": "The Pomo",
-    "wikiUrl": "",
+    "wikiPageTitle": "The Pomo (Essie Parrish)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/The_Pomo_(Essie_Parrish)",
     "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3486046956",
+    "directDownload": "",
     "version": "v 1",
     "lastUpdated": "May 2025",
     "modFolderName": ""
@@ -28,7 +29,9 @@
       "Bole Maru (California Religions)",
       "Kuksu (California Religions)"
     ],
-    "government": "Tribal Confederacy",
+    "government": [
+      "Tribal Confederacy"
+    ],
     "culture": "Great Plains",
     "mapLabelsLanguage": "First Americans",
     "requiredContent": [
@@ -37,12 +40,12 @@
   },
   "presentation": {
     "mapImage": "PomoMap.png",
-    "mapImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/PomoMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/7/79/PomoMap.png/revision/latest?format=original",
     "mapImageCaption": "Map by Orangechrisy",
     "iconImage": "Pomo.png",
-    "iconImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Pomo.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/30/Pomo.png/revision/latest?format=original",
     "leaderSceneImage": "PomoDiplo.png",
-    "leaderSceneImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/PomoDiplo.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/0/0b/PomoDiplo.png/revision/latest?format=original",
     "leaderSceneArtCredit": "Art by DarthKyofu",
     "colors": {
       "background": "#d6683f",
@@ -71,112 +74,121 @@
       "label": "Great People",
       "template": "Great Person Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
-      "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatperson.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
       "imageUrls": [
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatperson.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPeople.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPeopleIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatpeople.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatpeopleIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPerson.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPersonIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatpersonIcon.png"
+        "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Movement",
       "template": "Moves Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
-      "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Moves.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
       "imageUrls": [
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Moves.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Movement.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MovementIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MovesIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Move.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MoveIcon.png"
+        "/img/pedia-game-icons.svg#ICON_MOVES",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Trade Routes",
       "template": "Trade Route Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Trade_Route_Icon",
-      "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Traderoute.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_INTERNATIONAL_TRADE",
       "imageUrls": [
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Traderoute.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRoutes.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRoutesIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Traderoutes.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TraderoutesIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRoute.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRouteIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TraderouteIcon.png"
+        "/img/pedia-game-icons.svg#ICON_INTERNATIONAL_TRADE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b2/Traderoute.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/TradeRoutes.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/53/TradeRoutesIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Traderoutes.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a7/TraderoutesIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/bb/TradeRoute.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/TradeRouteIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/24/TraderouteIcon.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Food",
       "template": "Food Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
-      "imageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
       "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_FOOD",
         "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Food.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FoodIcon.png"
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Faith",
       "template": "Faith Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Faith_Icon",
-      "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FaithIcon.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_PEACE",
       "imageUrls": [
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FaithIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Faith.png"
+        "/img/pedia-game-icons.svg#ICON_PEACE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/FaithIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e6/Faith.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Culture",
       "template": "Culture Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
-      "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CultureIcon.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
       "imageUrls": [
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CultureIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Culture.png"
+        "/img/pedia-game-icons.svg#ICON_CULTURE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Gold",
       "template": "Gold Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
-      "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Gold.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
       "imageUrls": [
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Gold.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GoldIcon.png"
+        "/img/pedia-game-icons.svg#ICON_GOLD",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Citizens",
       "template": "Citizen",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Citizen",
-      "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Citizen.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CITIZEN",
       "imageUrls": [
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Citizen.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Citizens.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CitizensIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CitizenIcon.png"
+        "/img/pedia-game-icons.svg#ICON_CITIZEN",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/dd/Citizen.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6a/Citizens.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d5/CitizensIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/da/CitizenIcon.png/revision/latest?format=original"
       ]
     },
     {
       "label": "Great Work",
       "template": "Great Work Icon",
       "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
-      "imageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
       "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
         "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatwork.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatWork.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatWorkIcon.png",
-        "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatworkIcon.png"
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
       ]
     }
   ],
@@ -186,72 +198,77 @@
       "name": "Spirits of the Four Directions",
       "replaces": "",
       "art": "PomoEP.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/PomoEP.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c2/PomoEP.png/revision/latest?format=original",
       "artCredit": "Art by DarthKyofu",
       "body": "Gain a different bonus depending on the direction of the last converted city.",
       "civilopedia": "",
       "bullets": [
         "South: Units heal +10 HP when healing.",
-        "East: +20% {{Great Person Icon}} Great People generation.",
-        "North: At the start of the turn, Religious units give nearby units +1 {{Moves Icon}} Movement.",
-        "West: {{Trade Route Icon}} Trade Routes in Cities give +5% {{Food Icon}} Growth to that city."
+        "East: +20% {{Great Person Icon}}Great People generation.",
+        "North: At the start of the turn, Religious units give nearby units +1 {{Moves Icon}}Movement.",
+        "West: {{Trade Route Icon}}Trade Routes in Cities give +5% {{Food Icon}}Growth to that city."
       ],
+      "footnotes": [],
       "templateRefs": [
         {
           "label": "Great People",
           "template": "Great Person Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatperson.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatperson.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPeople.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPeopleIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatpeople.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatpeopleIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPerson.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatPersonIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatpersonIcon.png"
+            "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Movement",
           "template": "Moves Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Moves_Icon",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Moves.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_MOVES",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Moves.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Movement.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MovementIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MovesIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Move.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/MoveIcon.png"
+            "/img/pedia-game-icons.svg#ICON_MOVES",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/Moves.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b0/Movement.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/69/MovementIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/MovesIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/de/Move.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/MoveIcon.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Trade Routes",
           "template": "Trade Route Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Trade_Route_Icon",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Traderoute.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_INTERNATIONAL_TRADE",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Traderoute.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRoutes.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRoutesIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Traderoutes.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TraderoutesIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRoute.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TradeRouteIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/TraderouteIcon.png"
+            "/img/pedia-game-icons.svg#ICON_INTERNATIONAL_TRADE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b2/Traderoute.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/TradeRoutes.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/53/TradeRoutesIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Traderoutes.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a7/TraderoutesIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/bb/TradeRoute.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/2d/TradeRouteIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/24/TraderouteIcon.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Food",
           "template": "Food Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
-          "imageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
           "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_FOOD",
             "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Food.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FoodIcon.png"
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
           ]
         }
       ]
@@ -261,57 +278,62 @@
       "name": "Basket Weaver",
       "replaces": "Great Artist",
       "art": "PomoUP.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/PomoUP.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d2/PomoUP.png/revision/latest?format=original",
       "artCredit": "Art by DarthKyofu and Orangechrisy",
       "body": "",
       "civilopedia": "",
       "bullets": [
         "Creates the Basket unique Great Work, providing a different bonus to the capital depending on the direction of the city the Great Work is in.",
-        "South: +4 {{Faith Icon}} Faith",
-        "East: +4 {{Culture Icon}} Culture",
-        "North: +4 {{Food Icon}} Food",
-        "West: +4 {{Gold Icon}} Gold"
+        "South: +4 {{Faith Icon}}Faith",
+        "East: +4 {{Culture Icon}}Culture",
+        "North: +4 {{Food Icon}}Food",
+        "West: +4 {{Gold Icon}}Gold"
       ],
+      "footnotes": [],
       "templateRefs": [
         {
           "label": "Faith",
           "template": "Faith Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Faith_Icon",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FaithIcon.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PEACE",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FaithIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Faith.png"
+            "/img/pedia-game-icons.svg#ICON_PEACE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/FaithIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e6/Faith.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Culture",
           "template": "Culture Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CultureIcon.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CultureIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Culture.png"
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Food",
           "template": "Food Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
-          "imageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
           "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_FOOD",
             "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Food.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FoodIcon.png"
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Gold",
           "template": "Gold Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Gold.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Gold.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GoldIcon.png"
+            "/img/pedia-game-icons.svg#ICON_GOLD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
           ]
         }
       ]
@@ -321,49 +343,53 @@
       "name": "Roundhouse",
       "replaces": "Temple",
       "art": "PomoUB.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/PomoUB.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/dd/PomoUB.png/revision/latest?format=original",
       "artCredit": "Art by Orangechrisy",
       "body": "",
       "civilopedia": "",
       "bullets": [
-        "+1 {{Faith Icon}} Faith for every 4 {{Citizen}} Citizens in the city.",
-        "Has a {{Great Work Icon}} Great Work of Art slot,",
-        "+10% Religious Pressure from this City per {{Great Work Icon}} Great Work in it."
+        "+1 {{Faith Icon}}Faith for every 4 {{Citizen}}Citizens in the city.",
+        "Has a {{Great Work Icon}}Great Work of Art slot,",
+        "+10% Religious Pressure from this City per {{Great Work Icon}}Great Work in it."
       ],
+      "footnotes": [],
       "templateRefs": [
         {
           "label": "Faith",
           "template": "Faith Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Faith_Icon",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FaithIcon.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PEACE",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/FaithIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Faith.png"
+            "/img/pedia-game-icons.svg#ICON_PEACE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/FaithIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e6/Faith.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Citizens",
           "template": "Citizen",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Citizen",
-          "imageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Citizen.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CITIZEN",
           "imageUrls": [
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Citizen.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Citizens.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CitizensIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/CitizenIcon.png"
+            "/img/pedia-game-icons.svg#ICON_CITIZEN",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/dd/Citizen.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6a/Citizens.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d5/CitizensIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/da/CitizenIcon.png/revision/latest?format=original"
           ]
         },
         {
           "label": "Great Work",
           "template": "Great Work Icon",
           "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Work_Icon",
-          "imageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
           "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GREAT_WORK",
             "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Greatwork.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatWork.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatWorkIcon.png",
-            "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GreatworkIcon.png"
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Greatwork.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/9f/GreatWork.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/3/32/GreatWorkIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c0/GreatworkIcon.png/revision/latest?format=original"
           ]
         }
       ]
@@ -423,9 +449,7 @@
         "Caba'kana",
         "Pda'hau",
         "Cie'go",
-        "Hu'kdja",
-        "</div>",
-        "|-"
+        "Hu'kdja"
       ]
     },
     {
@@ -440,9 +464,7 @@
         "Susie Shoemake",
         "Maria Meyers",
         "Charles Bowen",
-        "Kalpela",
-        "</div>",
-        "|-"
+        "Kalpela"
       ]
     },
     {
@@ -494,11 +516,13 @@
   "music": {
     "peace": {
       "title": "Pomo Fast 2 Step",
-      "credit": "Marc Winter"
+      "credit": "Marc Winter",
+      "url": ""
     },
     "war": {
-      "title": "",
-      "credit": ""
+      "title": "Rollin' Fox",
+      "credit": "Round Valley Feather Dancers",
+      "url": ""
     }
   },
   "modSupport": {
@@ -547,6 +571,8 @@
     "unresolvedTemplates": [
       "OrangechrisyNav",
       "CoiotNav"
-    ]
+    ],
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "wikiRevisionId": 51492
   }
 }

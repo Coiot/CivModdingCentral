@@ -1,12 +1,13 @@
+import { splitFandomVersions, versionFields, versionOverrides, viewPediaVersion } from "./pediaVersions.js";
 import { MODDED_CIVS_PEDIA_FORMAT_VERSION } from "../data/moddedCivsPediaConstants.js";
-import { getPediaInlineIconByTemplate, resolvePediaInlineIconRef } from "../data/pediaInlineIcons.js";
+import { exportPediaGameTokens, getPediaInlineIconByGameToken, getPediaInlineIconByTemplate, importFandomIconMarkup, pediaIconMarkup, resolvePediaInlineIconRef } from "../data/pediaInlineIcons.js";
 import { PEDIA_COLLECTIONS } from "../data/pediaCollections.js";
 import { comparePediaEntriesByTitle } from "./pediaSorting.js";
 import { resolveFandomImageUrl, resolvePediaArtwork } from "./fandomImages.js";
 
 const FANDOM_TEMPLATE_NAMES = {
-	infobox: ["Infobox civs"],
-	modSupport: ["Template:Mod Support Infobox", "Mod Support Infobox"],
+	infobox: ["Infobox civs", "Civs"],
+	modSupport: ["Mod Support Infobox", "InfoBox Mods"],
 };
 
 const FANDOM_TEMPLATE_BASE_URL = "https://civilization-v-customisation.fandom.com/wiki/Template:";
@@ -521,7 +522,7 @@ export function groupPediaCategories(entries) {
 }
 
 function normalizeInlineTemplateName(value) {
-	return cleanText(value).replace(/^Template:/i, "");
+	return cleanText(value).replace(/^Template:/i, "").replace(/_/g, " ");
 }
 
 function inlineTemplateLabel(templateName) {
@@ -540,92 +541,6 @@ function canonicalInlineTemplateName(templateName) {
 	const normalizedName = normalizeInlineTemplateName(templateName);
 	const icon = getPediaInlineIconByTemplate(normalizedName);
 	return icon?.canonicalTemplate || icon?.template || normalizedName;
-}
-
-const CIV_FONT_ICON_TEMPLATES = {
-	ICON_FOOD: "Food Icon",
-	ICON_PRODUCTION: "Production Icon",
-	ICON_GOLD: "Gold Icon",
-	ICON_RESEARCH: "Science Icon",
-	ICON_SCIENCE: "Science Icon",
-	ICON_CULTURE: "Culture Icon",
-	ICON_PEACE: "Culture Icon",
-	ICON_FAITH: "Faith Icon",
-	ICON_HAPPINESS: "Happiness Icon",
-	ICON_HAPPINESS_1: "Happiness Icon",
-	ICON_HAPPINESS_3: "Happiness Icon",
-	ICON_UNHAPPINESS: "Unhappiness Icon",
-	ICON_GOLDEN_AGE: "Golden Age",
-	ICON_GREAT_PEOPLE: "Great Person Icon",
-	ICON_GREAT_PERSON: "Great Person Icon",
-	ICON_GREAT_ADMIRAL: "Great Admiral Icon",
-	ICON_GREAT_ARTIST: "Great Artist Icon",
-	ICON_GREAT_ENGINEER: "Great Engineer Icon",
-	ICON_GREAT_GENERAL: "Great General Icon",
-	ICON_GREAT_MERCHANT: "Great Merchant Icon",
-	ICON_GREAT_MUSICIAN: "Great Musician Icon",
-	ICON_GREAT_SCIENTIST: "Great Scientist Icon",
-	ICON_GREAT_WRITER: "Great Writer Icon",
-	ICON_TOURISM: "Tourism Icon",
-	ICON_INFLUENCE: "Influence Icon",
-	ICON_CAPITAL: "Capital",
-	ICON_CITIZEN: "Citizen",
-	ICON_CITY_STATE: "City-State Icon",
-	ICON_TRADE_ROUTE: "Trade Route Icon",
-	ICON_TRADE_ROUTES: "Trade Route Icon",
-	ICON_MOVES: "Moves Icon",
-	ICON_MOVEMENT: "Moves Icon",
-	ICON_STRENGTH: "Strength Icon",
-	ICON_RANGE_STRENGTH: "Range Strength Icon",
-	ICON_RANGED_STRENGTH: "Range Strength Icon",
-	ICON_DEFENSE: "Defense Icon",
-	ICON_RELIGION: "Religion Icon",
-	ICON_RES_GOLD: "Gold Resource Icon",
-	ICON_GOLD_RESOURCE: "Gold Resource Icon",
-};
-
-function civFontIconTemplateName(token) {
-	const normalized = String(token || "")
-		.trim()
-		.toUpperCase();
-	if (CIV_FONT_ICON_TEMPLATES[normalized]) {
-		return CIV_FONT_ICON_TEMPLATES[normalized];
-	}
-	const withoutPrefix = normalized.replace(/^ICON_/, "");
-	const title = withoutPrefix
-		.split(/_+/)
-		.filter(Boolean)
-		.map((word) => word.charAt(0) + word.slice(1).toLowerCase())
-		.join(" ");
-	const withIcon = title ? `${title} Icon` : "";
-	return getPediaInlineIconByTemplate(withIcon) ? withIcon : "";
-}
-
-function collapseTemplateWordDupes(value) {
-	let next = String(value || "");
-	for (const label of [
-		...new Set([
-			"Citizens",
-			"City-State",
-			"Culture",
-			"Diplomats",
-			"Faith",
-			"Food",
-			"Golden Age",
-			"Gold",
-			"Great People",
-			"Great Work",
-			"Movement",
-			"Production",
-			"Science",
-			"Strength",
-			"Trade Routes",
-		]),
-	].sort((left, right) => right.length - left.length)) {
-		const escaped = escapeRegex(label);
-		next = next.replace(new RegExp(`\\b${escaped}\\s+${escaped}\\b`, "gi"), label);
-	}
-	return next.replace(/[ \t]{2,}/g, " ");
 }
 
 function normalizeInlineWikiTemplates(value, wikiUrl = "") {
@@ -653,17 +568,21 @@ function normalizeInlineWikiTemplates(value, wikiUrl = "") {
 				imageUrl: icon?.imageUrl || "",
 			});
 		}
-		return { token: ` {{${canonicalTemplate}}} `, label };
+		return { token: icon ? pediaIconMarkup(icon) : `{{${canonicalTemplate}}}`, label };
 	};
-	const text = String(value || "")
-		.replace(/\{\{\s*([^}|]+?)(?:\|[^}]*)?\}\}/g, (match, templateName) => addRef(templateName).token)
-		.replace(/\[(ICON_[A-Z0-9_]+)]/g, (match, token) => {
-			const templateName = civFontIconTemplateName(token);
-			return templateName ? addRef(templateName).token : " ";
+	const text = importFandomIconMarkup(value)
+		.replace(/\{\{\s*([^{}|]+?)(?:\|[^{}]*)?\}\}/g, (match, templateName) => {
+			const ref = addRef(templateName);
+			return !getPediaInlineIconByTemplate(templateName) && ref.label ? match : ref.token;
+		})
+		.replace(/\[(ICON_[A-Z0-9_]+)]/gi, (match, token) => {
+			const icon = getPediaInlineIconByGameToken(token);
+			if (!icon) return match;
+			return icon.nativeOnly ? pediaIconMarkup(icon) : addRef(icon.canonicalTemplate).token;
 		});
 
 	return {
-		text: collapseTemplateWordDupes(text),
+		text: text.replace(/[ \t]{2,}/g, " "),
 		refs,
 	};
 }
@@ -681,8 +600,8 @@ function stripWikiMarkup(value) {
 			.replace(/\[\[([^|\]]+)\|([^\]]+)]]/g, "$2")
 			.replace(/\[\[([^\]]+)]]/g, "$1")
 			.replace(/\[(https?:\/\/[^\s]+)\s+([^\]]+)]/g, "$2")
-			.replace(/'''([^']+)'''/g, "$1")
-			.replace(/''([^']+)''/g, "$1")
+			.replace(/'''(.+?)'''/g, "$1")
+			.replace(/''(.+?)''/g, "$1")
 			.replace(/&nbsp;/gi, " ")
 			.replace(/&ndash;/gi, "-")
 			.replace(/&#160;/g, " ")
@@ -747,7 +666,7 @@ function stripLeadingWikiNoise(value) {
 		String(value || "")
 			.replace(/^\s*\{\{Infobox civs[\s\S]*?\}\}\s*/i, "")
 			.replace(/^\s*\{\{([^}|]+?)(?:\|[^}]*)?\}\}\s*/g, (match, templateName) => {
-				return getPediaInlineIconByTemplate(templateName) ? match : "";
+				return inlineTemplateLabel(templateName) ? match : "";
 			})
 			.replace(/^\s*\|[^\n]*\n?/gm, "")
 			.replace(/^\s*Adds the\s+/i, "Adds the ")
@@ -792,8 +711,9 @@ function buildFandomFileRedirectUrl(fileName, wikiUrl = "") {
 function extractTemplateBlock(source, templateNames) {
 	const names = ensureArray(templateNames);
 	for (const templateName of names) {
-		const needle = `{{${templateName}`;
-		const startIndex = source.indexOf(needle);
+		const namePattern = templateName.split(" ").map(escapeRegex).join("[ _]+");
+		const pattern = new RegExp(`\\{\\{\\s*(?:Template:)?${namePattern}\\s*(?=[|}])`, "i");
+		const startIndex = source.search(pattern);
 		if (startIndex === -1) {
 			continue;
 		}
@@ -818,65 +738,76 @@ function extractTemplateBlock(source, templateNames) {
 }
 
 function parseTemplateParams(block) {
-	const body = cleanText(block)
-		.replace(/^\{\{[^|\n]+/, "")
-		.replace(/}}$/, "");
-	const normalizedBody = body.replace(/\|(?=\s*[a-z_][a-z0-9_ ]*\s*=)/gi, "\n|");
-	const lines = normalizedBody.split("\n");
-	const params = {};
-	let currentKey = "";
-	for (const rawLine of lines) {
-		const line = rawLine.trimEnd();
-		const match = line.match(/^\|([^=]+?)\s*=\s*(.*)$/);
-		if (match) {
-			currentKey = cleanText(match[1]).toLowerCase();
-			params[currentKey] = cleanText(match[2]);
-			continue;
-		}
-		if (currentKey) {
-			params[currentKey] = cleanText(`${params[currentKey]}\n${line}`);
+	// A pipe inside a link or nested template belongs to that value.
+	const body = block.slice(2, -2);
+	const params = Object.create(null);
+	let depth = 0;
+	let start = 0;
+	for (let index = 0; index <= body.length; index++) {
+		const pair = body.slice(index, index + 2);
+		if (pair === "{{" || pair === "[[") {
+			depth++;
+			index++;
+		} else if (pair === "}}" || pair === "]]") {
+			depth = Math.max(depth - 1, 0);
+			index++;
+		} else if (index === body.length || (body[index] === "|" && depth === 0)) {
+			const part = body.slice(start, index);
+			const equals = part.indexOf("=");
+			if (start && equals > 0) {
+				params[cleanText(part.slice(0, equals)).toLowerCase()] = cleanText(part.slice(equals + 1));
+			}
+			start = index + 1;
 		}
 	}
 	return params;
 }
 
-function extractSection(source, title) {
-	const pattern = new RegExp(`==\\s*${escapeRegex(title)}\\s*==([\\s\\S]*?)(?=\\n==[^=]|$)`, "i");
-	return cleanText(source.match(pattern)?.[1] || "");
+function extractSection(source, titles) {
+	const wanted = ensureArray(titles).map(title => title.toLowerCase());
+	const headings = [...source.matchAll(/^==(?!=)([^\n]+?)(?<![=])==[ \t]*$/gm)];
+	const index = headings.findIndex(heading => wanted.includes(stripWikiMarkup(heading[1]).replace(/:$/, "").trim().toLowerCase()));
+	if (index < 0) return "";
+	return source.slice(headings[index].index + headings[index][0].length, headings[index + 1]?.index).trim();
 }
 
 function parseNamedOverviewBlocks(section) {
 	const blocks = [];
-	const pattern = /===\s*([\s\S]*?)\s*===([\s\S]*?)(?=\n===(?![=])|\n====|\n==[^=]|$)/g;
-	let match = pattern.exec(section);
-	while (match) {
-		const heading = cleanText(match[1]);
-		const url = cleanText(heading.match(/\[(https?:\/\/[^\s\]]+)/i)?.[1] || "");
-		blocks.push({
-			url,
-			title: stripWikiMarkup(heading),
-			body: stripWikiMarkup(match[2]),
-		});
-		match = pattern.exec(section);
+	const headings = [...section.matchAll(/^(={3,})[ \t]*(.+?)[ \t]*\1[ \t]*$/gm)];
+	for (const [index, match] of headings.entries()) {
+		const heading = match[2];
+		const title = stripWikiMarkup(heading);
+		if (match[1] !== "===" || /^Dawn of Man$/i.test(title)) continue;
+		const url = cleanText(heading.match(/\[(https?:\/\/[^\s\]]+)/i)?.[1]);
+		blocks.push({ title, url, body: stripWikiMarkup(section.slice(match.index + match[0].length, headings[index + 1]?.index)) });
 	}
 	return blocks;
+}
+
+function wikiFileCaption(fileMarkup) {
+	const args = (fileMarkup || "").slice(2, -2).split("|").slice(1);
+	return cleanText(args.filter(arg => arg.trim() && !/^(?:[a-z-]+\s*=|(?:\d+x?)?\d*px$|thumb(?:nail)?$|frame(?:less)?$|border$|left$|right$|cent(?:er|re)$|none$|upright$)/i.test(arg.trim())).at(-1));
 }
 
 function parseDawnOfMan(section, wikiUrl = "") {
 	const dawnBlock = section.match(/={3,4}\s*(?:'''|''|)?\s*Dawn of Man\s*(?:'''|''|)?\s*={3,4}([\s\S]*?)(?=\n={2,4}\s*[^=\n][^\n]*={2,4}|\n\{\||$)/i)?.[1] || "";
 	const image = dawnBlock.match(/\[\[File:([^|\]]+)/i)?.[1] || "";
-	const artCredit = cleanText(dawnBlock.match(/\|([^|\]]+)\]\]/)?.[1] || "");
+	const artCredit = wikiFileCaption(dawnBlock.match(/\[\[File:[^\]]*]]/i)?.[0]);
 	const withoutFiles = cleanText(dawnBlock.replace(/\[\[File:[\s\S]*?\]\]\s*/gi, ""));
-	const introductionMatch = withoutFiles.match(/'''?\s*Introduction\s*:?\s*'''?\s*([\s\S]*?)(?=\n\s*'''?\s*Defeat\s*:?\s*'''?|$)/i);
-	const defeatMatch = withoutFiles.match(/'''?\s*Defeat\s*:?\s*'''?\s*([\s\S]*?)$/i);
-	const blessingSource = cleanText(withoutFiles.replace(/'''?\s*Introduction\s*:?\s*'''?\s*[\s\S]*$/i, "").replace(/'''?\s*Defeat\s*:?\s*'''?\s*[\s\S]*$/i, ""));
+	const dialogue = { introduction: [], defeat: [] };
+	const labels = [...withoutFiles.matchAll(/'{2,3}\s*(Introduction|Defeat)(?:\s+\((Audio|Text)\))?\s*:?\s*'{2,3}/gi)];
+	for (const [i, label] of labels.entries()) {
+		const line = normalizeDawnOfManText(withoutFiles.slice(label.index + label[0].length, labels[i + 1]?.index));
+		if (line) dialogue[label[1].toLowerCase()].push(label[2] ? `${label[2]}: ${line}` : line);
+	}
+	const blessingSource = withoutFiles.slice(0, labels[0]?.index);
 	return {
 		image: cleanText(image),
 		imageUrl: buildFandomFileRedirectUrl(image, wikiUrl),
 		artCredit,
 		blessing: stripWikiMarkup(blessingSource),
-		introduction: normalizeDawnOfManText(introductionMatch?.[1] || ""),
-		defeat: normalizeDawnOfManText(defeatMatch?.[1] || ""),
+		introduction: dialogue.introduction.join("\n"),
+		defeat: dialogue.defeat.join("\n"),
 	};
 }
 
@@ -954,19 +885,34 @@ function parseCollapsibleLists(section) {
 			items,
 		});
 	}
+	// Older tables put numbered names immediately below a bold cell label.
+	for (const match of section.matchAll(/^\|?[ \t]*'''(City List|Spy List)'''[ \t]*\n((?:[\*#][^\n]*(?:\n|$))+)/gim)) {
+		const items = match[2].split("\n").map(line => line.replace(/^[*#]\s*/, "").trim()).filter(Boolean);
+		if (items.length && !lists.some(list => list.title.toLowerCase() === match[1].toLowerCase())) lists.push({ title: match[1], items });
+	}
 	return lists;
 }
 
 function parseMusic(section) {
-	const urls = [...section.matchAll(/\|\s*\[(https?:\/\/[^\s\]]+)[^\]]*Link[^\]]*]/gi)].map((match) => cleanText(match[1]));
-	const titles = [...section.matchAll(/\|\s*"?(?:'''|''')?([^'\n|]+?)(?:'''|''')?"?\s+by\s+([^\n|]+)/gi)].map((match) => ({
-		title: stripWikiMarkup(match[1]),
-		credit: stripWikiMarkup(match[2]),
-	}));
-	return {
-		peace: { ...(titles[0] || { title: "", credit: "" }), url: urls[0] || "" },
-		war: { ...(titles[1] || { title: "", credit: "" }), url: urls[1] || "" },
-	};
+	const tracks = [{ title: "", credit: "", url: "" }, { title: "", credit: "", url: "" }];
+	// Keep empty cells in position. A war-only link belongs to the second column.
+	for (const row of section.split(/^\|-.*$/m)) {
+		const cells = row.split("\n").filter(line => /^\|(?![}-])/.test(line))
+			.flatMap(line => line.slice(1).split("||"));
+		cells.slice(0, 2).forEach((cell, column) => {
+			const text = cell.trim();
+			const link = text.match(/^\[(https?:\/\/[^\s\]]+)/i);
+			if (link) {
+				tracks[column].url = link[1];
+			} else if (text && !text.startsWith("[")) {
+				const parts = text.match(/^"?'''(.*?)'''"?(?:\s+by(?:\s+(.*))?)?$/i)
+					|| text.match(/^(?:(.*?)\s+)?by(?:\s+(.*))?$/i);
+				tracks[column].title = stripWikiMarkup(parts ? parts[1] : text);
+				tracks[column].credit = stripWikiMarkup(parts?.[2]);
+			}
+		});
+	}
+	return { peace: tracks[0], war: tracks[1] };
 }
 
 function parseCredits(section) {
@@ -976,7 +922,7 @@ function parseCredits(section) {
 		if (!line.startsWith("*")) {
 			continue;
 		}
-		const match = line.match(/^\*\s*''([^']+?)'':?\s*(.*)$/);
+		const match = line.match(/^\*\s*''(.+?)'':?\s*(.*)$/) || line.match(/^\*\s*([^:[\]{}<>]+?):\s+(.+)$/);
 		if (!match) {
 			continue;
 		}
@@ -991,10 +937,15 @@ function parseCredits(section) {
 }
 
 function parseWorkshopTable(section) {
+	const field = label => {
+		const pattern = new RegExp(`^\\|[ \\t]*${label}:[ \\t]*(.*?)[ \\t]*$(?:\\n\\|(?![-}])([^\\n]*))?`, "im");
+		const match = section.match(pattern);
+		return stripWikiMarkup(match?.[1] || match?.[2]);
+	};
 	return {
-		workshopUrl: cleanText(section.match(/\[(https?:\/\/steamcommunity\.com[^\s\]]+)[^\]]*Steam Workshop[^\]]*]/i)?.[1] || ""),
-		version: stripWikiMarkup(section.match(/\|\s*Latest Version:\s*\n\|\s*([^\n]+)/i)?.[1] || ""),
-		lastUpdated: stripWikiMarkup(section.match(/\|\s*Last Updated:\s*\n\|\s*([^\n]+)/i)?.[1] || ""),
+		workshopUrl: cleanText(section.match(/\[(https?:\/\/steamcommunity\.com\/(?:sharedfiles|workshop)\/filedetails\/\?[^\s\]]*\bid=\d+[^\s\]]*)[^\]]*Steam Workshop[^\]]*]/i)?.[1]),
+		version: field("Latest Version"),
+		lastUpdated: field("Last Updated"),
 	};
 }
 
@@ -1006,14 +957,23 @@ function parseRequirements(source) {
 	return [...source.matchAll(/This mod requires ([^.]+)\./gi)].map((match) => stripWikiMarkup(match[1]));
 }
 
-function parseSupportFlags(templateParams) {
+function parseSupportFlags(block, issues) {
+	const legacy = /^\{\{\s*(?:Template:)?Infobox[ _]Mods/i.test(block);
+	const legacyKeys = {
+		first: "civivtraits", second: "cbp", third: "culdiv", fourth: "ethnicunits", fifth: "eandd",
+		sixth: "exce", seventh: "maplabels", ninth: "sovereignty", tenth: "uci", eleventh: "wftw", twelfth: "ynaemp",
+	};
 	const flags = {};
-	for (const [key, value] of Object.entries(templateParams || {})) {
-		if (!key) {
+	for (const [key, value] of Object.entries(parseTemplateParams(block))) {
+		if (!value.trim()) continue;
+		// The legacy wiki template uses "eight" for both Mercenaries and Piety.
+		// Its source cannot establish the author's intent for either field.
+		const name = legacy ? (Object.hasOwn(legacyKeys, key) && legacyKeys[key]) : key;
+		if (!name || !/^(?:yes|no|true|false)$/i.test(value)) {
+			issues.push(`Check mod support manually: ${key} = ${value}`);
 			continue;
 		}
-		const normalized = cleanText(value).toLowerCase();
-		flags[key] = normalized === "yes" || normalized === "true";
+		flags[name] = /^(?:yes|true)$/i.test(value);
 	}
 	return flags;
 }
@@ -1021,19 +981,21 @@ function parseSupportFlags(templateParams) {
 function knownTemplateName(templateName) {
 	const normalizedName = normalizeInlineTemplateName(templateName);
 	return (
-		FANDOM_TEMPLATE_NAMES.infobox.some((name) => normalizeInlineTemplateName(name) === normalizedName) ||
-		FANDOM_TEMPLATE_NAMES.modSupport.some((name) => normalizeInlineTemplateName(name) === normalizedName) ||
+		FANDOM_TEMPLATE_NAMES.infobox.some((name) => name.toLowerCase() === normalizedName.toLowerCase()) ||
+		FANDOM_TEMPLATE_NAMES.modSupport.some((name) => name.toLowerCase() === normalizedName.toLowerCase()) ||
 		Boolean(KNOWN_COLLECTION_TEMPLATES[normalizedName]) ||
-		Boolean(inlineTemplateLabel(normalizedName)) ||
+		Boolean(getPediaInlineIconByTemplate(normalizedName)) ||
 		normalizedName.toLowerCase() === "edit"
 	);
 }
 
 function parseAuthorSummary(source) {
-	const cleanedSource = stripLeadingInfoboxTemplate(source);
-	const summaryMatch = cleanedSource.match(/^([\s\S]*?)\n\n/);
-	const summary = sanitizePediaProse(summaryMatch?.[1] || "");
-	const authoredBy = summary.match(/\b(?:is|are)\s+a\s+custom\s+civilization(?:\s+mod)?\s+by\s+([^.]+?)(?=,?\s+with contributions from|\.|$)/i)?.[1] || "";
+	const cleanedSource = stripLeadingInfoboxTemplate(source)
+		.replace(/^\{\|[^\n]*wikia-infobox[^\n]*\n[\s\S]*?^\|}/m, "")
+		.replace(/^(?:'{2,3})?\[https?:\/\/steamcommunity\.com[^\n]+$/gim, "");
+	const lead = cleanedSource.split(/^(?:==|\[\[Category:|\{\|)/im, 1)[0].replace(/^This mod requires [^\n]+\.\s*$/gim, "").trim();
+	const summary = sanitizePediaProse(extractInlineRefContents(lead).text);
+	const authoredBy = summary.match(/\b(?:is|are)\s+(?:a\s+)+(?:custom\s+civili[sz]ation(?:\s+mod)?|mod)\s+(?:(?:created|made)\s+)?by\s+([^.]+?)(?=,?\s+with\b|,\s+(?:produced|based|released)\b|\.|$)/i)?.[1] || "";
 	const contributorLine = summary.match(/with contributions from ([^.]+)\./i)?.[1] || "";
 	return {
 		summary,
@@ -1053,6 +1015,10 @@ function parseAuthorSummary(source) {
 function summaryCredits(authorSummary) {
 	const credits = [...(authorSummary?.authors || []).map((name) => ({ name, role: "Author" })), ...(authorSummary?.contributors || []).map((name) => ({ name, role: "Contributor" }))];
 	return mergeCreditsByName(credits);
+}
+
+function isOfficialCivilizationSummary(summary) {
+	return /^[^.!?\n]+?\b(?:is|are)\s+(?:an?\s+)?(?:playable\s+)?civili[sz]ation\s+(?:(?:available|playable|included)\s+)?in\s+(?:vanilla\s+)?(?:Sid Meier['’]s\s+)?Civilization V(?=\s*(?:[.!?\n]|$))/i.test(summary);
 }
 
 function parseCreditsText(text) {
@@ -1204,62 +1170,86 @@ let replacementKindLookupPromise;
 
 async function getReplacementKindLookup() {
 	if (!replacementKindLookupPromise) {
-		replacementKindLookupPromise = import("../data/civ-schema.json").then((module) => buildReplacementKindLookup(module.default || module)).catch(() => new Map());
+		replacementKindLookupPromise = import("../data/civ-schema.json", { with: { type: "json" } }).then((module) => buildReplacementKindLookup(module.default || module)).catch(() => new Map());
 	}
 	return replacementKindLookupPromise;
 }
 
-async function parseUniqueAttributes(section, wikiUrl = "") {
+async function parseUniqueAttributes(section, wikiUrl, civInfoParams) {
 	const replacementKindLookup = await getReplacementKindLookup();
-	const inferUniqueSlot = (index, replaces) => {
+	const declaredSlots = new Map();
+	for (const [param, value] of Object.entries(civInfoParams)) {
+		const kind = param.match(/^unique(unit|building|improvement)\d*$/i)?.[1];
+		if (kind && value) declaredSlots.set(normalizeReplacementLabel(stripWikiMarkup(value)), `unique ${kind}`);
+	}
+	const inferUniqueSlot = (index, replaces, name) => {
 		if (index === 0) {
 			return "unique ability";
 		}
-		return replacementKindLookup.get(normalizeReplacementLabel(replaces)) || "unique unit";
+		return declaredSlots.get(normalizeReplacementLabel(name))
+			|| replacementKindLookup.get(normalizeReplacementLabel(replaces))
+			|| replacementKindLookup.get(normalizeReplacementLabel(name))
+			|| "unique component";
 	};
 
-	const uniqueTable = cleanText(section.match(/\{\|\s*class="article-table"[\s\S]*?\n\|\}/i)?.[0] || "");
-	const rowPattern = /\n\|-\s*\n([\s\S]*?)(?=\n\|-\s*\n|\n\|\}\s*$)/g;
+	const table = section.match(/^\{\|[^\n]*\bclass=["'][^"']*\b(?:article-table|wikitable)\b[^"']*["'][^\n]*\n([\s\S]*?)^\|}/im)?.[1] || "";
+	// Some pages append a rework of the vanilla leader inside the same table.
+	const primary = table.split(/^\|-[^\n]*\n![^\n]*\bChanges to\b/im)[0];
+	// A first data row can start directly after the table caption.
+	const uniqueTable = "\n" + primary.replace(/^\|\+[^\n]*\n(?=!\s*\[\[File:)/i, "|-\n") + "\n|}";
+	const rowPattern = /\n\|-([^\n]*)\n([\s\S]*?)(?=\n\|-|\n\|\}\s*$)/g;
 	const uniques = [];
 	let match = rowPattern.exec(uniqueTable);
 	let index = 0;
 	while (match) {
-		const rawBlock = cleanText(match[1]);
+		const slot = match[1].match(/\bdata-cmc-slot="([a-z ]+)"/i)?.[1];
+		const rawBlock = cleanText(match[2]);
 		const refExtraction = extractInlineRefContents(rawBlock);
 		const blockWithoutRefs = refExtraction.text;
 		const art = cleanText(blockWithoutRefs.match(/\[\[File:([^|\]]+)/i)?.[1] || "");
-		const artCredit = cleanText(blockWithoutRefs.match(/\[\[File:[^\]]*?\|([^|\]]+)\]\]/i)?.[1] || "");
-		const headingMatch = blockWithoutRefs.match(/'''([\s\S]*?)'''(?:\s*\((?:\[\[([^|\]]+)(?:\|[^\]]+)?]]|([^)]+))\))?/i);
-		const name = stripWikiMarkup(headingMatch?.[1] || "");
-		const replaces = stripWikiMarkup(headingMatch?.[2] || headingMatch?.[3] || "");
-		const withoutFile = blockWithoutRefs.replace(/\[\[File:[\s\S]*?\]\]\s*/gi, "");
-		const withoutHeading = headingMatch ? withoutFile.replace(headingMatch[0], "") : withoutFile;
+		const artCredit = wikiFileCaption(blockWithoutRefs.match(/\[\[File:[^\]]*]]/i)?.[0]);
+		const withoutFile = blockWithoutRefs.replace(/\[\[File:[\s\S]*?\]\]/gi, "");
+		const subheading = withoutFile.match(/^={3,4}\s*(.+?)\s*={3,4}[ \t]*$/m);
+		const headingMatch = subheading || withoutFile.match(/'''(.+?)'''(?:\s*\(((?:\[\[[^\]]*]]|[^)[\n])+?)\))?/i)
+			|| withoutFile.match(/^[!|]\s*(\[https?:\/\/[^\n\]]+])(?:\s*\(([^\n)]+)\))?/m);
+		const heading = subheading ? subheading[1].match(/^(.*?)(?:\s+\((.+)\))?$/)
+			: headingMatch?.[1].match(/^(.*?)\s+\((\[\[.+?]])\)$/);
+		const name = stripWikiMarkup(heading?.[1] || headingMatch?.[1]);
+		const replacementLine = withoutFile.match(/^Replaces[ \t]+(.+)$/im);
+		const replacement = heading?.[2] || headingMatch?.[2] || replacementLine?.[1] || "";
+		const replaces = stripWikiMarkup(replacement.replace(/\[\[([^|\]]+)\|[^\]]+]]/g, "$1"));
+		const withoutHeading = withoutFile.replace(headingMatch?.[0] || "", "").replace(replacementLine?.[0] || "", "");
 		const withoutCellMarkup = withoutHeading
-			.replace(/^\|[^\n]*\|/gm, "")
-			.replace(/^\|/gm, "")
+			.replace(/^\|\s*(?:style|class|rowspan|colspan)=[^\n|]*\|/gim, "")
+			.replace(/^![^\n]*scope="col"[^\n]*$/gm, "")
+			.replace(/^[|!]/gm, "")
 			.replace(/<br\s*\/?>/gi, "\n");
-		const content = stripWikiMarkup(withoutCellMarkup);
+		const [description, civilopedia] = withoutCellMarkup.split(/^'''Civilopedia:\s*'''[ \t]*/im, 2);
+		const content = stripWikiMarkup(stripCivFormatting(description))
+			.replace(/^[ \t]*\[ICON_BULLET\][ \t]*/gim, "* ");
 		const footnotes = refExtraction.refs.map((ref) => stripWikiMarkup(ref)).filter(Boolean);
 		const lines = content
 			.split("\n")
 			.map((line) => cleanText(line))
 			.filter(Boolean);
-		const bulletLines = lines.filter((line) => /^[-*]/.test(line)).map((line) => cleanText(line.replace(/^[-*]+\s*/, "")));
+		const bulletMarker = /^(?:\*+|-(?!\d))\s*/;
+		const bulletLines = lines.filter(line => bulletMarker.test(line)).map(line => cleanText(line.replace(bulletMarker, "")));
 		const bullets = bulletLines;
-		const nonBulletLines = lines.filter((line) => !/^[-*]/.test(line));
+		const nonBulletLines = lines.filter(line => !bulletMarker.test(line));
 		const textBody = nonBulletLines.join(" ");
 		if (!name && !art && !textBody && !bullets.length) {
 			match = rowPattern.exec(uniqueTable);
 			continue;
 		}
 		uniques.push({
-			slot: inferUniqueSlot(index, replaces),
+			slot: slot || inferUniqueSlot(index, replaces, name),
 			name,
 			replaces,
 			art,
 			artUrl: buildFandomFileRedirectUrl(art, wikiUrl),
 			artCredit,
 			body: textBody,
+			civilopedia: stripWikiMarkup(civilopedia),
 			bullets,
 			footnotes,
 			templateRefs: extractInlineTemplateRefs(withoutCellMarkup, wikiUrl),
@@ -1272,7 +1262,44 @@ async function parseUniqueAttributes(section, wikiUrl = "") {
 
 export async function createPediaEntryFromWikiMarkup(markup, options = {}) {
 	const source = cleanText(markup);
+	const group = splitFandomVersions(source);
+	if (!group || group.warning) {
+		const entry = await parseWikiEntry(source, options);
+		if (group?.warning) entry.issues.push(group.warning);
+		return entry;
+	}
+
+	const entries = await Promise.all(group.choices.map(({ label, markup: branch }) => {
+		// Some pages keep credits below the tabs but explicitly label them as rework-only.
+		const suffix = group.suffix.replace(/^==\s*Full Credits List \(Rework\)\s*==([\s\S]*?)(?=^==[^=]|^\{\{[^|}]+[Nn]av}}|^\[\[Category:|(?![\s\S]))/im,
+			(_, body) => /rework/i.test(label) ? `== Full Credits List ==${body}` : "");
+		return parseWikiEntry([group.prefix, branch, suffix].join("\n"), options);
+	}));
+	const [base, ...others] = entries;
+	base.versionSet = {
+		scope: group.scope, baseLabel: group.choices[0].label,
+		alternatives: others.map((entry, i) => ({ label: group.choices[i + 1].label, overrides: versionOverrides(base, entry, group.scope) })),
+	};
+	const sharedIssues = new Set(base.issues);
+	others.forEach((entry, i) => {
+		for (const issue of entry.issues) {
+			if (!sharedIssues.has(issue)) base.issues.push(`${group.choices[i + 1].label}: ${issue}`);
+		}
+	});
+	return base;
+}
+
+async function parseWikiEntry(markup, options) {
+	let source = importFandomIconMarkup(cleanText(markup).replace(/<!--(?!ICON_[A-Z0-9_]+-->)[\s\S]*?-->/gi, ""));
 	const issues = [];
+	// Earlier CMC downloads ended the infobox with one brace on the culture line.
+	if (source.startsWith("{{Infobox civs") && !extractTemplateBlock(source, FANDOM_TEMPLATE_NAMES.infobox)) {
+		const repaired = source.replace(/^(\|traits =\n\|culture= [^{}\n]*)}(?!})/m, "$1}}\n");
+		if (repaired !== source) {
+			source = repaired;
+			issues.push("Recovered a missing infobox brace from an older CMC export.");
+		}
+	}
 	const entry = cloneDefaultEntry();
 
 	if (!source) {
@@ -1280,22 +1307,37 @@ export async function createPediaEntryFromWikiMarkup(markup, options = {}) {
 	}
 
 	const civInfoParams = parseTemplateParams(extractTemplateBlock(source, FANDOM_TEMPLATE_NAMES.infobox));
-	const modSupportParams = parseTemplateParams(extractTemplateBlock(source, FANDOM_TEMPLATE_NAMES.modSupport));
+	const modSupportBlock = extractTemplateBlock(source, FANDOM_TEMPLATE_NAMES.modSupport);
 	const overviewSection = extractSection(source, "Overview");
-	const uniqueAttributesSection = extractSection(source, "Unique Attributes");
+
 	const musicSection = extractSection(source, "Music");
-	const creditsSection = extractSection(source, "Full Credits List");
+	const generalCreditsSection = extractSection(source, ["Full Credits List", "Full Credits", "Credits"]);
+	const revisionCreditsSection = extractSection(source, "Full Credits List (JFD Revision)");
+	const creditsSection = generalCreditsSection || revisionCreditsSection;
 	const overviewBlocks = parseNamedOverviewBlocks(overviewSection);
 	const dawnOfMan = parseDawnOfMan(source, options.wikiUrl || "");
 	const authorSummary = parseAuthorSummary(source);
+	const leadIdentity = authorSummary.summary.match(/^([^\n.]+?),?\s+(?:led by|lead by|under)\s+([^\n]+?),?\s+(?:is|are)\s+(?:a\s+)+(?:custom civili[sz]ation|mod)\b/i);
+	const primaryNames = [civInfoParams.title, overviewBlocks[0]?.title, leadIdentity?.[1]].filter(Boolean);
+	const uniqueTitles = ["Unique Attributes", "Unique Trait and Components", "Unique Components, and Trait"];
+	for (const name of primaryNames) {
+		uniqueTitles.push(`Unique Attributes (${name})`);
+	}
+	const uniqueAttributesSection = extractSection(source, uniqueTitles);
 	const workshopTable = parseWorkshopTable(creditsSection);
+	if (!workshopTable.workshopUrl) {
+		const pageWorkshop = parseWorkshopTable(source);
+		workshopTable.workshopUrl = pageWorkshop.workshopUrl;
+		workshopTable.version ||= pageWorkshop.version;
+		workshopTable.lastUpdated ||= pageWorkshop.lastUpdated;
+	}
 	const invokedTemplateNames = extractTemplateInvocations(source);
 	const templateCollections = mergeCollectionEntries([...parseCollectionTemplateSource(source), ...resolveCollectionTemplates(invokedTemplateNames)]);
 
 	const standaloneIcon = parseStandaloneIconImage(source, options.wikiUrl || "", [civInfoParams.image, dawnOfMan.image]);
 
-	entry.title = stripWikiMarkup(civInfoParams.title || overviewBlocks[0]?.title || options.title || "");
-	entry.leader = stripWikiMarkup(civInfoParams.leader || overviewBlocks[1]?.title || options.leader || "");
+	entry.title = stripWikiMarkup(civInfoParams.title || leadIdentity?.[1] || overviewBlocks[0]?.title || options.title || "");
+	entry.leader = stripWikiMarkup(civInfoParams.leader || leadIdentity?.[2] || overviewBlocks[1]?.title || options.leader || "");
 	entry.id = buildEntryId(entry.title, entry.leader);
 	entry.slug = slugifyPediaValue(`${entry.title}-${entry.leader}`) || slugifyPediaValue(entry.title || entry.id);
 	entry.summary = authorSummary.summary;
@@ -1350,16 +1392,33 @@ export async function createPediaEntryFromWikiMarkup(markup, options = {}) {
 		introduction: dawnOfMan.introduction,
 		defeat: dawnOfMan.defeat,
 	};
-	entry.uniques = await parseUniqueAttributes(uniqueAttributesSection, options.wikiUrl || "");
+	entry.uniques = await parseUniqueAttributes(uniqueAttributesSection, options.wikiUrl || "", civInfoParams);
 	entry.templateRefs = extractInlineTemplateRefs(source, options.wikiUrl || "");
-	entry.nameLists = parseCollapsibleLists(uniqueAttributesSection);
+	entry.nameLists = parseCollapsibleLists([uniqueAttributesSection, extractSection(source, "List of Cities")].join("\n"));
+	// Multi-civ pages may put both city lists under the second leader's section.
+	if (!entry.nameLists.length && primaryNames.length) {
+		const cityTitles = primaryNames.map(name => `city list (${name.toLowerCase()})`);
+		entry.nameLists = parseCollapsibleLists(source).filter(list => cityTitles.includes(list.title.toLowerCase()));
+	}
 	entry.music = parseMusic(musicSection);
-	entry.modSupport = parseSupportFlags(modSupportParams);
+	entry.modSupport = parseSupportFlags(modSupportBlock, issues);
 	entry.credits = parseCredits(creditsSection);
 	if (!entry.credits.length) {
 		entry.credits = summaryCredits(authorSummary);
 	}
-	entry.authors = authorSummary.authors?.length ? authorSummary.authors : deriveAuthorsFromCredits(entry.credits);
+	const officialCivilization = isOfficialCivilizationSummary(entry.summary);
+	const authorSection = officialCivilization ? generalCreditsSection : creditsSection;
+	const authorLine = authorSection.match(/^'''Authors?:'''[ \t]*(.+)$/im);
+	const listedAuthors = stripWikiMarkup(authorLine?.[1]).split("\n").filter(Boolean);
+	entry.authors = listedAuthors.length ? listedAuthors : authorSummary.authors;
+	if (!entry.authors.length && officialCivilization) entry.authors = ["Firaxis"];
+	if (officialCivilization && entry.authors.includes("Firaxis")) {
+		const credits = !generalCreditsSection && revisionCreditsSection
+			? entry.credits.map(credit => ({ ...credit, role: credit.role.replace(/(^|, )Author(?=,|$)/g, "$1Revision Author") }))
+			: entry.credits;
+		entry.credits = mergeCreditsByName([{ name: "Firaxis", role: "Author" }, ...credits]);
+	}
+	if (!entry.authors.length) entry.authors = deriveAuthorsFromCredits(entry.credits);
 	entry.collections = collectionMembershipForEntry(templateCollections, entry);
 	entry.categories = parseCategories(source);
 	entry.navTemplate = cleanText(source.match(/\{\{([^{}]+Nav)}}/i)?.[1] || "");
@@ -1380,11 +1439,17 @@ export async function createPediaEntryFromWikiMarkup(markup, options = {}) {
 		issues.push("Could not resolve the leader name from the wiki markup.");
 	}
 	if (!entry.uniques.length) {
-		issues.push("Unique Attributes table was not parsed cleanly. Check the wiki markup format.");
+		issues.push(uniqueAttributesSection ? "Could not read the Unique Attributes table." : "No Unique Attributes section was supplied.");
 	}
+	const untyped = entry.uniques.filter(unique => unique.slot === "unique component").map(unique => unique.name).filter(Boolean);
+	if (untyped.length) issues.push(`Check unique component types: ${untyped.join(", ")}`);
 	if (!entry.nameLists.length) {
 		issues.push("No collapsible name lists were found in the wiki markup.");
 	}
+	const unknownIcons = [...new Set(source.match(/\[ICON_[A-Z0-9_]+\]/gi) || [])]
+		.filter(token => !getPediaInlineIconByGameToken(token.slice(1, -1)));
+	if (unknownIcons.length) issues.push(`Unrecognized game icons kept as text: ${unknownIcons.join(", ")}`);
+
 	if (entry.meta.unresolvedTemplates.length) {
 		issues.push(`Unresolved templates: ${entry.meta.unresolvedTemplates.join(", ")}`);
 	}
@@ -2037,6 +2102,10 @@ function resolveCivilopediaText(row, textByTag) {
 }
 
 function buildUniqueBullets(helpText) {
+	const lines = stripCivFormatting(helpText).split("\n").map(line => line.trim()).filter(Boolean);
+	if (lines.length && lines.every(line => /^\[ICON_BULLET]/i.test(line))) {
+		return lines.map(line => line.replace(/^\[ICON_BULLET]\s*/i, "")).filter(Boolean);
+	}
 	const normalized = cleanText(helpText)
 		.replace(/^[^.]*Replacement[.,]?\s*/i, "")
 		.replace(/^\s*May\s+/i, "May ")
@@ -2489,23 +2558,60 @@ export async function createPediaEntryFromModFolderFiles(fileList) {
 }
 
 function renderWikiList(title, items) {
-	const lines = (items || []).map((item, index) => `${title === "City List" ? "#" : "*"}${item}`);
+	// Some older imports saved the closing wiki table markup as list entries.
+	const lines = (items || []).filter(item => !/^(?:<\/div>|\|[-}])$/i.test(item)).map(item => `${title === "City List" ? "#" : "*"}${item}`);
 	return `| class="mw-collapsible mw-collapsed" data-collapsetext="Collapse" data-expandtext="Expand"|'''${title}'''\n\n<div class="mw-collapsible-content">\n${lines.join("\n")}\n</div>`;
 }
 
-function renderUniqueRow(unique, index) {
-	const heading = unique.replaces ? `'''${unique.name}''' ([[${unique.replaces}]])<br />` : `'''${unique.name}'''<br />`;
-	const description = unique.bullets.length ? unique.bullets.map((bullet) => `* ${bullet}`).join("\n") : unique.body;
-	return `|-\n|[[File:${unique.art || "Placeholder.png"}|left|thumb|145px|${unique.artCredit || "Art credit pending"}]]\n|style="vertical-align:top;" |${heading}\n${description}`;
+function renderUniqueRow(unique) {
+	const heading = unique.replaces ? `'''${unique.name}''' (${unique.replaces.split(" | ").map(name => `[[${name}]]`).join(" | ")})<br />` : `'''${unique.name}'''<br />`;
+	const description = [unique.body, ...unique.bullets.map(bullet => `* ${bullet}`)].filter(Boolean).join("\n");
+	const lore = unique.civilopedia ? `\n\n'''Civilopedia:''' ${unique.civilopedia.replace(/\n/g, "<br />")}` : "";
+	const notes = unique.footnotes.map(note => `<ref>${note}</ref>`).join("");
+	const slot = /^[a-z ]+$/i.test(unique.slot) ? ` data-cmc-slot="${unique.slot}"` : "";
+	const art = unique.art ? `[[File:${unique.art}|left|thumb|145px|${unique.artCredit}]]` : "";
+	return `|-${slot}\n|${art}\n|style="vertical-align:top;" |${heading}\n${description}${notes}${lore}`;
+}
+
+function renderMusicRows(music) {
+	const tracks = [music.peace, music.war];
+	const rows = [];
+	if (tracks.some(track => track.url)) {
+		rows.push(tracks.map(track => track.url ? `|[${track.url} Link]` : "|").join("\n"));
+	}
+	rows.push(tracks.map(track => {
+		const title = track.title ? `'''${track.title}'''` : "";
+		return `|${title}${track.credit ? ` by ${track.credit}` : ""}`;
+	}).join("\n"));
+	return rows.join("\n|-\n");
 }
 
 export function renderWikiMarkupFromEntry(entryInput) {
 	const entry = normalizePediaEntry(entryInput);
+	const group = entry.versionSet;
+	if (group?.scope === "page") {
+		return renderVersionTabs(entry, renderWikiPage);
+	}
+	return renderWikiPage(entry);
+}
+
+function renderVersionTabs(entry, render) {
+	const labels = [entry.versionSet.baseLabel, ...entry.versionSet.alternatives.map(choice => choice.label)];
+	return `<tabber>\n${labels.map(label => `|-|${label}=\n${render(viewPediaVersion(entry, label))}`).join("\n")}\n</tabber>`;
+}
+
+function renderAttributesTable(entry) {
+	return `{| class="article-table"
+! colspan="2" style="border-color:${entry.presentation.colors.icon};background-color:${entry.presentation.colors.background};"|<div style="font-size:12pt;color:${entry.presentation.colors.icon};">${entry.title} (${entry.leader})</div>
+${entry.uniques.map(renderUniqueRow).join("\n")}
+|}`;
+}
+
+function renderWikiPage(entry) {
 	const religion = ensureArray(entry.identity.religion).join("<br>");
 	const supportLines = Object.entries(entry.modSupport || {})
 		.map(([key, value]) => `|${key}=${value ? "Yes" : "No"}`)
 		.join("\n");
-	const uniqueRows = entry.uniques.map((unique, index) => renderUniqueRow(unique, index)).join("\n");
 	const listBlocks = entry.nameLists.length
 		? `{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 300px;"\n|-\n${entry.nameLists.map((list) => renderWikiList(list.title, list.items)).join("\n|-\n")}\n|}`
 		: "";
@@ -2513,12 +2619,18 @@ export function renderWikiMarkupFromEntry(entryInput) {
 		.map((credit) => `* ''${credit.name}'': ${credit.role}`)
 		.join("\n");
 	const categoryLines = entry.categories.map((category) => `[[Category:${category}]]`).join("\n");
-	const workshopUrl = entry.source.workshopUrl || "https://steamcommunity.com/sharedfiles/filedetails/?id=";
-	const civOverviewTitle = entry.overview.civilization.title || entry.title;
+	const workshopRows = [
+		entry.source.workshopUrl && `| class="wikia-infobox-image" colspan="2"| [${entry.source.workshopUrl} '''Steam Workshop''']`,
+		entry.source.version && `|Latest Version:\n|${entry.source.version}`,
+		entry.source.lastUpdated && `|Last Updated:\n|${entry.source.lastUpdated}`,
+	].filter(Boolean);
+	const workshopTable = workshopRows.length ? `{| class="wikia-infobox"\n|-\n${workshopRows.join("\n|-\n")}\n|}` : "";
+	const civOverviewTitle = stripWikiMarkup(entry.overview.civilization.title) || entry.title;
+	const leaderOverviewTitle = stripWikiMarkup(entry.overview.leader.title) || entry.leader;
 	const civOverviewUrl = cleanText(entry.overview.civilization.url);
 	const leaderOverviewUrl = cleanText(entry.overview.leader.url);
 
-	return `{{Infobox civs
+	return exportPediaGameTokens(`{{Infobox civs
 |title = ${entry.title}
 |image = ${entry.presentation.mapImage}
 |imagecaption = ${entry.presentation.mapImageCaption}
@@ -2536,19 +2648,21 @@ export function renderWikiMarkupFromEntry(entryInput) {
 |religiousintolerance =
 |slavery =
 |traits =
-|culture= ${entry.identity.culture}}${entry.summary}
+|culture= ${entry.identity.culture}
+}}
+${entry.summary}
 
-${entry.identity.requiredContent.length ? `This mod requires ${entry.identity.requiredContent.join(", ")}.` : ""}
+${entry.identity.requiredContent.map(item => `This mod requires ${item}.`).join("\n")}
 
 == Overview ==
 === ${civOverviewUrl ? `[${civOverviewUrl} ` : ""}'''${civOverviewTitle}'''${civOverviewUrl ? "]" : ""} ===
 ${entry.overview.civilization.body}
 
-=== ${leaderOverviewUrl ? `[${leaderOverviewUrl} ` : ""}'''${entry.leader}'''${leaderOverviewUrl ? "]" : ""} ===
+=== ${leaderOverviewUrl ? `[${leaderOverviewUrl} ` : ""}'''${leaderOverviewTitle}'''${leaderOverviewUrl ? "]" : ""} ===
 ${entry.overview.leader.body}
 
 ==== '''Dawn of Man''' ====
-[[File:${entry.presentation.leaderSceneImage}|thumb|left|290x290px|${entry.presentation.leaderSceneArtCredit}]]
+${entry.presentation.leaderSceneImage ? `[[File:${entry.presentation.leaderSceneImage}|thumb|left|290x290px|${entry.presentation.leaderSceneArtCredit}]]` : ""}
 ${entry.dawnOfMan.blessing}
 
 '''Introduction: ''' ${entry.dawnOfMan.introduction}
@@ -2556,13 +2670,10 @@ ${entry.dawnOfMan.blessing}
 '''Defeat:''' ${entry.dawnOfMan.defeat}
 
 == Unique Attributes ==
-{| class="article-table"
-! colspan="2" style="border-color:${entry.presentation.colors.icon};background-color:${entry.presentation.colors.background};"|<div style="font-size:12pt;color:${entry.presentation.colors.icon};">${entry.title} (${entry.leader})</div>
-${uniqueRows}
-|}
+${entry.versionSet?.scope === "uniques" ? renderVersionTabs(entry, renderAttributesTable) : renderAttributesTable(entry)}
 ${listBlocks}
 
-[[File:${entry.presentation.iconImage}|frameless|thumb|right|172px]]
+${entry.presentation.iconImage ? `[[File:${entry.presentation.iconImage}|frameless|thumb|right|172px]]` : ""}
 
 ==Music==
 {| border="0" cellpadding="1" cellspacing="1" class="article-table article-table-selected" style="width: 700px;"
@@ -2570,8 +2681,7 @@ ${listBlocks}
 ! scope="col"|Peace Theme
 ! scope="col"|War Theme
 |-
-${entry.music.peace.url || entry.music.war.url ? `|[${entry.music.peace.url || "#"} Link]\n|[${entry.music.war.url || "#"} Link]\n|-\n` : ""}|'''${entry.music.peace.title}''' by ${entry.music.peace.credit}
-|'''${entry.music.war.title}''' by ${entry.music.war.credit}
+${renderMusicRows(entry.music)}
 |}
 
 == Mod Support ==
@@ -2579,20 +2689,13 @@ ${entry.music.peace.url || entry.music.war.url ? `|[${entry.music.peace.url || "
 ${supportLines}}}
 
 == Full Credits List ==
-{| class="wikia-infobox"
-|-
-| class="wikia-infobox-image" colspan="2"| [${workshopUrl} '''Steam Workshop''']
-|-
-|Latest Version:
-|${entry.source.version}
-|-
-|Last Updated:
-|${entry.source.lastUpdated}
-|}
+${workshopTable}
+${entry.authors.length ? `'''Authors:''' ${entry.authors.join("<br>")}` : ""}
 ${creditLines}
 
+${entry.uniques.some(unique => unique.footnotes.length) ? "<references />" : ""}
 ${entry.navTemplate ? `{{${entry.navTemplate}}}` : ""}
-${categoryLines}`.trim();
+${categoryLines}`.trim());
 }
 
 export function normalizePediaEntry(entryInput) {
@@ -2720,5 +2823,19 @@ export function normalizePediaEntry(entryInput) {
 			.map((templateName) => cleanText(templateName))
 			.filter(Boolean),
 	};
+	const group = source.versionSet;
+	if (group && ["page", "uniques"].includes(group.scope) && typeof group.baseLabel === "string" && Array.isArray(group.alternatives)) {
+		const labels = new Set([group.baseLabel]);
+		const alternatives = [];
+		for (const choice of group.alternatives) {
+			const label = cleanText(choice?.label);
+			if (!label || labels.has(label) || !choice.overrides) continue;
+			labels.add(label);
+			const fields = Object.fromEntries(versionFields(group.scope).filter(key => Object.hasOwn(choice.overrides, key)).map(key => [key, choice.overrides[key]]));
+			const alternate = normalizePediaEntry({ ...entry, ...fields });
+			alternatives.push({ label, overrides: versionOverrides(entry, alternate, group.scope) });
+		}
+		if (alternatives.length) entry.versionSet = { scope: group.scope, baseLabel: group.baseLabel, alternatives };
+	}
 	return resolvePediaArtwork(entry);
 }

@@ -1,0 +1,416 @@
+{
+  "id": "civ-the-united-states-of-mexico-alvaro-obregon-salido",
+  "slug": "the-united-states-of-mexico-alvaro-obregon-salido",
+  "kind": "civilization",
+  "title": "The United States of Mexico",
+  "leader": "Álvaro Obregón Salido",
+  "authors": [
+    "Orangechrisy",
+    "Coiot"
+  ],
+  "summary": "Mexico led by Álvaro Obregón is a custom civilization by Orangechrisy and Coiot, with contributions from Tradboy and Lasqueto.",
+  "source": {
+    "type": "wiki",
+    "wikiPageTitle": "Mexico (Álvaro Obregón)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Mexico_(%C3%81lvaro_Obreg%C3%B3n)",
+    "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3846013936",
+    "directDownload": "",
+    "version": "v1",
+    "lastUpdated": "26 November 2026",
+    "modFolderName": ""
+  },
+  "identity": {
+    "empireName": "The United States of Mexico",
+    "adjectives": "Mexican",
+    "capital": "Mexico City",
+    "bias": "None",
+    "religion": [
+      "Catholicism"
+    ],
+    "government": [
+      "Republic",
+      "Revolutionary"
+    ],
+    "culture": "Colonial (Latin)",
+    "mapLabelsLanguage": "",
+    "requiredContent": []
+  },
+  "presentation": {
+    "mapImage": "ObregonMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8b/ObregonMap.png/revision/latest?format=original",
+    "mapImageCaption": "Art by Orangechrisy",
+    "iconImage": "MexicoObregon.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/e5/MexicoObregon.png/revision/latest?format=original",
+    "leaderSceneImage": "ObregonLS.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/89/ObregonLS.png/revision/latest?format=original",
+    "leaderSceneArtCredit": "Art by Tradboy and Lasqueto",
+    "colors": {
+      "background": "#10281A",
+      "icon": "#DDBF98"
+    }
+  },
+  "overview": {
+    "civilization": {
+      "title": "Mexico",
+      "url": "https://en.wikipedia.org/wiki/Mexico",
+      "body": "Before the arrival of Europeans, Mexico was a country that supported a diverse and rich blend of cultural groups, ranging from the Chichimec hunter-gathers of the arid northern desert to the Guatemalan Highland groups in the southern jungles. Power between these various groups shifted throughout the centuries, and by the time of the Spaniards arrival the Aztec, a large and powerful empire dominating the extensive Valley of Mexico, were the dominant civilization in the area. However, their rule only lasted some nearly two hundred years before succumbing to not only the invasion of the Spanish and their advanced weaponry as well as the diseases they carried, but also due in part to the fifty thousand or so natives that assisted the Conquistadors in conquering the Aztec, a sort of payback for the taxation and harsh treatment of tribute nations."
+    },
+    "leader": {
+      "title": "Álvaro Obregón",
+      "body": "Álvaro Obregón was the *18th* child of Francisco Obregón and Cenobia Salido, a once wealthy family who lost much of their estate when Francisco's business partner supported the losing Emperor Maximilian. Francisco died the year Obregón was born, orphaning him immediately and leaving his mother and older sisters to care for far too many. He got an elementary level education before working a number of jobs to help support his family, even becoming a tenant farmer soon after marrying Refugio Urrea in 1903. Obregón was able to buy a small farm with a loan from family to grow garbanzos, only for his wife and two of his four children to die a year later. Yet he still pushed on, and in 1909 invented a garbanzo harvester and was able to found a company to produce them with a modern assembly line, finally breaking him out of the poverty that had been so much of his life.",
+      "url": "https://en.wikipedia.org/wiki/%C3%81lvaro_Obreg%C3%B3n"
+    }
+  },
+  "dawnOfMan": {
+    "blessing": "Peacebringer Álvaro Obregón, you gave your arm to the Revolution and your presidency marked an end of the fighting, becoming a hero of the Revolution. During your term, you ushered in a new era of culture, science, and growth, setting the stage for Mexico to become a major player on the world stage. You also fought for the radical side when Carranza turned his back, bringing in former Zapatistas into the government and declaring that socialism was the \"supreme ideal\". Yet despite this, your later strike-busting, rejection of land reform, and your run for re-election in 1928 after getting the constitution amended to allow for non-consecutive elections. This, and the anti-clericalism during you and your successors terms would lead to your eventual assassination.\nBrilliant strategist Obregón, your people call for an end to the chaos, for a renewal of culture, and a path forward. Can you once more defeat the enemies of the Revolution and bring peace to the land? Will you push for more art and education to raise people up into the new era? Can you build a civilization that will stand the test of time?",
+    "introduction": "And then everyone saw a miracle: the arm came forth from who knows where, and come skipping up to where the gold azteca was elevated; it reached up and grasped it in its fingers – lovingly – That was the only way to get my lost arm to appe- Oh! I didn't see you there, let me start again from the beginning.",
+    "defeat": "When the people entrusted me with the supreme power of the republic, I arrived with the dazzling mission of carrying out effective and positive work for our beloved people. Today, filled with sorrow and bitterness, I see that all those dreams were far too great for what I have actually been able to accomplish."
+  },
+  "templateRefs": [
+    {
+      "label": "Science",
+      "template": "Science Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Science_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_RESEARCH",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_RESEARCH",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a5/Science.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/ScienceIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Research.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/ResearchIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Culture",
+      "template": "Culture Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_CULTURE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Great People",
+      "template": "Great Person Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Production",
+      "template": "Production Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "slot": "unique ability",
+      "name": "Plan of Agua Prieta",
+      "replaces": "",
+      "art": "Obregon.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/67/Obregon.png/revision/latest?format=original",
+      "artCredit": "Art by Lasqueto",
+      "body": "Upon making peace, each Specialist provides a burst of {{Science Icon}}Science and {{Culture Icon}}Culture. If you captured a City during that War, your Capital gains cultural {{Great Person Icon}}Great People Points per City capture.",
+      "civilopedia": "",
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Science",
+          "template": "Science Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Science_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_RESEARCH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_RESEARCH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a5/Science.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/ScienceIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Research.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/ResearchIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Culture",
+          "template": "Culture Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Culture_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CULTURE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CULTURE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6d/CultureIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a8/Culture.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Great People",
+          "template": "Great Person Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Great_Person_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GREAT_PEOPLE",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/b1/Greatperson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/GreatPeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/54/GreatPeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/e/eb/Greatpeople.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d9/GreatpeopleIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f6/GreatPerson.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/aa/GreatPersonIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/GreatpersonIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique unit",
+      "name": "Muralist",
+      "replaces": "Great Artist",
+      "art": "Muralist.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/b/bb/Muralist.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Creates unique Great Works, Public Murals, which provide {{Production Icon}}Production in the City for each Military XP building present."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Production",
+          "template": "Production Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "unique building",
+      "name": "Escuela Normal Rural",
+      "replaces": "Public School",
+      "art": "EscuelaNormalRural.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c3/EscuelaNormalRural.png/revision/latest?format=original",
+      "artCredit": "Art by Orangechrisy",
+      "body": "",
+      "civilopedia": "",
+      "bullets": [
+        "Has a random cultural Great Work slot.",
+        "Specialists provide +1XP per Great Work type present in the City.",
+        "+2 {{Science Icon}}Science per Great Work in the City."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Science",
+          "template": "Science Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Science_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_RESEARCH",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_RESEARCH",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/a5/Science.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/fc/ScienceIcon.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/20/Research.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/ResearchIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "tierra-y-libertad",
+      "title": "Tierra y Libertad!"
+    }
+  ],
+  "nameLists": [
+    {
+      "title": "City List",
+      "items": [
+        "Mexico City",
+        "Huatabampo",
+        "Hermosillo",
+        "Guadalajara",
+        "Celaya",
+        "Cajeme",
+        "Nogales",
+        "Agua Prieta",
+        "Puebla",
+        "Veracruz",
+        "Cananea",
+        "Chilpancingo",
+        "Aguascalientes",
+        "León",
+        "Teoloyucan",
+        "Silao",
+        "Ciudad Juárez",
+        "Guaymas",
+        "Oaxaca",
+        "Zacatecas",
+        "Naco",
+        "Cuernavaca",
+        "Culiacán",
+        "Tepic",
+        "San Ángel",
+        "Monterrey",
+        "Guanajuato",
+        "Orendaín",
+        "Navojoa",
+        "Durango",
+        "Querétaro",
+        "Ocotlán",
+        "Mazatlán",
+        "Siquisiva",
+        "Tehuantepec",
+        "Tampico",
+        "Morelia",
+        "Jiménez",
+        "Ciudad Victoria",
+        "San Luis Potosí",
+        "Cuautla",
+        "Mérida",
+        "Campeche",
+        "Pachuca",
+        "Xalapa",
+        "Toluca",
+        "Tuxpan",
+        "Saltillo",
+        "Chihuahua",
+        "Mexicali"
+      ]
+    },
+    {
+      "title": "Spy List",
+      "items": [
+        "Rodolfo Herrero",
+        "Fortunato Maycotte",
+        "Andrés Molina Enríquez",
+        "Benjamin G. Hill",
+        "Alberto J. Pani",
+        "José Vasconceles",
+        "Elvia Carrillo Puerto",
+        "Baron Shigetsuma Furuya",
+        "Consuelo Zavala",
+        "Alma Reed"
+      ]
+    },
+    {
+      "title": "Muralist List",
+      "items": [
+        "Diego Rivera",
+        "José Clemente Orozco",
+        "David Alfaro Siqueiros",
+        "Roberto Montenegro",
+        "Dr. Atl",
+        "Ramón Alva de la canal",
+        "Federico Cantú",
+        "Fernando Leal",
+        "Jean Charlot",
+        "Rufino Tamayo",
+        "Jorge González Camarena",
+        "Alfredo Zalce",
+        "Jorge Figueroa Acosta",
+        "Fernando Castro Pacheco",
+        "Aurora Reyes Flores",
+        "Elena Huerta Muzquiz",
+        "Rina Lazo",
+        "Marion Greenwood",
+        "Fanny Rabel",
+        "Martha Ramirez-Oropeza",
+        "Melchor Peredo",
+        "José Chávez Morado",
+        "Electra Arenal",
+        "Sofía Bassi",
+        "Luis Nishizawa",
+        "Arturo Estrada Hernández",
+        "Francisco Eppens",
+        "Gabriel Flores",
+        "Collectivo Subterráneos",
+        "Desiderio Hernández Xochitiotzin"
+      ]
+    }
+  ],
+  "music": {
+    "peace": {
+      "title": "'El son de la negra'",
+      "credit": "Mariachi Vargas de Tecalitlan",
+      "url": ""
+    },
+    "war": {
+      "title": "'Mexico - Modern Civ Theme' from Sid Meier's Civilization VII,",
+      "credit": "Geoff Knorr",
+      "url": ""
+    }
+  },
+  "modSupport": {
+    "aa": false,
+    "civivtraits": true,
+    "culdiv": true,
+    "ethnicunits": true,
+    "eandd": false,
+    "maplabels": false,
+    "piety": false,
+    "uci": true,
+    "ynaemp": true,
+    "mercenaries": false,
+    "enlightenmentera": false
+  },
+  "credits": [
+    {
+      "name": "Orange",
+      "role": "Design, Code, Map, whatever else not specified"
+    },
+    {
+      "name": "Coiot",
+      "role": "Design"
+    },
+    {
+      "name": "Tradboy",
+      "role": "LS (also finding a lot of the Mural images)"
+    },
+    {
+      "name": "Lasqueto",
+      "role": "LS touch-ups + Leader Icon, Civ Icon"
+    }
+  ],
+  "categories": [
+    "All Civilizations",
+    "Orangechrisy",
+    "Coiot",
+    "Mexico",
+    "Tierra y Libertad!"
+  ],
+  "navTemplate": "OrangechrisyNav",
+  "issues": [
+    "Check mod support manually: histreligions = N/A",
+    "Unresolved templates: OrangechrisyNav, CoiotNav"
+  ],
+  "meta": {
+    "formatVersion": 1,
+    "createdAt": "2026-12-02T04:27:02.058Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav",
+      "CoiotNav"
+    ],
+    "wikiRevisionId": 54513
+  }
+}

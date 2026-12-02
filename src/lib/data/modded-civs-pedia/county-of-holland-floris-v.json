@@ -10,9 +10,10 @@
   "summary": "Holland led by Floris V is a custom civilization mod by Orangechrisy, with contributions from DarthKyofu and Francesca. It is part of the Dutch Civilization Pack, and includes changes to William's Netherlands.",
   "source": {
     "type": "wiki",
-    "wikiPageTitle": "County of Holland",
-    "wikiUrl": "",
+    "wikiPageTitle": "Holland (Floris V)",
+    "wikiUrl": "https://civilization-v-customisation.fandom.com/wiki/Holland_(Floris_V)",
     "workshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3480631724",
+    "directDownload": "",
     "version": "v 1",
     "lastUpdated": "May 2025",
     "modFolderName": ""
@@ -25,7 +26,10 @@
     "religion": [
       "Catholicism"
     ],
-    "government": "Monarchy\nRepublic",
+    "government": [
+      "Monarchy",
+      "Republic"
+    ],
     "culture": "Western",
     "mapLabelsLanguage": "Germanic",
     "requiredContent": [
@@ -34,12 +38,12 @@
   },
   "presentation": {
     "mapImage": "HollandMap.png",
-    "mapImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/HollandMap.png",
+    "mapImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8d/HollandMap.png/revision/latest?format=original",
     "mapImageCaption": "Map by Francesca",
     "iconImage": "HollandIcon.png",
-    "iconImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/HollandIcon.png",
+    "iconImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/1b/HollandIcon.png/revision/latest?format=original",
     "leaderSceneImage": "HollandDiplo.png",
-    "leaderSceneImageUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/HollandDiplo.png",
+    "leaderSceneImageUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/f/f9/HollandDiplo.png/revision/latest?format=original",
     "leaderSceneArtCredit": "Art by DarthKyofu",
     "colors": {
       "background": "#f3aa07",
@@ -63,46 +67,172 @@
     "introduction": "\"Welkom to Holland! I've just come back from overlooking some dijk construction in the peat bogs just north of here. I was just about to travel to Amsterdam to negotiate some trade deals, care to join me?\"",
     "defeat": "\"You won't get far with this! My people will rise against you and take their revenge from your tyrannical ways! This isn't the last you'll hear my name!\""
   },
+  "templateRefs": [
+    {
+      "label": "Food",
+      "template": "Food Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_FOOD",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Capital",
+      "template": "Capital",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Capital",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_CAPITAL",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_CAPITAL",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6e/Capital.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/CapitalIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Production",
+      "template": "Production Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+      ]
+    },
+    {
+      "label": "Gold",
+      "template": "Gold Icon",
+      "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+      "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+      "imageUrls": [
+        "/img/pedia-game-icons.svg#ICON_GOLD",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+        "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+      ]
+    }
+  ],
   "uniques": [
     {
       "slot": "unique ability",
       "name": "God Of The Peasants",
       "replaces": "",
       "art": "HollandFlorisV.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/HollandFlorisV.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/5/57/HollandFlorisV.png/revision/latest?format=original",
       "artCredit": "Art by DarthKyofu",
-      "body": "Gain +10% Food Food in Cities connected to the Capital. Cities settled along rivers or on/adjacent to marshes produce Buildings 10% faster.",
+      "body": "Gain +10% {{Food Icon}}Food in Cities connected to the {{Capital}}Capital. Cities settled along rivers or on/adjacent to marshes produce Buildings 10% faster.",
       "civilopedia": "",
-      "bullets": []
+      "bullets": [],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Food",
+          "template": "Food Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_FOOD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Capital",
+          "template": "Capital",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Capital",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_CAPITAL",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_CAPITAL",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/6/6e/Capital.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8c/CapitalIcon.png/revision/latest?format=original"
+          ]
+        }
+      ]
     },
     {
       "slot": "unique unit",
       "name": "Order of the Shell",
       "replaces": "Knight",
       "art": "HollandLandweer.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/HollandLandweer.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8e/HollandLandweer.png/revision/latest?format=original",
       "artCredit": "Art by DarthKyofu and Orangechrisy",
       "body": "",
       "civilopedia": "",
       "bullets": [
         "When trained, gain XP from tiles worked by the city it was trained in.",
         "Starts with the Amphibious promotion."
-      ]
+      ],
+      "footnotes": [],
+      "templateRefs": []
     },
     {
-      "slot": "unique unit",
+      "slot": "unique improvement",
       "name": "Polder",
       "replaces": "",
       "art": "Polder.png",
-      "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/Polder.png",
+      "artUrl": "https://static.wikia.nocookie.net/civilization-v-customisation/images/9/96/Polder.png/revision/latest?format=original",
       "artCredit": "Art by Firaxis",
       "body": "",
       "civilopedia": "",
       "bullets": [
         "Unlocked at Guilds.",
-        "+3 Food Food from Flood Plains and Marshes.",
-        "+1 Production Production and +2 Gold Gold after researching Economics."
+        "+3 {{Food Icon}}Food from Flood Plains and Marshes.",
+        "+1 {{Production Icon}}Production and +2 {{Gold Icon}}Gold after researching Economics."
+      ],
+      "footnotes": [],
+      "templateRefs": [
+        {
+          "label": "Food",
+          "template": "Food Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Food_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_FOOD",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_FOOD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/c/c6/Food.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/2/27/FoodIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Production",
+          "template": "Production Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Production_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_PRODUCTION",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/a/ad/Production.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/d/d7/ProductionIcon.png/revision/latest?format=original"
+          ]
+        },
+        {
+          "label": "Gold",
+          "template": "Gold Icon",
+          "href": "https://civilization-v-customisation.fandom.com/wiki/Template:Gold_Icon",
+          "imageUrl": "/img/pedia-game-icons.svg#ICON_GOLD",
+          "imageUrls": [
+            "/img/pedia-game-icons.svg#ICON_GOLD",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/1/10/Gold.png/revision/latest?format=original",
+            "https://static.wikia.nocookie.net/civilization-v-customisation/images/8/8a/GoldIcon.png/revision/latest?format=original"
+          ]
+        }
       ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "dutch-civilization-pack",
+      "title": "Dutch Civilization Pack",
+      "sourceTemplate": "",
+      "imageURL": "",
+      "blurb": "",
+      "links": [],
+      "colors": {
+        "background": "#e18d2f",
+        "accent": "#13366b"
+      }
     }
   ],
   "nameLists": [
@@ -139,9 +269,7 @@
         "Edam",
         "Goes",
         "Zaandam",
-        "Schagen",
-        "</div>",
-        "|-"
+        "Schagen"
       ]
     },
     {
@@ -163,11 +291,13 @@
   "music": {
     "peace": {
       "title": "Floris V",
-      "credit": "Marc Winter"
+      "credit": "Marc Winter",
+      "url": ""
     },
     "war": {
       "title": "Winter Woede",
-      "credit": "Heidevolk"
+      "credit": "Heidevolk",
+      "url": ""
     }
   },
   "modSupport": {
@@ -207,9 +337,16 @@
     "Western Cultures"
   ],
   "navTemplate": "OrangechrisyNav",
-  "issues": [],
+  "issues": [
+    "Unresolved templates: OrangechrisyNav"
+  ],
   "meta": {
     "formatVersion": 1,
-    "createdAt": "2026-03-22T04:29:58.244Z"
+    "createdAt": "2026-03-22T04:29:58.244Z",
+    "updatedAt": "2026-12-02T04:27:02.058Z",
+    "unresolvedTemplates": [
+      "OrangechrisyNav"
+    ],
+    "wikiRevisionId": 50496
   }
 }
