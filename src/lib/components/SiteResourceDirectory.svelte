@@ -50,11 +50,13 @@
 						{#if resource.disabled}
 							<div class={["surface-card", resourceTone(resource), resourceAccentClass(resource), isFeaturedResource(resource) && "is-featured"]} aria-disabled="true">
 								<h4 class="card-title text-lg">{resource.label}</h4>
+								{#if resource.statusLabel}<span class="resource-status">{resource.statusLabel}</span>{/if}
 								<p class="card-copy">{resource.description}</p>
 							</div>
 						{:else}
 							<a class={["surface-card", resourceTone(resource), resourceAccentClass(resource), isFeaturedResource(resource) && "is-featured"]} class:mod-doctor-card={resource.href === "/mod-doctor"} href={resource.href}>
 								<h4 class="card-title text-lg">{resource.label}</h4>
+								{#if resource.statusLabel}<span class="resource-status">{resource.statusLabel}</span>{/if}
 								<p class="card-copy">{resource.description}</p>
 							</a>
 						{/if}
@@ -66,6 +68,11 @@
 </section>
 
 <style>
+	.resource-status {
+		color: var(--surface-ui-highlight);
+		font-size: 0.76rem;
+		font-weight: 700;
+	}
 	.home-section {
 		display: grid;
 		gap: 1rem;

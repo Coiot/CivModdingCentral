@@ -1,0 +1,260 @@
+[
+  {
+    "id": "ahmad-almansur",
+    "name": "Ahmad al-Mansur",
+    "civilization": "Morocco",
+    "descriptor": "Morocco_Almansur_Scene.xml"
+  },
+  {
+    "id": "alexander",
+    "name": "Alexander",
+    "civilization": "Greece",
+    "descriptor": "Alexander_Scene.xml"
+  },
+  {
+    "id": "ashurbanipal",
+    "name": "Ashurbanipal",
+    "civilization": "Assyria",
+    "descriptor": "Assyria_Ashurbanipal_Scene.xml"
+  },
+  {
+    "id": "askia",
+    "name": "Askia",
+    "civilization": "Songhai",
+    "descriptor": "Askia_Scene.xml"
+  },
+  {
+    "id": "attila",
+    "name": "Attila",
+    "civilization": "The Huns",
+    "descriptor": "Huns_Attila_Scene.xml"
+  },
+  {
+    "id": "augustus",
+    "name": "Augustus Caesar",
+    "civilization": "Rome",
+    "descriptor": "Augustus_Scene.xml"
+  },
+  {
+    "id": "bismarck",
+    "name": "Bismarck",
+    "civilization": "Germany",
+    "descriptor": "Bismark_Scene.xml"
+  },
+  {
+    "id": "boudicca",
+    "name": "Boudicca",
+    "civilization": "The Celts",
+    "descriptor": "Celts_Boudicca_Scene.xml"
+  },
+  {
+    "id": "casimir",
+    "name": "Casimir III",
+    "civilization": "Poland",
+    "descriptor": "Poland_Casimir_Scene.xml"
+  },
+  {
+    "id": "catherine",
+    "name": "Catherine",
+    "civilization": "Russia",
+    "descriptor": "Catherine_Scene.xml"
+  },
+  {
+    "id": "darius",
+    "name": "Darius I",
+    "civilization": "Persia",
+    "descriptor": "Darius_Scene.xml"
+  },
+  {
+    "id": "dido",
+    "name": "Dido",
+    "civilization": "Carthage",
+    "descriptor": "Carthage_Dido.xml"
+  },
+  {
+    "id": "elizabeth",
+    "name": "Elizabeth",
+    "civilization": "England",
+    "descriptor": "Elizabeth_Scene.xml"
+  },
+  {
+    "id": "enrico-dandolo",
+    "name": "Enrico Dandolo",
+    "civilization": "Venice",
+    "descriptor": "Venice_Dandolo_Scene.xml"
+  },
+  {
+    "id": "gajah-mada",
+    "name": "Gajah Mada",
+    "civilization": "Indonesia",
+    "descriptor": "Indonesia_Gajah_Scene.xml"
+  },
+  {
+    "id": "gandhi",
+    "name": "Gandhi",
+    "civilization": "India",
+    "descriptor": "Gandhi_Scene.xml"
+  },
+  {
+    "id": "genghis-khan",
+    "name": "Genghis Khan",
+    "civilization": "Mongolia",
+    "descriptor": "Genghis_Scene.xml"
+  },
+  {
+    "id": "gustavus-adolphus",
+    "name": "Gustavus Adolphus",
+    "civilization": "Sweden",
+    "descriptor": "Sweden_Gustavus_Adolphus_Scene.xml"
+  },
+  {
+    "id": "selassie",
+    "name": "Haile Selassie",
+    "civilization": "Ethiopia",
+    "descriptor": "Ethiopia_Selassie_Scene.xml"
+  },
+  {
+    "id": "harald",
+    "name": "Harald Bluetooth",
+    "civilization": "Denmark",
+    "descriptor": "Denmark_Bluetooth_Scene.xml"
+  },
+  {
+    "id": "harun-al-rashid",
+    "name": "Harun al-Rashid",
+    "civilization": "Arabia",
+    "descriptor": "Al_Rashid_Scene.xml"
+  },
+  {
+    "id": "hiawatha",
+    "name": "Hiawatha",
+    "civilization": "The Iroquois",
+    "descriptor": "Hiawatha_Scene.xml"
+  },
+  {
+    "id": "isabella",
+    "name": "Isabella",
+    "civilization": "Spain",
+    "descriptor": "Isabella_Scene.xml"
+  },
+  {
+    "id": "kamehameha",
+    "name": "Kamehameha",
+    "civilization": "Polynesia",
+    "descriptor": "Polynesia_Kamehameha_Scene.xml"
+  },
+  {
+    "id": "maria-i",
+    "name": "Maria I",
+    "civilization": "Portugal",
+    "descriptor": "Portugal_Maria_Scene.xml"
+  },
+  {
+    "id": "maria",
+    "name": "Maria Theresa",
+    "civilization": "Austria",
+    "descriptor": "Austria_Maria_Theresa_Scene.xml"
+  },
+  {
+    "id": "montezuma",
+    "name": "Montezuma",
+    "civilization": "The Aztecs",
+    "descriptor": "Montezuma_Scene.xml"
+  },
+  {
+    "id": "napoleon",
+    "name": "Napoleon",
+    "civilization": "France",
+    "descriptor": "Napoleon_Scene.xml"
+  },
+  {
+    "id": "nebuchadnezzar",
+    "name": "Nebuchadnezzar II",
+    "civilization": "Babylon",
+    "descriptor": "NEBUCHADNEZZAR_Scene.xml"
+  },
+  {
+    "id": "oda-nobunaga",
+    "name": "Oda Nobunaga",
+    "civilization": "Japan",
+    "descriptor": "OdaNobunaga_Scene.xml"
+  },
+  {
+    "id": "pacal",
+    "name": "Pacal",
+    "civilization": "The Maya",
+    "descriptor": "Maya_Pacal_Scene.xml"
+  },
+  {
+    "id": "pachacuti",
+    "name": "Pachacuti",
+    "civilization": "The Inca",
+    "descriptor": "Inca_Pachacuti_Scene.xml"
+  },
+  {
+    "id": "pedro",
+    "name": "Pedro II",
+    "civilization": "Brazil",
+    "descriptor": "Brazil_Pedro_Scene.xml"
+  },
+  {
+    "id": "pocatello",
+    "name": "Pocatello",
+    "civilization": "The Shoshone",
+    "descriptor": "Shoshone_Pocatello_Scene.xml"
+  },
+  {
+    "id": "ramesses",
+    "name": "Ramesses II",
+    "civilization": "Egypt",
+    "descriptor": "Ramesses_Scene.xml"
+  },
+  {
+    "id": "ramkhamhaeng",
+    "name": "Ramkhamhaeng",
+    "civilization": "Siam",
+    "descriptor": "Ramkhamaeng_Scene.xml"
+  },
+  {
+    "id": "sejong",
+    "name": "Sejong",
+    "civilization": "Korea",
+    "descriptor": "Korea_Sejong_Scene.xml"
+  },
+  {
+    "id": "shaka",
+    "name": "Shaka",
+    "civilization": "The Zulus",
+    "descriptor": "Zulu_Shaka_Scene.xml"
+  },
+  {
+    "id": "suleiman",
+    "name": "Suleiman",
+    "civilization": "The Ottomans",
+    "descriptor": "Sulieman_Scene.xml"
+  },
+  {
+    "id": "theodora",
+    "name": "Theodora",
+    "civilization": "Byzantium",
+    "descriptor": "Byzantium_Theodora_Scene.xml"
+  },
+  {
+    "id": "washington",
+    "name": "Washington",
+    "civilization": "America",
+    "descriptor": "Washington_Scene.xml"
+  },
+  {
+    "id": "william",
+    "name": "William of Orange",
+    "civilization": "The Netherlands",
+    "descriptor": "Netherlands_William_Scene.xml"
+  },
+  {
+    "id": "wu-zetian",
+    "name": "Wu Zetian",
+    "civilization": "China",
+    "descriptor": "Wu_Scene.xml"
+  }
+]

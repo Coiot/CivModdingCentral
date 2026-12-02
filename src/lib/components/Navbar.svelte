@@ -1,4 +1,5 @@
 <script>
+	import { gameArtGalleryResource } from "../data/gameArtGallery.js";
 	import QuickJumpPalette from "./QuickJumpPalette.svelte";
 
 	let {
@@ -110,13 +111,14 @@
 				{
 					href: "/dds-converter",
 					label: "DDS Converter",
-					description: "Convert icons, screens, and textures into game-ready DDS files using helpful presets.",
+					description: "Convert icons, screens, and textures to DDS files using helpful presets.",
 				},
 				{
 					href: "/civ-icon-maker",
 					label: "Icon Maker",
 					description: "Generate styled civ icons for atlas sheets and UI use.",
 				},
+				gameArtGalleryResource,
 				{
 					href: "/ui-screen-viewer",
 					label: "UI Screen Helper",
@@ -222,6 +224,7 @@
 				return "is-lua";
 			case "/dds-converter":
 			case "/civ-icon-maker":
+			case "/game-art-gallery":
 			case "/ui-screen-viewer":
 				return "is-ui";
 			case "/guided-planner":
@@ -404,7 +407,9 @@
 										<div class={`nav-entry ${navEntrySurfaceClass(link.href)} is-disabled`} aria-disabled="true">
 											<span class="nav-entry-head inline half">
 												<span class="nav-entry-title">{link.label}</span>
-												<span class="nav-entry-status">{link.statusLabel || "Coming Soon"}</span>
+												{#if link.statusLabel}
+													<span class="nav-entry-status">{link.statusLabel}</span>
+												{/if}
 											</span>
 											<span class="nav-entry-copy">{link.description}</span>
 										</div>
@@ -419,6 +424,9 @@
 										>
 											<span class="nav-entry-head inline half">
 												<span class="nav-entry-title">{link.label}</span>
+												{#if link.statusLabel}
+													<span class="nav-entry-status">{link.statusLabel}</span>
+												{/if}
 												{#if group.id === "learn" && index === 0}
 													<span class="nav-entry-status">First Step</span>
 												{/if}

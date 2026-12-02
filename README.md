@@ -9,6 +9,17 @@ npm install
 npm run dev
 ```
 
+### Local Game Art Gallery
+
+Open **Game Art Gallery** in the Art & UI directory or menu on localhost. To refresh the artwork on a machine with Civilization V installed, use Python 3.9+ with Pillow and the sibling Civ5Decomp checkout. The leader exporter also needs its [native build prerequisites](prototypes/leader-scene/README.md).
+
+```bash
+python3 prototypes/leader-scene/build.py
+python3 scripts/build-art-gallery.py
+```
+
+Both commands accept `--assets` and `--rebuilt` for custom installation paths. The gallery reads its assets from the ignored `.cache` directory. Run only the second command to browse flat artwork without building the 3D scenes. The local build records any unavailable source images in `.cache/art-gallery/unavailable.json`.
+
 ## Build static site
 
 ```bash

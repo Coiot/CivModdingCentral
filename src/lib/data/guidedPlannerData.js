@@ -1,3 +1,5 @@
+import { gameArtGalleryResource } from "./gameArtGallery.js";
+
 export const tutorialTracks = [
 	{
 		id: "civ-design-research",
@@ -227,6 +229,7 @@ export const siteResourceGroups = [
 				description: "Style and export civ icons before atlas assembly.",
 				kind: "Tool",
 			},
+			gameArtGalleryResource,
 			{
 				id: "ui-screen-viewer",
 				label: "UI Screen Helper",

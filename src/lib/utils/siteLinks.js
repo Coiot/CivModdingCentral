@@ -1,4 +1,4 @@
-const uiToolPaths = new Set(["/dds-converter", "/civ-icon-maker", "/ui-screen-viewer", "/unit-flag-previewer", "/text-screen-viewer"]);
+const uiToolPaths = new Set(["/game-art-gallery", "/dds-converter", "/civ-icon-maker", "/ui-screen-viewer", "/unit-flag-previewer", "/text-screen-viewer"]);
 
 export function isUiToolLink(href) {
 	const path = String(href || "").split(/[?#]/, 1)[0].replace(/\/$/, "");
