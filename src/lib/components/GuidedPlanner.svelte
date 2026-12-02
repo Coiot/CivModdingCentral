@@ -1,4 +1,5 @@
 <script>
+	import { isUiToolLink } from "../utils/siteLinks.js";
 	import { onMount, tick } from "svelte";
 	import { plannerDeliverables, plannerTracks, siteResourceGroups, siteResourcesById, tutorialById } from "../data/guidedPlannerData.js";
 	import SiteResourceDirectory from "./SiteResourceDirectory.svelte";
@@ -377,7 +378,7 @@
 		if (href.includes("/template-generators")) return "Generator";
 		if (href.includes("/map-viewer") || href.includes("/religion-support") || href === "/mod-doctor") return "Support";
 		if (href.includes("/modinfo-builder") || href.includes("/civ5mod-ziper") || href.includes("/workshop-uploader")) return "Publish";
-		if (href.includes("/dds-converter") || href.includes("/civ-icon-maker") || href.includes("/text-screen-viewer")) return "UI";
+		if (isUiToolLink(href)) return "UI";
 		if (kind === "directory") return "Directory";
 		if (kind === "tutorial") return "Tutorial";
 		if (kind === "viewer") return "Viewer";
@@ -394,7 +395,7 @@
 		if (href.includes("/pattern-library")) return "is-pattern";
 		if (href.includes("/template-generators")) return "is-generator";
 		if (href.includes("/workshop-uploader") || href.includes("/modinfo-builder") || href.includes("/civ5mod-ziper")) return "is-publish";
-		if (href.includes("/dds-converter") || href.includes("/civ-icon-maker") || href.includes("/text-screen-viewer")) return "is-ui";
+		if (isUiToolLink(href)) return "is-ui";
 		if (href.includes("/tech-tree-viewer")) return "is-tool";
 		if (href.includes("/map-viewer") || href.includes("/religion-support") || href === "/mod-doctor") return "is-support";
 		return "is-tool";

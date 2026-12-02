@@ -1,4 +1,5 @@
 <script>
+	import { isUiToolLink } from "../utils/siteLinks.js";
 	let {
 		groups = [],
 		title = "Your full civ modding toolkit, for beginners and experts",
@@ -19,7 +20,7 @@
 		if (href.includes("/lua-api-explorer")) return "is-lua";
 		if (href.includes("/pattern-library")) return "is-pattern";
 		if (href.includes("/template-generators")) return "is-generator";
-		if (href.includes("/dds-converter") || href.includes("/civ-icon-maker") || href.includes("/ui-screen-viewer")) return "is-ui";
+		if (isUiToolLink(href)) return "is-ui";
 		if (href.includes("/tech-tree-viewer")) return "is-tool";
 		if (href.includes("/religion-support") || href.includes("/map-viewer") || href === "/mod-doctor") return "is-support";
 		return "is-tool";

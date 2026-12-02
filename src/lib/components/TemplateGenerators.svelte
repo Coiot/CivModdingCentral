@@ -1,4 +1,5 @@
 <script>
+	import { isUiToolLink } from "../utils/siteLinks.js";
 	import ReferenceSurfacePanel from "./ReferenceSurfacePanel.svelte";
 	import IconAtlasPlaceholderGenerator from "./IconAtlasPlaceholderGenerator.svelte";
 	import WizardExamplePreview from "./WizardExamplePreview.svelte";
@@ -114,7 +115,7 @@
 		if (href?.startsWith("/workshop-uploader") || href?.startsWith("/modinfo-builder") || href?.startsWith("/civ5mod-ziper")) {
 			return "Publish";
 		}
-		if (href?.startsWith("/dds-converter") || href?.startsWith("/civ-icon-maker") || href?.startsWith("/text-screen-viewer")) {
+		if (isUiToolLink(href)) {
 			return "UI";
 		}
 		return "Tool";
@@ -136,7 +137,7 @@
 		if (href?.startsWith("/workshop-uploader") || href?.startsWith("/modinfo-builder") || href?.startsWith("/civ5mod-ziper")) {
 			return "is-publish";
 		}
-		if (href?.startsWith("/dds-converter") || href?.startsWith("/civ-icon-maker") || href?.startsWith("/text-screen-viewer")) {
+		if (isUiToolLink(href)) {
 			return "is-ui";
 		}
 		if (href?.startsWith("/guided-planner")) {

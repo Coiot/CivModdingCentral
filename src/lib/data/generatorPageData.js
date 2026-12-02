@@ -4358,8 +4358,8 @@ export const wizardCards = [
 				note: "The naming rows are meant to drop into the starter’s GameDefines and GameText files rather than live as a standalone bundle.",
 			},
 			{
-				label: "Text Screen Viewer",
-				href: "/text-screen-viewer",
+				label: "UI Screen Helper",
+				href: "/ui-screen-viewer",
 				note: "Useful for checking text-key output and in-game screen fit once the generated city and spy names are localized.",
 			},
 		],

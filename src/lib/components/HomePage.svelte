@@ -1,4 +1,5 @@
 <script>
+	import { isUiToolLink } from "../utils/siteLinks.js";
 	import SiteResourceDirectory from "./SiteResourceDirectory.svelte";
 	import luaData from "../data/civ-lua-api.json";
 	import { plannerDeliverables, plannerTracks, siteResourceGroups, tutorialTracks } from "../data/guidedPlannerData.js";
@@ -403,7 +404,7 @@
 		if (href.includes("/workshop-uploader") || href.includes("/modinfo-builder") || href.includes("/civ5mod-ziper")) {
 			return "is-publish";
 		}
-		if (href.includes("/dds-converter") || href.includes("/civ-icon-maker") || href.includes("/text-screen-viewer")) {
+		if (isUiToolLink(href)) {
 			return "is-ui";
 		}
 		if (href.includes("/guided-planner")) {

@@ -1,4 +1,5 @@
 <script>
+	import { isUiToolLink } from "../utils/siteLinks.js";
 	import { onMount, tick } from "svelte";
 
 	import luaData from "../data/civ-lua-api.json";
@@ -920,7 +921,7 @@
 		if (type === "publish" || href.startsWith("/workshop-uploader") || href.startsWith("/modinfo-builder") || href.startsWith("/civ5mod-ziper")) {
 			return "publish";
 		}
-		if (type === "ui" || href.startsWith("/dds-converter") || href.startsWith("/civ-icon-maker") || href.startsWith("/text-screen-viewer")) {
+		if (type === "ui" || isUiToolLink(href)) {
 			return "ui";
 		}
 		return "tool";

@@ -37,9 +37,9 @@
 			href: "/pattern-library?pattern=religion-belief-condition-check",
 		},
 		{
-			label: "Text Screen Viewer",
+			label: "UI Screen Helper",
 			description: "Quick place to validate localized text output when religion names or pedia strings need UI checking.",
-			href: "/text-screen-viewer",
+			href: "/ui-screen-viewer",
 		},
 	];
 

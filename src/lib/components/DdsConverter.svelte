@@ -224,9 +224,9 @@
 	const SQL_HISTORY_STORAGE_KEY = "cmc_dds_sql_history_v1";
 	const DDS_RELATED_TOOLS = [
 		{
-			label: "Text Screen Viewer",
+			label: "UI Screen Helper",
 			description: "Use this to validate splash, leader, and screen art fit after conversion against the actual Civ V UI frames.",
-			href: "/text-screen-viewer",
+			href: "/ui-screen-viewer",
 		},
 		{
 			label: "Art + Audio Generator",
