@@ -1,4 +1,3 @@
-import { localArtGalleryPlugin } from "./scripts/lib/localArtGallery.mjs";
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -324,7 +323,8 @@ function localPediaSavePlugin() {
 
 export default defineConfig({
 	publicDir: "static",
-	plugins: [svelte(), localPediaSavePlugin(), localArtGalleryPlugin(__dirname)],
+	server: { fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.cache/art-gallery/**", "**/.cache/leader-scene/**", "**/.cache/*.tar.gz"] } },
+	plugins: [svelte(), localPediaSavePlugin()],
 	build: {
 		rollupOptions: {
 			input: {

@@ -1,5 +1,5 @@
 <script>
-	import { gameArtGalleryResource, localArtGallery } from "../data/gameArtGallery.js";
+	import { gameArtGalleryResource } from "../data/gameArtGallery.js";
 	import { normalizeSearchText as normalizeText } from "../utils/searchText.js";
 	import { quickJumpResults } from "../utils/quickJumpSearch.js";
 	import { tick } from "svelte";
@@ -616,7 +616,7 @@
 			keywords: ["icon maker", "civ icon", "alpha atlas", "leader icon"],
 			priority: 8,
 		},
-		...(localArtGallery ? [{
+		{
 			id: gameArtGalleryResource.id,
 			type: "Art & UI",
 			title: gameArtGalleryResource.label,
@@ -624,7 +624,7 @@
 			href: gameArtGalleryResource.href,
 			keywords: ["leader scene viewer", "game art", "icons", "alpha masks", "artwork", "gallery"],
 			priority: 8,
-		}] : []),
+		},
 		{
 			id: "page-ui-screen-viewer",
 			type: "Art & UI",

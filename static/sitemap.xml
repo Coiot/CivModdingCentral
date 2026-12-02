@@ -31,6 +31,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://civmoddingcentral.dev/game-art-gallery</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://civmoddingcentral.dev/guided-planner</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>

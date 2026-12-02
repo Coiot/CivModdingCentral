@@ -9,16 +9,21 @@ npm install
 npm run dev
 ```
 
-### Local Game Art Gallery
+### Game Art Gallery
 
-Open **Game Art Gallery** in the Art & UI directory or menu on localhost. To refresh the artwork on a machine with Civilization V installed, use Python 3.9+ with Pillow and the sibling Civ5Decomp checkout. The leader exporter also needs its [native build prerequisites](prototypes/leader-scene/README.md).
+The Art & UI directory links to `/game-art-gallery`. The gallery index, images and on-demand leader scenes are served as ordinary static files under `/gallery-assets/`. Both `npm run dev` and `npm run build` prepare these files before Vite starts.
+
+The build verifies the SHA-256 of `.cache/game-art-gallery-v1.tar.gz` before extracting it. On a fresh checkout, set `CMC_GALLERY_ARCHIVE_URL` to the HTTPS location of the pinned archive. Viewer HTML and JavaScript come from the repository, so changes to the controls do not require repackaging the artwork.
+
+To produce a new asset version from a Civilization V installation, use Python 3.9+ with Pillow, the sibling Civ5Decomp checkout, and the [leader export prerequisites](prototypes/leader-scene/README.md).
 
 ```bash
 python3 prototypes/leader-scene/build.py
 python3 scripts/build-art-gallery.py
+python3 scripts/package-art-gallery.py .cache/game-art-gallery-next.tar.gz
 ```
 
-Both commands accept `--assets` and `--rebuilt` for custom installation paths. The gallery reads its assets from the ignored `.cache` directory. Run only the second command to browse flat artwork without building the 3D scenes. The local build records any unavailable source images in `.cache/art-gallery/unavailable.json`.
+The first two commands accept `--assets` and `--rebuilt`. Check `.cache/art-gallery/unavailable.json` for unavailable input files, then update the archive name and checksum in `scripts/prepare-art-gallery.mjs` when releasing an asset version.
 
 ## Build static site
 

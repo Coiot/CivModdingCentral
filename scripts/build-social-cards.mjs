@@ -30,6 +30,7 @@ const toolArt = {
 	"/religion-support": ["religion-icons/historical-religions-complete-bnw-or-gk-v-45.png", [0, 0, 256, 256]],
 	"/civ-icon-maker": [join(captures, "civ-icon-maker.jpg")],
 	"/dds-converter": [units, [512, 0, 768, 768]],
+	"/game-art-gallery": [join(publicDir, "Haile_Selassie_Leader.png")],
 	"/ui-screen-viewer": [join(captures, "ui-screen-viewer.jpg")],
 	"/map-viewer": [join(captures, "map-viewer.jpg")],
 	"/modded-civs-pedia": [map],

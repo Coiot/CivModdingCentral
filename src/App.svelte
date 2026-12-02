@@ -1,5 +1,5 @@
 <script>
-	import { gameArtGalleryPath, localArtGallery } from "./lib/data/gameArtGallery.js";
+	import { gameArtGalleryPath } from "./lib/data/gameArtGallery.js";
 	import { onMount, tick } from "svelte";
 	import { fade } from "svelte/transition";
 	import { applyDocumentSeo, normalizeSeoPath } from "./lib/seo/routes.js";
@@ -900,17 +900,13 @@
 				{:else if currentPath === "/dds-converter"}
 					<DdsConverter />
 				{:else if currentPath === gameArtGalleryPath}
-					{#if localArtGallery}
-						{#await import("./lib/components/GameArtGallery.svelte")}
-							<p role="status">Loading Game Art Gallery…</p>
-						{:then gallery}
-							<gallery.default />
-						{:catch}
-							<p role="alert">The Game Art Gallery could not load. Reload the page to try again.</p>
-						{/await}
-					{:else}
-						<section><h1>Game Art Gallery</h1><p>Coming soon</p></section>
-					{/if}
+					{#await import("./lib/components/GameArtGallery.svelte")}
+						<p role="status">Loading Game Art Gallery…</p>
+					{:then gallery}
+						<gallery.default />
+					{:catch}
+						<p role="alert">The Game Art Gallery could not load. Reload the page to try again.</p>
+					{/await}
 				{:else if currentPath === "/civ-icon-maker"}
 					<CivIconMaker />
 				{:else if currentPath === "/"}

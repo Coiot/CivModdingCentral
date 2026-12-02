@@ -106,6 +106,11 @@ export const ROUTE_SEO = {
 		pageType: "WebApplication",
 		applicationCategory: "DesignApplication",
 	},
+	"/game-art-gallery": {
+		title: "Game Art Gallery | Civ Modding Central",
+		description: "Explore Civilization V artwork, icons, alpha masks, and interface textures, and view all 43 leaders in interactive 3D diplomacy scenes.",
+		pageType: "CollectionPage",
+	},
 	"/ui-screen-viewer": {
 		title: "UI Screen Helper for Civilization V Interface Mockups | Civ Modding Central",
 		description: "Preview civ names, leader art, loading text, city banners, and diplomacy copy across Civilization V style interface screens before final export.",

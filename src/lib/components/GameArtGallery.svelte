@@ -49,7 +49,7 @@
 		const controller = new AbortController();
 		async function load() {
 			try {
-				const response = await fetch("/_local-art/manifest.json", { signal: controller.signal });
+				const response = await fetch("/gallery-assets/manifest.json", { signal: controller.signal });
 				if (!response.ok) throw new Error();
 				entries = (await response.json()).map((entry) => ({
 					...entry,
@@ -100,7 +100,7 @@
 	{#if loading}
 		<p role="status">Loading artwork…</p>
 	{:else if unavailable}
-		<p role="status">The local art library is unavailable. Build it with <code>python3 scripts/build-art-gallery.py</code>, then reload.</p>
+		<p role="status">The art library could not load. Reload the page to try again.</p>
 	{:else}
 		<div class="toolbar">
 			<div class="categories" role="group" aria-label="Art collections">
@@ -157,7 +157,7 @@
 			<p role="status">No matches for “{search}” in {(group || category).toLowerCase()}.</p>
 			<button type="button" onclick={() => search = ""}>Clear search</button>
 		{:else if category === "Leader scenes"}
-			<p>The local viewer has no exported scenes yet. Build the leader viewer, then rebuild the art library.</p>
+			<p>There are no leader scenes in this collection.</p>
 		{:else}
 			<p>No assets in this collection.</p>
 		{/if}
@@ -186,7 +186,7 @@
 			{#if viewingScene}
 				{#key selected.id}
 					<iframe title={'Interactive scene of ' + selected.name}
-						src={'/_local-art/viewer/index.html?embed=1&leader=' + encodeURIComponent(selected.id)} allow="fullscreen"></iframe>
+						src={'/gallery-assets/viewer/index.html?embed=1&leader=' + encodeURIComponent(selected.id)} allow="fullscreen"></iframe>
 				{/key}
 			{:else}
 				<div class="preview-art" class:enlarge={selected.category !== "Alpha masks" && Math.max(selected.width, selected.height) <= 128}>
