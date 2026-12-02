@@ -52,7 +52,6 @@
 		{ id: "name-lists", label: "Lists" },
 		{ id: "music", label: "Music" },
 		{ id: "mod-support", label: "Mod Support" },
-		{ id: "artwork", label: "Artwork" },
 		{ id: "credits", label: "Credits" },
 		{ id: "collections", label: "Part of Collection" },
 		{ id: "categories", label: "Categories" },
@@ -215,10 +214,6 @@
 		}
 		const fallbackCredit = String(entry?.credits?.[0]?.name || "").trim();
 		return fallbackCredit ? [fallbackCredit] : ["Unknown Author"];
-	}
-
-	function primaryAuthor(entry) {
-		return entryAuthors(entry)[0] || "Unknown Author";
 	}
 
 	function authorFilterKey(value) {
@@ -1163,13 +1158,9 @@
 		return personHighlightStyle(name);
 	}
 
-	function creditFilterTarget(entry, credit) {
-		const creditName = String(credit?.name || "").trim();
-		if (/\boriginal author\b/i.test(credit?.role || "")) {
-			const creditedAuthor = authorLookup.get(slugifyPediaValue(creditName));
-			if (creditedAuthor) return creditedAuthor;
-		}
-		return entryAuthors(entry).includes(creditName) ? creditName : primaryAuthor(entry);
+	function creditedAuthor(name) {
+		const slug = slugifyPediaValue(name);
+		return authorLookup.get(slug) || (slug === "orange" ? authorLookup.get("orangechrisy") : undefined);
 	}
 
 	function entryCollections(entry) {
@@ -2966,60 +2957,12 @@
 		}
 	}
 
-	function imageDownloadName(entry, imageUrl, fallback) {
-		const explicit = String(fallback || "").trim();
-		if (explicit) {
-			return explicit.split("/").pop();
-		}
-		try {
-			const parsed = new URL(String(imageUrl || "").trim(), "https://example.com");
-			const name = decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || "");
-			return name || `${slugifyPediaValue(entry?.slug || entry?.title || "pedia-image")}.png`;
-		} catch {
-			return `${slugifyPediaValue(entry?.slug || entry?.title || "pedia-image")}.png`;
-		}
-	}
-
 	function sourceLinks(entry) {
 		return [
 			entry?.source?.wikiUrl ? { label: "Fandom Page", href: entry.source.wikiUrl } : null,
 			entry?.source?.workshopUrl ? { label: "Workshop", href: entry.source.workshopUrl } : null,
 			entry?.source?.directDownload ? { label: "Direct Download", href: entry.source.directDownload } : null,
 		].filter(Boolean);
-	}
-
-	function entryMediaSlots(entry) {
-		const slots = [
-			{
-				id: "map",
-				label: "Map",
-				file: entry?.presentation?.mapImage,
-				url: entry?.presentation?.mapImageUrl,
-				copy: entry?.presentation?.mapImageCaption || "Map image pending.",
-			},
-			{
-				id: "leader",
-				label: "Dawn of Man",
-				file: entry?.presentation?.leaderSceneImage,
-				url: entry?.presentation?.leaderSceneImageUrl,
-				copy: entry?.presentation?.leaderSceneArtCredit || "Leader scene pending.",
-			},
-			{
-				id: "icon",
-				label: "Icon",
-				file: entry?.presentation?.iconImage,
-				url: entry?.presentation?.iconImageUrl,
-				copy: entry?.presentation?.iconImage ? "Civilization icon asset." : "Icon asset pending.",
-			},
-			...(entry?.uniques || []).map((unique, index) => ({
-				id: `unique-${index}`,
-				label: unique?.name ? `${unique.name} Art` : `Unique ${index + 1} Art`,
-				file: unique?.art,
-				url: unique?.artUrl,
-				copy: unique?.artCredit || unique?.slot || "Unique artwork asset.",
-			})),
-		];
-		return slots.filter((slot) => slot.file || slot.url);
 	}
 
 	function mediaCardClass(slotCount) {
@@ -3058,23 +3001,13 @@
 		navigate?.(PEDIA_BASE_PATH);
 	}
 
-	function filterCatalogByAuthor(name, options = {}) {
-		const nextAuthor = String(name || "").trim();
-		if (!nextAuthor) {
-			return;
-		}
-		if (!options.bypassDirtyCheck && !confirmDiscardUnsavedChanges()) {
-			return;
-		}
+	function openCreditedAuthor(event, name) {
+		if (!navigate || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		if (!confirmDiscardUnsavedChanges()) return;
 		stopEditingEntry();
-		authorFilterName = nextAuthor;
 		searchQuery = "";
-		activeView = "catalog";
-		selectedEntryId = "";
-		navigate?.(authorPath(nextAuthor));
-		if (typeof window !== "undefined") {
-			window.scrollTo({ top: 0, behavior: "smooth" });
-		}
+		navigate(authorPath(name));
 	}
 
 	function entryDisplaySummary(entry) {
@@ -3492,7 +3425,7 @@
 									</div>
 								{/if}
 
-								<details class="pedia-author-civs-accordion" id={authorAccordionId(group.author)}>
+								<details open={Boolean(activeAuthorFilterKey)} class="pedia-author-civs-accordion" id={authorAccordionId(group.author)}>
 									<summary class="pedia-author-civs-summary">
 										<div class="inline between flex-wrap half align-center">
 											<strong class="card-title">Browse {group.author}'s Civs</strong>
@@ -5338,46 +5271,21 @@
 							</section>
 						</div>
 
-						{#if entryMediaSlots(visibleEntry).length}
-							<section class="pedia-wiki-section" id="artwork">
-								<h3 class="section-title">Artwork Downloads</h3>
-								<div class="pedia-artwork-download-list">
-									{#each entryMediaSlots(visibleEntry) as slot (slot.id)}
-										<div class="pedia-artwork-download-row">
-											<div class="stack quarter min-inline-size-0">
-												<strong class="card-title text-box-trim">{slot.label}</strong>
-												<p class="card-copy text-box-trim">{slot.file || slot.copy}</p>
-											</div>
-											{#if slot.url}
-												<a
-													class="pedia-button pedia-button-secondary"
-													href={slot.url}
-													download={imageDownloadName(visibleEntry, slot.url, slot.file)}
-													target="_blank"
-													rel="noreferrer"
-												>
-													Download
-												</a>
-											{/if}
-										</div>
-									{/each}
-								</div>
-							</section>
-						{/if}
-
 						<section class="pedia-wiki-section" id="credits">
 							<h3 class="section-title">Credits</h3>
 							<div class="pedia-credit-grid">
 								{#each visibleEntry.credits as credit (`${visibleEntry.id}-${credit.name}-${credit.role}`)}
-									<button
-										type="button"
-										class="pedia-credit-card pedia-credit-card-button"
+									{@const author = creditedAuthor(credit.name)}
+									<svelte:element
+										this={author ? "a" : "div"}
+										class="pedia-credit-card"
 										style={creditCardStyle(credit.name)}
-										onclick={() => filterCatalogByAuthor(creditFilterTarget(visibleEntry, credit))}
+										href={author ? authorPath(author) : undefined}
+										onclick={author ? (event) => openCreditedAuthor(event, author) : undefined}
 									>
 										<strong class="card-title">{credit.name}</strong>
 										<p class="card-copy">{credit.role}</p>
-									</button>
+									</svelte:element>
 								{/each}
 							</div>
 						</section>
@@ -5662,9 +5570,6 @@
 									<section class="pedia-author-section stack half">
 										<div class="inline between flex-wrap half align-baseline">
 											<h4 class="card-title text-xl margin-block-start-half">{authorName}</h4>
-											<!-- <button type="button" class="pedia-button pedia-button-secondary" onclick={() => filterCatalogByAuthor(authorName)}>
-												View {authorName} in Catalog
-											</button> -->
 										</div>
 										<div class="pedia-author-works stack half" role="list">
 											{#each authorEntriesForName(authorName) as entry (`${authorName}-${entry.id}`)}
@@ -7429,23 +7334,6 @@
 		gap: 1.5rem;
 	}
 
-	.pedia-artwork-download-list {
-		display: grid;
-		gap: 0.45rem;
-	}
-
-	.pedia-artwork-download-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		min-inline-size: 0;
-		border-radius: 0.65rem;
-		background: color-mix(in srgb, var(--pedia-panel-soft) 82%, black 18%);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pedia-accent) 14%, var(--border-color));
-		padding: 0.75rem 0.85rem;
-	}
-
 	.pedia-unique-row {
 		display: grid;
 		grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
@@ -7677,16 +7565,10 @@
 		padding-inline: 0.95rem;
 	}
 
-	.pedia-credit-card:hover {
+	a.pedia-credit-card:hover {
 		box-shadow: 0 6px 8px color-mix(in srgb, black 75%, transparent);
 		border-color: color-mix(in srgb, var(--person-highlight, var(--pedia-accent)) 45%, var(--border-color));
 		transform: translateY(-2px);
-	}
-
-	.pedia-credit-card-button {
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
 	}
 
 	.pedia-collection-editor {
@@ -8159,16 +8041,6 @@
 
 		.pedia-unique-row {
 			gap: 0.8rem;
-		}
-
-		.pedia-artwork-download-row {
-			align-items: stretch;
-			flex-direction: column;
-		}
-
-		.pedia-artwork-download-row .pedia-button {
-			justify-content: center;
-			inline-size: 100%;
 		}
 
 		.pedia-template-ref-row {

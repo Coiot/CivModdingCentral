@@ -596,7 +596,7 @@
 			id: "page-dds-converter",
 			type: "Art & UI",
 			title: "DDS Converter",
-			subtitle: "Convert PNG files into Civ V-ready DDS outputs.",
+			subtitle: "Convert PNG files into Civ V DDS outputs.",
 			href: "/dds-converter",
 			keywords: ["dds", "texture", "atlas", "convert png"],
 			preview: {

@@ -21,11 +21,11 @@
 		},
 		{
 			title: "Built-in Mod Tools",
-			copy: "The desktop app includes Civ V-focused .modinfo and .civ5mod helpers so packaging and uploading is fast and in one place.",
+			copy: "The desktop app includes Civ V focused .modinfo and .civ5mod helpers so packaging and uploading is fast and in one place.",
 		},
 		{
 			title: "Contemporary Steam Uploading",
-			copy: "A faster and more feature-rich ModBuddy replacement for Workshop uploads now that the 2010-era tool is unsupported with no longer public components.",
+			copy: "A faster and more feature rich ModBuddy replacement for Workshop uploads now that the 2010-era tool is unsupported with no longer public components.",
 		},
 	];
 

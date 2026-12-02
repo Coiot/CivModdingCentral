@@ -105,7 +105,7 @@
 			label: "Visual Pipeline",
 			description: "Prepare icons, textures, and interface assets in the required formats and sizes.",
 			panelTitle: "Prep & Design",
-			panelCopy: "Use these when you need Civ V-ready DDS files, icon sheets, and UI-facing art assets.",
+			panelCopy: "Use these when you need Civ V DDS files, icon sheets, and UI-facing art assets.",
 			links: [
 				{
 					href: "/dds-converter",

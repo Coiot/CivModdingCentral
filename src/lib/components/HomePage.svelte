@@ -221,7 +221,7 @@
 			surface: "tool",
 			kicker: "Tool",
 			title: "DDS Converter",
-			copy: "Useful when icons, atlases, or textures are ready and need to be converted into Civ V-friendly DDS outputs.",
+			copy: "Useful when icons, atlases, or textures are ready and need to be converted into Civ V friendly DDS outputs.",
 			href: "/dds-converter",
 		},
 		{
@@ -573,7 +573,7 @@
 		</div>
 	</section>
 
-	<section class="home-section home-workshop">
+	<section class="home-section home-workshop is-publish">
 		<div class="stack half">
 			<h2 class="section-title text-box-trim">Release + Distribute</h2>
 			<p class="section-copy">The same toolkit that packages your mod also helps you upload it to the Steam Workshop.</p>
@@ -634,10 +634,6 @@
 				<a class="support-link-card is-publish" href="/modinfo-builder" target="_blank" rel="noopener noreferrer">
 					<h3 class="card-title">.modinfo Builder</h3>
 					<p class="card-copy">Get the mod manifest clean and auto filled with the correct settings. No repeated clicks or frustrating setup errors.</p>
-				</a>
-				<a class="support-link-card is-support mod-doctor-card" href="/mod-doctor" target="_blank" rel="noopener noreferrer">
-					<h3 class="card-title">Mod Doctor</h3>
-					<p class="card-copy">Check the release folder for missing files and review errors from your last test game.</p>
 				</a>
 				<a class="support-link-card is-publish" href="/civ5mod-ziper" target="_blank" rel="noopener noreferrer">
 					<h3 class="card-title">.civ5mod Ziper</h3>
@@ -1108,18 +1104,15 @@
 	}
 
 	.home-workshop {
-		background:
-			radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 32%),
-			linear-gradient(150deg, color-mix(in srgb, var(--surface-tool-panel) 24%, var(--home-panel)) 0%, color-mix(in srgb, var(--home-panel) 96%, #110d0a 4%) 100%);
+		background: linear-gradient(135deg, color-mix(in oklch, var(--surface-panel) 92%, black), color-mix(in oklch, var(--surface-panel) 95%, var(--surface-highlight)));
+		border-color: color-mix(in oklch, var(--surface-highlight) 64%, var(--surface-border));
 	}
 
 	.workshop-feature-card {
+		align-self: start;
 		display: grid;
-		background:
-			radial-gradient(circle at 86% 16%, color-mix(in srgb, var(--surface-tool-highlight) 18%, transparent) 0%, transparent 30%),
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 34%),
-			linear-gradient(160deg, color-mix(in srgb, var(--surface-tool-panel) 62%, var(--control-bg)) 0%, color-mix(in srgb, var(--control-bg) 88%, #18110d 12%) 100%);
-		border-color: color-mix(in srgb, var(--surface-tool-highlight) 54%, var(--home-muted-border));
+		background: color-mix(in oklch, var(--surface-panel) 40%, var(--panel-bg));
+		border-color: var(--surface-border);
 		padding: 0;
 		overflow: hidden;
 	}
@@ -1141,7 +1134,7 @@
 
 	.workshop-kicker,
 	.workshop-download-label {
-		color: color-mix(in srgb, var(--surface-tool-highlight) 62%, white 38%);
+		color: var(--surface-highlight-strong);
 		text-transform: uppercase;
 		font-size: 0.75rem;
 		font-weight: 800;
@@ -1153,19 +1146,20 @@
 		align-self: start;
 		gap: 1rem;
 		background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 42%),
-			linear-gradient(165deg, color-mix(in srgb, var(--surface-tool-panel) 74%, var(--control-bg)) 0%, color-mix(in srgb, var(--control-bg) 82%, #21130b 18%) 100%);
+			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-highlight) 20%, transparent) 0%, transparent 42%),
+			linear-gradient(165deg, color-mix(in srgb, var(--surface-panel) 74%, var(--control-bg)) 0%, color-mix(in srgb, var(--control-bg) 82%, #21130b 18%) 100%);
 		box-shadow:
 			inset 0 1px 0 color-mix(in srgb, white 8%, transparent),
 			0 6px 28px color-mix(in srgb, black 78%, transparent);
-		border: 1px solid color-mix(in srgb, var(--surface-tool-highlight) 34%, var(--home-muted-border));
+		border: 1px solid color-mix(in srgb, var(--surface-highlight) 34%, var(--surface-border));
 		border-radius: 1rem;
 		padding: 1rem;
 	}
 
 	.workshop-download-panel .home-cta.is-platform-download {
 		display: grid;
-		grid-template-columns: 1.5rem minmax(0, 1fr);
+		--platform-icon-size: 2.5rem;
+		grid-template-columns: var(--platform-icon-size) minmax(0, 1fr);
 		gap: 0.8rem;
 		padding: 0.75rem 1rem;
 	}
@@ -1184,9 +1178,9 @@
 	}
 
 	.workshop-download-panel .home-cta.is-platform-download svg {
-		inline-size: 1.5rem;
-		block-size: 1.5rem;
-		fill: currentColor;
+		inline-size: var(--platform-icon-size);
+		block-size: var(--platform-icon-size);
+		fill: var(--surface-highlight-strong);
 	}
 
 	.workshop-download-panel .home-cta.is-platform-download.is-disabled {
@@ -1194,19 +1188,20 @@
 		opacity: 0.82;
 		background: linear-gradient(180deg, color-mix(in srgb, var(--control-bg) 84%, #2a201c 16%) 0%, color-mix(in srgb, var(--control-bg) 90%, #1a1412 10%) 100%);
 		box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
-		border-color: color-mix(in srgb, var(--surface-tool-highlight) 26%, var(--home-muted-border));
+		border-color: color-mix(in srgb, var(--surface-highlight) 26%, var(--surface-border));
 		cursor: default;
 	}
 
 	.workshop-download-panel .home-cta.is-primary {
 		inline-size: 100%;
 		font-size: 1rem;
-		background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 28%, #5a2b15 72%) 0%, color-mix(in srgb, var(--accent) 18%, #3c1f12 82%) 100%);
+		background: radial-gradient(120% 95% at 100% 0%, color-mix(in oklch, var(--surface-highlight) 30%, transparent), transparent 58%),
+			color-mix(in oklch, var(--surface-panel) 88%, var(--surface-highlight));
 		box-shadow:
 			inset 0 1px 0 color-mix(in srgb, white 12%, transparent),
 			0 4px 8px color-mix(in srgb, #180d08 72%, transparent);
 		border-radius: 1rem;
-		border-color: color-mix(in srgb, var(--accent) 72%, var(--surface-tool-highlight));
+		border-color: color-mix(in oklch, var(--surface-highlight) 80%, var(--surface-border));
 	}
 
 	.workshop-download-copy {
@@ -1216,8 +1211,13 @@
 	}
 
 	.workshop-download-copy a {
-		color: inherit;
+		--accent: var(--surface-highlight);
+		color: var(--surface-highlight-strong);
 		text-underline-offset: 0.15em;
+	}
+
+	.home-workshop a:focus-visible {
+		outline-color: var(--surface-highlight-strong);
 	}
 
 	.workshop-download-stack {

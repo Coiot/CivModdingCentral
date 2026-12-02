@@ -64,23 +64,11 @@ function cover(ctx, image, x, y, width, height, crop) {
 export function createCardRenderer(mark) {
 	const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT);
 	const ctx = canvas.getContext("2d");
-	return (card, art, inset) => {
+	return (card, art) => {
 		const accent = card.accent || "#ff9760";
 		ctx.fillStyle = "#272b29";
 		ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 		cover(ctx, art, 615, 0, 585, 630, card.crop);
-		if (inset) {
-			ctx.fillStyle = "rgba(12, 21, 23, 0.68)";
-			ctx.fillRect(615, 0, 585, 630);
-			const scale = Math.min(464 / inset.width, 492 / inset.height);
-			const width = inset.width * scale;
-			const height = inset.height * scale;
-			const x = 931 - width / 2;
-			const y = (630 - height) / 2;
-			ctx.fillStyle = "#9b927d";
-			ctx.fillRect(x - 2, y - 2, width + 4, height + 4);
-			ctx.drawImage(inset, x, y, width, height);
-		}
 
 		// The dark panel and a single brass rule echo the Civ V map frames.
 		const panel = ctx.createLinearGradient(0, 0, 690, 630);

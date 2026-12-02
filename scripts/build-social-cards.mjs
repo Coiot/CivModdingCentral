@@ -13,29 +13,29 @@ const publicDir = join(root, "static");
 const cache = join(root, ".cache/social-art");
 const captures = fileURLToPath(new URL("./assets/social/", import.meta.url));
 const terrain = "brand/civ-terrain-hero.jpg";
-const city = "ui-preview/backdrops/frontend.png";
 const units = "ui-preview/textures/unitportraits256_expansion.png";
-const wonders = "ui-preview/textures/wonderatlas512.png";
 const map = "Ethiopia_Map.png";
 
 // Use the site's own game art. Cropping an atlas to populated cells keeps its
 // symbols legible even in a small unfurl.
 const toolArt = {
-	"/guided-planner": [terrain],
-	"/template-generators": [units, [0, 0, 768, 768]],
-	"/pattern-library": [wonders, [0, 0, 256, 256]],
+	"/mod-doctor": [join(captures, "mod-doctor.jpg")],
+	"/civ5mod-ziper": [join(captures, "civ5mod-ziper.jpg")],
+	"/guided-planner": [join(captures, "guided-planner.jpg")],
+	"/template-generators": [join(captures, "template-generators.jpg")],
+	"/pattern-library": [join(captures, "pattern-library.jpg")],
 	"/schema-browser": [join(captures, "schema-browser.jpg"), [337, 0, 704, 758]],
 	"/lua-api-explorer": [join(captures, "lua-api-explorer.jpg"), [337, 0, 704, 758]],
-	"/tech-tree-viewer": [terrain],
+	"/tech-tree-viewer": [join(captures, "tech-tree-viewer.jpg")],
 	"/religion-support": ["religion-icons/historical-religions-complete-bnw-or-gk-v-45.png", [0, 0, 256, 256]],
-	"/civ-icon-maker": [units, [256, 0, 512, 512]],
+	"/civ-icon-maker": [join(captures, "civ-icon-maker.jpg")],
 	"/dds-converter": [units, [512, 0, 768, 768]],
-	"/ui-screen-viewer": [city],
+	"/ui-screen-viewer": [join(captures, "ui-screen-viewer.jpg")],
 	"/map-viewer": [join(captures, "map-viewer.jpg")],
 	"/modded-civs-pedia": [map],
 	"/community-links": [map],
-	"/workshop-uploader": [city],
-	"/modinfo-builder": [wonders, [64, 64, 256, 256]],
+	"/workshop-uploader": [join(captures, "workshop-uploader.jpg")],
+	"/modinfo-builder": [join(captures, "modinfo-builder.jpg")],
 };
 const resources = new Map(siteResourceGroups.flatMap(group => group.items.map(item => [item.href, { ...item, section: group.kicker }])));
 function toolCard(path) {
@@ -44,7 +44,6 @@ function toolCard(path) {
 	const [art, crop] = toolArt[source] || [terrain];
 	return {
 		path, art, crop,
-		inset: source === "/tech-tree-viewer" ? join(captures, source.slice(1) + ".jpg") : null,
 		title: path === "/" ? "Civilization V Modding" : resource?.label || ROUTE_SEO[path].title.split(" | ")[0],
 		section: path === "/" ? "Creator toolkit" : resource?.section || "Modding tools",
 		detail: path === "/" ? "Plan, build, and publish your own civilizations." :
@@ -118,8 +117,7 @@ async function generate(card) {
 	const target = join(publicDir, socialCardPath(card.path));
 	await mkdir(dirname(target), { recursive: true });
 	const temp = target + "." + process.pid;
-	const inset = card.inset ? await localImage(card.inset) : null;
-	await writeFile(temp, render(card, art || await localImage(card.art), inset));
+	await writeFile(temp, render(card, art || await localImage(card.art)));
 	await rename(temp, target);
 }
 

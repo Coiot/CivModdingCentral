@@ -36,97 +36,15 @@
 		{ x: -0.28, y: -0.84, color: "#000000", opacity: 0.57 },
 		{ x: 0.28, y: 0.84, color: "#ffffff", opacity: 0.60 },
 	];
-	const SWIATLO_LAYER_DEFS = [
-		{ id: "blik", label: "Top Glint", file: "blik.png", blendMode: "source-over", opacity: 1 },
-		{ id: "overlay_flash_3", label: "Arc Highlight", file: "overlay flash 3.png", blendMode: "screen", opacity: 1 },
-		{ id: "overlay_flash_2", label: "Main Flash", file: "overlay flash 2.png", blendMode: "overlay", opacity: 1 },
-		{ id: "overlay_flash_copy", label: "Upper Sweep", file: "overlay flash copy.png", blendMode: "overlay", opacity: 1 },
-		{ id: "overlay_flash_copy_2", label: "Lower Sweep", file: "overlay flash copy 2.png", blendMode: "soft-light", opacity: 1 },
-		{ id: "overlay_flash", label: "Soft Flash", file: "overlay flash.png", blendMode: "hard-light", opacity: 1 },
-		{ id: "overlay_light_2", label: "Crown Glow", file: "overlay light 2.png", blendMode: "hard-light", opacity: 1 },
-		{ id: "overlay_light", label: "Face Glow", file: "overlay light.png", blendMode: "overlay", opacity: 1 },
-		{ id: "overlay_shadow_2", label: "Edge Shade", file: "overlay shadow 2.png", blendMode: "soft-light", opacity: 1 },
-		{ id: "overlay_blue", label: "Cyan Shade", file: "overlay blue.png", blendMode: "hard-light", opacity: 1 },
-		{
-			id: "overlay_shadow_copy_2_kopia",
-			label: "Mid Shade",
-			file: "overlay shadow copy 2 kopia.png",
-			blendMode: "soft-light",
-			opacity: 1,
-		},
-		{ id: "overlay_shadow_copy_2", label: "Deep Rim Shade", file: "overlay shadow copy 2.png", blendMode: "soft-light", opacity: 1 },
+	// Standard badge lighting, painted from the inner shade up to the glint.
+	const LIGHTING_LAYERS = [
 		{ id: "overlay_shadow_copy", label: "Inner Shade", file: "overlay shadow copy.png", blendMode: "soft-light", opacity: 1 },
-		{ id: "overlay_shadow", label: "Weak Shade", file: "overlay shadow.png", blendMode: "hard-light", opacity: 1 },
+		{ id: "overlay_shadow_copy_2", label: "Deep Rim Shade", file: "overlay shadow copy 2.png", blendMode: "soft-light", opacity: 1 },
+		{ id: "overlay_light", label: "Face Glow", file: "overlay light.png", blendMode: "overlay", opacity: 1 },
+		{ id: "overlay_light_2", label: "Crown Glow", file: "overlay light 2.png", blendMode: "hard-light", opacity: 1 },
+		{ id: "overlay_flash_2", label: "Main Flash", file: "overlay flash 2.png", blendMode: "overlay", opacity: 1 },
+		{ id: "blik", label: "Top Glint", file: "blik.png", blendMode: "source-over", opacity: 1 },
 	];
-	// The editor lists the PSD stack top first. Composite from the shadows up to the glint.
-	const SWIATLO_PAINT_ORDER = [...SWIATLO_LAYER_DEFS].reverse();
-	const SWIATLO_PRESETS = [
-		{
-			id: "auto_flash_2",
-			label: "Standard",
-			selectedLayerId: "overlay_flash_2",
-			visibility: {
-				blik: true,
-				overlay_flash_3: false,
-				overlay_flash_2: true,
-				overlay_flash_copy: false,
-				overlay_flash_copy_2: false,
-				overlay_flash: false,
-				overlay_light_2: true,
-				overlay_light: true,
-				overlay_shadow_2: false,
-				overlay_blue: false,
-				overlay_shadow_copy_2_kopia: false,
-				overlay_shadow_copy_2: true,
-				overlay_shadow_copy: true,
-				overlay_shadow: false,
-			},
-		},
-		{
-			id: "auto_flash_2_blue",
-			label: "Blue Shade",
-			selectedLayerId: "overlay_blue",
-			visibility: {
-				blik: true,
-				overlay_flash_3: false,
-				overlay_flash_2: true,
-				overlay_flash_copy: false,
-				overlay_flash_copy_2: false,
-				overlay_flash: false,
-				overlay_light_2: true,
-				overlay_light: true,
-				overlay_shadow_2: false,
-				overlay_blue: true,
-				overlay_shadow_copy_2_kopia: false,
-				overlay_shadow_copy_2: false,
-				overlay_shadow_copy: false,
-				overlay_shadow: false,
-			},
-		},
-		{
-			id: "soft_badge",
-			label: "Soft Badge",
-			selectedLayerId: "overlay_light",
-			visibility: {
-				blik: true,
-				overlay_flash_3: false,
-				overlay_flash_2: false,
-				overlay_flash_copy: false,
-				overlay_flash_copy_2: false,
-				overlay_flash: false,
-				overlay_light_2: true,
-				overlay_light: true,
-				overlay_shadow_2: false,
-				overlay_blue: false,
-				overlay_shadow_copy_2_kopia: false,
-				overlay_shadow_copy_2: true,
-				overlay_shadow_copy: false,
-				overlay_shadow: false,
-			},
-		},
-	];
-	const DEFAULT_SWIATLO_PRESET_ID = "auto_flash_2";
-	const DEFAULT_SWIATLO_ACTIVE_LAYER_ID = "overlay_flash_2";
 
 	let renderCanvas = null;
 	let effectCanvas = null;
@@ -164,11 +82,7 @@
 	let iconScale = $state(1);
 	let minScale = $state(0.005);
 	let maxScale = $state(2);
-	let swiatloEnabled = $state(true);
 	let presentedCache = new Map();
-	let swiatloPresetId = $state(DEFAULT_SWIATLO_PRESET_ID);
-	let swiatloActiveLayerId = $state(DEFAULT_SWIATLO_ACTIVE_LAYER_ID);
-	let swiatloLayerVisibility = $state(normalizeSwiatloVisibility({}, DEFAULT_SWIATLO_PRESET_ID));
 
 	let statusMessage = $state("");
 	let errorMessage = $state("");
@@ -253,8 +167,6 @@
 		iconOffsetX;
 		iconOffsetY;
 		iconScale;
-		swiatloEnabled;
-		swiatloLayerVisibility;
 		swiatloAssetsVersion;
 		compareEnabled;
 		compareReference;
@@ -275,10 +187,6 @@
 		iconOffsetY;
 		iconScale;
 		sourceName;
-		swiatloEnabled;
-		swiatloPresetId;
-		swiatloActiveLayerId;
-		swiatloLayerVisibility;
 		suggestionBasePrimary;
 		suggestionBaseIcon;
 		suggestionBaseLocked;
@@ -310,10 +218,6 @@
 		iconOffsetX;
 		iconOffsetY;
 		iconScale;
-		swiatloEnabled;
-		swiatloPresetId;
-		swiatloActiveLayerId;
-		swiatloLayerVisibility;
 		if (!hasSource || historySuspended) {
 			return;
 		}
@@ -395,53 +299,6 @@
 		return clamp(next, MIN_OFFSET, MAX_OFFSET);
 	}
 
-	function resolveSwiatloPreset(presetId) {
-		return SWIATLO_PRESETS.find((preset) => preset.id === presetId) || SWIATLO_PRESETS[0];
-	}
-
-	function normalizeSwiatloVisibility(input, presetId) {
-		const preset = resolveSwiatloPreset(presetId);
-		const next = {};
-		for (const layer of SWIATLO_LAYER_DEFS) {
-			const fallback = Boolean(preset.visibility?.[layer.id]);
-			next[layer.id] = typeof input?.[layer.id] === "boolean" ? input[layer.id] : fallback;
-		}
-		return next;
-	}
-
-	function isSwiatloLayerVisible(layerId) {
-		return Boolean(swiatloLayerVisibility?.[layerId]);
-	}
-
-	function selectSwiatloLayer(layerId) {
-		swiatloActiveLayerId = layerId;
-	}
-
-	function toggleSwiatloLayer(layerId) {
-		swiatloLayerVisibility = {
-			...swiatloLayerVisibility,
-			[layerId]: !isSwiatloLayerVisible(layerId),
-		};
-	}
-
-	function applySwiatloPreset(presetId) {
-		const preset = resolveSwiatloPreset(presetId);
-		swiatloPresetId = preset.id;
-		swiatloActiveLayerId = preset.selectedLayerId;
-		swiatloLayerVisibility = normalizeSwiatloVisibility(preset.visibility, preset.id);
-		resetMessages();
-		statusMessage = `Applied Light preset: ${preset.label}.`;
-	}
-
-	function swiatloThumbStyle(layerId) {
-		const layer = SWIATLO_LAYER_DEFS.find((entry) => entry.id === layerId);
-		if (!layer) {
-			return "background: radial-gradient(ellipse at 30% 12%, rgba(255,255,255,0.55), rgba(255,255,255,0) 70%);";
-		}
-		const path = swiatloAssetPath(layer.file);
-		return `background-image: url(\"${path}\"); background-size: cover; background-position: center;`;
-	}
-
 	function sanitizeHexColor(color, fallback) {
 		return sanitizeHexColorUtil(color, fallback).toLowerCase();
 	}
@@ -458,10 +315,6 @@
 			iconOffsetX: clampOffset(iconOffsetX, 0),
 			iconOffsetY: clampOffset(iconOffsetY, 0),
 			iconScale: clampScale(iconScale),
-			swiatloEnabled: Boolean(swiatloEnabled),
-			swiatloPresetId: resolveSwiatloPreset(swiatloPresetId).id,
-			swiatloActiveLayerId,
-			swiatloLayerVisibility: normalizeSwiatloVisibility(swiatloLayerVisibility, swiatloPresetId),
 		};
 	}
 
@@ -523,12 +376,6 @@
 			iconOffsetX = clampOffset(snapshot.iconOffsetX, 0);
 			iconOffsetY = clampOffset(snapshot.iconOffsetY, 0);
 			iconScale = clampScale(snapshot.iconScale);
-			swiatloEnabled = snapshot.swiatloEnabled !== false;
-			swiatloPresetId = resolveSwiatloPreset(snapshot.swiatloPresetId).id;
-			swiatloActiveLayerId = SWIATLO_LAYER_DEFS.some((layer) => layer.id === snapshot.swiatloActiveLayerId)
-				? snapshot.swiatloActiveLayerId
-				: resolveSwiatloPreset(swiatloPresetId).selectedLayerId;
-			swiatloLayerVisibility = normalizeSwiatloVisibility(snapshot.swiatloLayerVisibility, swiatloPresetId);
 		} finally {
 			historySuspended = false;
 		}
@@ -555,18 +402,6 @@
 			if (step[field] !== previous[field]) changes.push({ text: label + " " + Number(step[field].toFixed(2)) });
 		}
 		if (step.iconScale !== previous.iconScale) changes.push({ text: "Scale " + Number((step.iconScale * 100).toFixed(2)) + "%" });
-		if (step.swiatloEnabled !== previous.swiatloEnabled) changes.push({ text: step.swiatloEnabled ? "Lighting on" : "Lighting off" });
-		if (step.swiatloPresetId !== previous.swiatloPresetId) {
-			changes.push({ text: "Preset: " + resolveSwiatloPreset(step.swiatloPresetId).label });
-		} else {
-			for (const { id, label } of SWIATLO_LAYER_DEFS) {
-				if (step.swiatloLayerVisibility[id] !== previous.swiatloLayerVisibility[id]) changes.push({ text: label + (step.swiatloLayerVisibility[id] ? " on" : " off") });
-			}
-			if (step.swiatloActiveLayerId !== previous.swiatloActiveLayerId && !changes.length) {
-				const active = SWIATLO_LAYER_DEFS.find(layer => layer.id === step.swiatloActiveLayerId);
-				changes.push({ text: "Selected: " + active.label });
-			}
-		}
 		return changes;
 	}
 
@@ -604,12 +439,6 @@
 	}
 
 	function persistState() {
-		const normalizedCompareReference = compareReference
-			? {
-					...compareReference,
-					swiatloLayerVisibility: normalizeSwiatloVisibility(compareReference.swiatloLayerVisibility, compareReference.swiatloPresetId),
-				}
-			: null;
 		const payload = {
 			version: STORAGE_VERSION,
 			primaryColor: sanitizeHexColor(primaryColor, DEFAULT_PRIMARY_COLOR),
@@ -617,10 +446,6 @@
 			iconOffsetX: clampOffset(iconOffsetX, 0),
 			iconOffsetY: clampOffset(iconOffsetY, 0),
 			iconScale: clampScale(iconScale),
-			swiatloEnabled: Boolean(swiatloEnabled),
-			swiatloPresetId,
-			swiatloActiveLayerId,
-			swiatloLayerVisibility: normalizeSwiatloVisibility(swiatloLayerVisibility, swiatloPresetId),
 			suggestionBasePrimary,
 			suggestionBaseIcon,
 			suggestionBaseLocked: Boolean(suggestionBaseLocked),
@@ -629,7 +454,7 @@
 			suggestionGeneratedCount: clamp(Math.round(suggestionGeneratedCount), 0, 24),
 			suggestionSeed: Math.max(1, Math.round(suggestionSeed || 1)),
 			compareEnabled: Boolean(compareEnabled),
-			compareReference: normalizedCompareReference,
+			compareReference,
 		};
 		try {
 			localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload));
@@ -739,12 +564,6 @@
 				iconOffsetX = clampOffset(payload.iconOffsetX, 0);
 				iconOffsetY = clampOffset(payload.iconOffsetY, 0);
 				iconScale = clampScale(payload.iconScale);
-				swiatloEnabled = payload.swiatloEnabled !== false;
-				swiatloPresetId = resolveSwiatloPreset(payload.swiatloPresetId).id;
-				swiatloActiveLayerId = SWIATLO_LAYER_DEFS.some((layer) => layer.id === payload.swiatloActiveLayerId)
-					? payload.swiatloActiveLayerId
-					: resolveSwiatloPreset(swiatloPresetId).selectedLayerId;
-				swiatloLayerVisibility = normalizeSwiatloVisibility(payload.swiatloLayerVisibility, swiatloPresetId);
 				suggestionBasePrimary = sanitizeHexColor(payload.suggestionBasePrimary, primaryColor);
 				suggestionBaseIcon = sanitizeHexColor(payload.suggestionBaseIcon, iconColor);
 				suggestionBaseLocked = payload.suggestionBaseLocked === true;
@@ -926,16 +745,14 @@
 	}
 
 	function primeSwiatloAssets() {
-		for (const layer of SWIATLO_LAYER_DEFS) {
+		for (const layer of LIGHTING_LAYERS) {
 			getSwiatloImage(layer);
 		}
 	}
 
 	async function ensureExportLighting() {
-		if (!swiatloEnabled) return;
 		const pending = [];
-		for (const layer of SWIATLO_LAYER_DEFS) {
-			if (!swiatloLayerVisibility[layer.id]) continue;
+		for (const layer of LIGHTING_LAYERS) {
 			const image = getSwiatloImage(layer);
 			if (image.complete && image.naturalWidth) continue;
 			pending.push(image.decode().catch(() => {
@@ -1020,10 +837,6 @@
 		suggestionLockSaturation = false;
 		suggestionGeneratedCount = 3;
 		suggestionSeed = 1;
-		swiatloEnabled = true;
-		swiatloPresetId = DEFAULT_SWIATLO_PRESET_ID;
-		swiatloActiveLayerId = DEFAULT_SWIATLO_ACTIVE_LAYER_ID;
-		swiatloLayerVisibility = normalizeSwiatloVisibility({}, DEFAULT_SWIATLO_PRESET_ID);
 		resetHistoryTracking();
 		resetMessages();
 		statusMessage = "Reset all settings and cleared saved session.";
@@ -1441,17 +1254,8 @@
 		ctx.restore();
 	}
 
-	function drawSwiatloOverlays(ctx, options = {}) {
-		if (options.enabled === false) {
-			return;
-		}
-		const visibility = options.visibility || swiatloLayerVisibility;
-		const perfSample = options.perfSample || null;
-
-		for (const layer of SWIATLO_PAINT_ORDER) {
-			if (!visibility?.[layer.id]) {
-				continue;
-			}
+	function drawSwiatloOverlays(ctx, perfSample) {
+		for (const layer of LIGHTING_LAYERS) {
 			const layerStart = perfSample ? readPerfNow() : 0;
 			ctx.save();
 			ctx.globalCompositeOperation = layer.blendMode || "source-over";
@@ -1489,9 +1293,6 @@
 			iconOffsetX: clampOffset(snapshot?.iconOffsetX, iconOffsetX),
 			iconOffsetY: clampOffset(snapshot?.iconOffsetY, iconOffsetY),
 			iconScale: clampScale(snapshot?.iconScale),
-			swiatloEnabled: snapshot?.swiatloEnabled !== false,
-			swiatloPresetId: resolveSwiatloPreset(snapshot?.swiatloPresetId || swiatloPresetId).id,
-			swiatloLayerVisibility: normalizeSwiatloVisibility(snapshot?.swiatloLayerVisibility, snapshot?.swiatloPresetId || swiatloPresetId),
 		};
 	}
 
@@ -1620,11 +1421,7 @@
 				});
 			}
 			measureStage("swiatloOverlays", () => {
-				drawSwiatloOverlays(renderCtx, {
-					enabled: resolvedSnapshot.swiatloEnabled,
-					visibility: resolvedSnapshot.swiatloLayerVisibility,
-					perfSample,
-				});
+				drawSwiatloOverlays(renderCtx, perfSample);
 			});
 			measureStage("edgeAA", () => {
 				applyCircleEdgeAntiAliasing(renderCtx);
@@ -2394,51 +2191,6 @@
 					<p class="civ-icon-copy">Note: Fit Scale keeps an inner edge guard.</p>
 				</section>
 
-				<section class="civ-icon-control-group civ-icon-swiatlo-group">
-					<div class="civ-icon-swiatlo-head">
-						<h2 class="civ-icon-subtitle">Light Overlays</h2>
-						<label class="civ-icon-swiatlo-toggle">
-							<input type="checkbox" checked={swiatloEnabled} onchange={(event) => (swiatloEnabled = event.currentTarget.checked)} />
-							<span>{swiatloEnabled ? "Enabled" : "Disabled"}</span>
-						</label>
-					</div>
-					<details class="civ-icon-swiatlo-accordion">
-						<summary>Preset and Mix</summary>
-						<div class="civ-icon-swiatlo-accordion-body">
-							<label class="civ-icon-input-label">
-								Preset
-								<select value={swiatloPresetId} onchange={(event) => applySwiatloPreset(event.currentTarget.value)}>
-									{#each SWIATLO_PRESETS as preset (preset.id)}
-										<option value={preset.id}>{preset.label}</option>
-									{/each}
-								</select>
-							</label>
-							<details class="civ-icon-swiatlo-layers-accordion">
-								<summary>Layer Visibility</summary>
-								<div class="civ-icon-swiatlo-list overflow-hidden" role="list" aria-label="Light layers">
-									{#each SWIATLO_LAYER_DEFS as layer (layer.id)}
-										<div class={`civ-icon-swiatlo-row ${swiatloActiveLayerId === layer.id ? "is-active" : ""}`} role="listitem">
-											<button type="button" class="civ-icon-swiatlo-main" onclick={() => selectSwiatloLayer(layer.id)}>
-												<span class="civ-icon-swiatlo-thumb" style={swiatloThumbStyle(layer.id)} aria-hidden="true"></span>
-												<span>{layer.label}</span>
-											</button>
-											<button
-												type="button"
-												class={`civ-icon-swiatlo-eye ${isSwiatloLayerVisible(layer.id) ? "is-visible" : ""}`}
-												onclick={() => toggleSwiatloLayer(layer.id)}
-												aria-label={`Toggle ${layer.label}`}
-											>
-												{isSwiatloLayerVisible(layer.id) ? "◉" : "○"}
-											</button>
-										</div>
-									{/each}
-								</div>
-							</details>
-							<p class="civ-icon-copy">Auto preset starts with <strong>Main Flash</strong>, matching the layered glossy badge look.</p>
-						</div>
-					</details>
-				</section>
-
 				<!-- <section class="civ-icon-control-group">
 					<div class="civ-icon-suggestions-head">
 						<h2 class="civ-icon-subtitle">Render Timings</h2>
@@ -2893,10 +2645,6 @@
 		margin: 0;
 	}
 
-	.civ-icon-swiatlo-head .civ-icon-subtitle {
-		color: color-mix(in oklch, white 80%, var(--ink));
-	}
-
 	.color-row {
 		min-inline-size: 0;
 	}
@@ -3003,90 +2751,6 @@
 	}
 
 	.civ-icon-actions {
-	}
-
-	.civ-icon-swiatlo-group {
-		background: linear-gradient(180deg, hsl(220deg 10% 20% / 0.9), hsl(220deg 10% 13% / 0.92)), color-mix(in oklch, var(--panel-bg) 85%, var(--control-bg));
-		border: 1px solid color-mix(in srgb, var(--civ-icon-accent-border) 34%, var(--panel-border));
-		border-radius: 0.68rem;
-		box-shadow: 0 2px 4px color-mix(in srgb, black 70%, transparent);
-		padding: 1rem;
-	}
-
-	.civ-icon-swiatlo-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.45rem;
-	}
-
-	.civ-icon-swiatlo-toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		color: color-mix(in oklch, white 72%, var(--ink));
-		font-size: 0.78rem;
-	}
-
-	.civ-icon-swiatlo-accordion > summary,
-	.civ-icon-swiatlo-layers-accordion > summary {
-		color: color-mix(in oklch, white 78%, var(--ink));
-		font-size: 0.82rem;
-		font-weight: 600;
-		padding-block: 0.45rem;
-		padding-inline: 2rem 0.58rem;
-		margin-inline-start: 0.5rem;
-		cursor: pointer;
-	}
-
-	.civ-icon-swiatlo-accordion,
-	.civ-icon-swiatlo-layers-accordion {
-		background: hsl(220deg 10% 14% / 0.88);
-		border: 1px solid hsl(0deg 0% 100% / 0.09);
-		border-radius: 0.55rem;
-	}
-
-	.civ-icon-swiatlo-layers-accordion > summary {
-		padding-inline: 2rem 0.48rem;
-	}
-
-	.civ-icon-swiatlo-accordion-body {
-		display: grid;
-		gap: 0.52rem;
-		padding-inline: 0.58rem;
-		padding-block-start: 0;
-		padding-block-end: 0.58rem;
-	}
-
-	.civ-icon-swiatlo-list {
-		display: grid;
-		border: 1px solid hsl(0deg 0% 100% / 0.08);
-		border-radius: 0.52rem;
-	}
-
-	.civ-icon-swiatlo-main {
-		display: flex;
-		align-items: center;
-		gap: 0.46rem;
-		color: color-mix(in oklch, white 82%, var(--ink));
-		text-align: left;
-		background: transparent;
-		border: 0;
-		padding-block: 0.42rem;
-		padding-inline: 0.45rem;
-		cursor: pointer;
-	}
-
-	.civ-icon-swiatlo-thumb {
-		inline-size: 2.1rem;
-		block-size: 1.35rem;
-		display: block;
-		background-size: cover;
-		background-position: center;
-		background-repeat: no-repeat;
-		box-shadow: inset 0 0 0 1px hsl(0deg 0% 100% / 0.04);
-		border: 1px solid hsl(0deg 0% 100% / 0.15);
-		border-radius: 0.42rem;
 	}
 
 	.civ-icon-suggestions-head {
@@ -3224,35 +2888,6 @@
 
 	.civ-icon-preview-stack.is-compare {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.civ-icon-swiatlo-eye {
-		inline-size: 2rem;
-		color: hsl(0deg 0% 74%);
-		font-size: 0.8rem;
-		background: hsl(220deg 10% 14% / 0.95);
-		border: 0;
-		border-left: 1px solid hsl(0deg 0% 100% / 0.08);
-		cursor: pointer;
-	}
-
-	.civ-icon-swiatlo-eye.is-visible {
-		color: color-mix(in oklch, var(--accent) 58%, white 22%);
-	}
-
-	.civ-icon-swiatlo-row {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		background: hsl(220deg 10% 18% / 0.95);
-		border-top: 1px solid hsl(0deg 0% 100% / 0.04);
-	}
-
-	.civ-icon-swiatlo-row:first-child {
-		border-top: 0;
-	}
-
-	.civ-icon-swiatlo-row.is-active {
-		background: color-mix(in oklch, var(--accent) 62%, hsl(220deg 10% 18%));
 	}
 
 	@keyframes civ-icon-spin {
