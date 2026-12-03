@@ -13,32 +13,72 @@ if (window.parent !== window && new URLSearchParams(location.search).get('embed'
 :root { color-scheme: dark; font: 15px/1.4 system-ui, sans-serif; background: #201b20; color: #f4eff2; }
 * { box-sizing: border-box; }
 body { max-width: 1280px; margin: auto; padding: clamp(12px, 2vw, 24px); }
-header, footer, nav { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-header { justify-content: space-between; margin-bottom: .75rem; }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
 h1 { margin: 0; font: bold 1.6rem Georgia, serif; }
 .stage { display: grid; position: relative; aspect-ratio: 16/9; overflow: hidden; background: #151215; }
 canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; }
 #status { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); margin: 0;
     padding: .5rem .9rem; border-radius: .5rem; background: #221d22ed; text-align: center; }
-footer { padding: .55rem .7rem; justify-content: space-between; gap: .35rem .85rem; }
-nav { gap: .35rem; }
-button, select, label { display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
-    min-height: 44px; padding: .4rem .7rem; border: 1px solid #54424e; border-radius: .55rem;
-    font: inherit; color: inherit; background: #292328; cursor: pointer; }
-button:hover, label:hover, select:hover { border-color: #ad809d; }
-button[aria-pressed="true"] { background: #523246; border-color: #df9dc9; }
-input { accent-color: #efa7d9; margin: 0; }
+footer { padding: .35rem .75rem; background: #211c21; border-top: 1px solid #4d3d48; }
+.controls, .camera-controls, .scene-settings, .control-row, .modes { display: flex; align-items: center; }
+.controls { flex-wrap: wrap; gap: .15rem .85rem; }
+.camera-controls, .scene-settings, .control-row { gap: .45rem; }
+.control-title { font-size: .72rem; font-weight: 650;
+    letter-spacing: .065em; text-transform: uppercase; color: #cebfc9; }
+button, select, .setting { display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    min-height: 44px; padding: .35rem .65rem; border: 1px solid transparent; border-radius: .5rem;
+    font: 550 .9rem/1.2 system-ui, sans-serif; color: inherit; background: transparent; cursor: pointer; }
+select { background: #292328; border-color: #65525f; }
+@media (pointer: fine) {
+    .controls button, .controls .setting { min-height: 32px; }
+}
+button:enabled:hover, .setting:hover { background: #3c3039; }
+button:disabled { opacity: .55; cursor: default; }
+.modes { padding: 2px; gap: 2px; border: 1px solid #65525f; border-radius: .65rem; background: #181418; }
+.modes button { min-width: 3.4rem; }
+.modes button[aria-pressed="true"] { background: #e6c5da; color: #301d2a; }
+.setting { padding-inline: .15rem; }
+.setting input { accent-color: #e6c5da; width: 1rem; height: 1rem; margin: 0; }
+.scene-settings { border-left: 1px solid #50434c; padding-left: .85rem; }
+#reset { color: #e0d5dd; }
+#screenshot { margin-left: auto; background: #342a32; border-color: #76616f; }
+#screenshot:enabled:hover { background: #453640; border-color: #c296b3; }
+.icon { width: 1.12rem; height: 1.12rem; fill: none; stroke: currentColor; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round; flex: none; }
 :focus-visible { outline: 2px solid #efa7d9; outline-offset: 2px; }
 canvas:focus-visible { outline-offset: -2px; }
-#hint { margin: 0; color: #c8bdc5; font-size: .85rem; }
+#hint { flex: 1; margin: 0; color: #c8bdc5; font-size: .8rem; }
+#capture-error { margin: 0; color: #ffc6cd; }
 .embedded body { padding: 0; height: 100dvh; max-width: none; }
 .embedded header { display: none; }
 .embedded main { display: grid; height: 100%; grid-template-rows: minmax(0,1fr) auto; }
 .embedded .stage { aspect-ratio: auto; min-height: 0; }
-@media (max-width: 560px) {
-    footer { padding: .45rem .5rem; }
-    nav { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
-    nav button, nav label { font-size: .85rem; text-align: center; padding: .3rem .15rem; }
+@media (max-width: 1050px) {
+    #hint { order: 1; flex-basis: 100%; }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+    .controls { column-gap: .4rem; }
+    .scene-settings { padding-left: .4rem; }
+    .controls button { padding-inline: .45rem; }
+}
+@media (max-width: 760px) {
+    footer { padding: .25rem .55rem; }
+    .controls { gap: .1rem .4rem; }
+    .camera-controls { width: 100%; }
+    .camera-controls .control-row { flex: 1; }
+    #reset { margin-left: auto; }
+    .scene-settings { border: 0; padding: 0; }
+    #screenshot { padding-inline: .5rem; }
+}
+@media (max-width: 420px) {
+    #camera-title { width: min-content; }
+    #scene-title { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+}
+@media (max-width: 350px) {
+    #reset .icon, #screenshot .icon { display: none; }
+    .controls button { padding-inline: .4rem; }
+    .scene-settings .control-row { gap: .15rem; }
+    .setting { padding-inline: 0; gap: .25rem; }
 }
 </style>
 </head>
@@ -47,11 +87,34 @@ canvas:focus-visible { outline-offset: -2px; }
 <main>
 <div class="stage"><canvas aria-label="Interactive 3D leader scene" aria-describedby="hint" tabindex="0"></canvas><p id="status" role="status">Loading scene…</p></div>
 <footer>
-    <nav aria-label="Scene controls">
-        <button id="reset">Reset view</button><button id="fly" aria-pressed="false">Free camera</button>
-        <label><input type="checkbox" checked id="idle" aria-label="Animate leader">Animate</label><label><input type="checkbox" checked id="scenery">Scenery</label>
-    </nav>
-    <p id="hint"></p>
+    <div class="controls">
+        <div class="camera-controls">
+            <span class="control-title" id="camera-title">Camera mode</span>
+            <div class="control-row">
+                <div class="modes" role="group" aria-labelledby="camera-title">
+                    <button type="button" id="orbit" aria-pressed="true">Orbit</button>
+                    <button type="button" id="fly" aria-pressed="false">Free camera</button>
+                </div>
+                <button type="button" id="reset" title="Restore the opening camera view">
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v5h5M4.4 10a8 8 0 1 1 .7 6"/></svg>
+                    Reset view
+                </button>
+            </div>
+        </div>
+        <div class="scene-settings" role="group" aria-labelledby="scene-title">
+            <span class="control-title" id="scene-title">Scene</span>
+            <div class="control-row">
+                <label class="setting"><input type="checkbox" checked id="idle" aria-label="Animate leader">Animate</label>
+                <label class="setting"><input type="checkbox" checked id="scenery">Scenery</label>
+            </div>
+        </div>
+        <p id="hint"></p>
+        <button type="button" id="screenshot" disabled>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l1.5-3h7L17 7h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Take screenshot
+        </button>
+    </div>
+    <p id="capture-error" role="status" hidden></p>
 </footer>
 </main>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>

@@ -136,6 +136,7 @@ async function main() {
         camera.getWorldDirection(controls.target).multiplyScalar(100).add(camera.position);
         controls.update();
     }
+    const orbit = document.querySelector('#orbit');
     const fly = document.querySelector('#fly');
     const hint = document.querySelector('#hint');
     const keys = new Set();
@@ -156,16 +157,21 @@ async function main() {
     }
     updateHint();
     function setFly(enabled) {
+        if (flying === enabled) return;
         flying = enabled;
         controls.enabled = !enabled;
         keys.clear();
         pointers.clear();
-        fly.setAttribute('aria-pressed',String(enabled));
+        orbit.setAttribute('aria-pressed', String(!enabled));
+        fly.setAttribute('aria-pressed', String(enabled));
         updateHint();
-        if(enabled) canvas.focus({preventScroll:true});
-        else camera.getWorldDirection(controls.target).multiplyScalar(45).add(camera.position);
+        if(!enabled) camera.getWorldDirection(controls.target).multiplyScalar(45).add(camera.position);
     }
-    fly.onclick = ()=>setFly(!flying);
+    orbit.onclick = () => setFly(false);
+    fly.onclick = () => {
+        setFly(true);
+        canvas.focus({preventScroll:true});
+    };
     const moveKeys = ['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'];
     canvas.addEventListener('keydown',e=>{
         if(flying && moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);}
@@ -212,6 +218,34 @@ async function main() {
         camera.updateProjectionMatrix();
     }).observe(canvas);
     const play=document.querySelector('#idle');
+    const status = document.querySelector('#status');
+    const screenshot = document.querySelector('#screenshot');
+    const captureError = document.querySelector('#capture-error');
+    screenshot.addEventListener('click', async () => {
+        screenshot.disabled = true;
+        captureError.hidden = true;
+        try {
+            // Capture in the same task as the draw, before WebGL clears its drawing buffer.
+            renderer.render(scene, camera);
+            const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!image) throw new Error('PNG encoding failed');
+            const link = document.createElement('a');
+            const imageUrl = URL.createObjectURL(image);
+            setTimeout(() => URL.revokeObjectURL(imageUrl), 30000);
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            link.download = `civ-v-${selected.id}-${timestamp}.png`;
+            link.href = imageUrl;
+            document.body.append(link);
+            link.click();
+            link.remove();
+        } catch (error) {
+            console.error(error);
+            captureError.textContent = 'Could not save the screenshot. Please try again.';
+            captureError.hidden = false;
+        } finally {
+            screenshot.disabled = false;
+        }
+    });
     let time=0,last=performance.now();
     renderer.setAnimationLoop(now=>{
         const dt=Math.min(0.1,Math.max(0,now-last)/1000);
@@ -229,8 +263,9 @@ async function main() {
         for(const sample of animations)sample(time);
         effectTime.value=time;
         renderer.render(scene,camera);
-        if(!document.querySelector('#status').hidden){
-            document.querySelector('#status').hidden=true;
+        if(!status.hidden){
+            status.hidden=true;
+            screenshot.disabled=false;
             performance.mark('scene-ready');
         }
     });
