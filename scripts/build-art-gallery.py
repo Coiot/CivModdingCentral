@@ -11,7 +11,6 @@ from pathlib import Path
 import re
 import sys
 from tempfile import NamedTemporaryFile
-from xml.etree import ElementTree
 
 from PIL import Image
 
@@ -162,22 +161,24 @@ def build(assets, rebuilt):
         value = row.get("ShortDescription") or row.get("Description") or row.get("Type") or ""
         return english.get(value, pretty(value.removeprefix("TXT_KEY_")))
 
-    def store_webp(image, quality, lossless=False):
+    def store_png(image):
         output = BytesIO()
-        image.save(output, format="WEBP", method=1, quality=quality, lossless=lossless)
+        if image.mode == "RGBA" and image.getchannel("A").getextrema() == (255, 255):
+            image = image.convert("RGB")
+        image.save(output, format="PNG", compress_level=7)
         data = output.getvalue()
-        filename = sha256(data).hexdigest()[:20] + ".webp"
+        filename = sha256(data).hexdigest()[:20] + ".png"
         if not (images / filename).exists():
             write_atomic(images / filename, data)
         return BASE + filename
 
-    def save(image):
-        url = store_webp(image, 92, lossless=max(image.size) <= 256)
+    def save(image, thumbnail_size=(320, 224)):
+        url = store_png(image)
         thumb = url
-        if max(image.size) > 384:
+        if image.width > thumbnail_size[0] or image.height > thumbnail_size[1]:
             small = image.copy()
-            small.thumbnail((384, 256), Image.Resampling.LANCZOS)
-            thumb = store_webp(small, 84)
+            small.thumbnail(thumbnail_size, Image.Resampling.LANCZOS)
+            thumb = store_png(small)
         return dict(url=url, thumbnail=thumb, width=image.width, height=image.height)
 
     def load(name):
@@ -273,7 +274,7 @@ def build(assets, rebuilt):
                     identity = f"{atlas}[{i}]"
                     label = labels.get((atlas, i), f"{pretty(atlas)} · {i}")
                     entries.append(dict(id=identity, name=label, detail=identity, source=name,
-                                        category=kind, group=groups.get((atlas, i)) or atlas_group(atlas), **save(cell)))
+                                        category=kind, group=groups.get((atlas, i)) or atlas_group(atlas), **save(cell, (128, 128))))
             if found and needed <= found:
                 break
         if not found:
@@ -318,12 +319,23 @@ def build(assets, rebuilt):
                 entry["detail"] = group
             entries.append(entry)
 
-    glyphs = ElementTree.parse(ROOT / "static/img/pedia-game-icons.svg")
-    for view in glyphs.findall("{http://www.w3.org/2000/svg}view"):
-        key = view.attrib["id"]
-        url = "/img/pedia-game-icons.svg#" + key
-        entries.append(dict(id=key, name=pretty(key.removeprefix("ICON_")), detail="Game text icon",
-                            source=key, category="Icons", group="Game text symbols", width=22, height=22, url=url, thumbnail=url))
+    # Crop the game text symbols using the same glyph coordinates as the Pedia.
+    static = ROOT / "static"
+    ui = read_json(static / "ui-preview/manifest.json")
+    fonts = {}
+    for key, icon in ui["icons"].items():
+        font = icon["font"]
+        if font not in fonts:
+            descriptor = read_json(static / ui["fonts"][font]["url"].lstrip("/"))
+            with Image.open(static / descriptor["pages"][0]["url"].lstrip("/")) as page:
+                fonts[font] = descriptor["glyphs"], page.convert("RGBA")
+        glyphs, sheet = fonts[font]
+        x, y, w, h = glyphs[str(icon["ch"])]["sourceRect"]
+        if w and h:
+            glyph = sheet.crop((x, y, x + w, y + h))
+            entries.append(dict(id=key, name=pretty(key.removeprefix("ICON_")), detail="Game text icon",
+                                source=key, category="Icons", group="Game text symbols", **save(glyph)))
+
     def sort_key(entry):
         name = entry["name"].casefold()
         if entry["category"] in {"Interface", "Artwork"}:

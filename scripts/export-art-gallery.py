@@ -22,10 +22,8 @@ def export(output):
     for entry in entries:
         for field in ("url", "thumbnail"):
             url = entry[field]
-            if url.startswith("/img/pedia-game-icons.svg#"):
-                continue
             filename = url.rsplit("/", 1)[-1]
-            if not re.fullmatch(r"[a-f0-9]{20}\.webp", filename):
+            if not re.fullmatch(r"[a-f0-9]{20}\.png", filename):
                 raise ValueError(f"Unexpected gallery image: {url}")
             key = "images/" + filename
             files[key] = GALLERY / key

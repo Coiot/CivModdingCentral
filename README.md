@@ -11,7 +11,7 @@ npm run dev
 
 ### Game Art Gallery
 
-The Art & UI directory links to `/game-art-gallery`. The repository stores the gallery index, images, thumbnails and 43 leader scenes as individual files in `static/gallery-assets/`. Netlify publishes them at `/gallery-assets/` during the normal site build. The browser loads thumbnails as they scroll into view and loads 3D assets when a visitor opens a leader.
+The Art & UI directory links to `/game-art-gallery`. The repository stores the gallery index, images, thumbnails and 43 leader scenes as individual files in `static/gallery-assets/`. Netlify publishes them at `/gallery-assets/` during the normal site build. The gallery serves flat artwork and thumbnails as PNGs. The browser loads thumbnails as they scroll into view, full-size images when opened, and 3D assets when a visitor opens a leader.
 
 To refresh the gallery from a Civilization V installation, use Python 3.9+ with Pillow, the sibling Civ5Decomp checkout, and the [leader export prerequisites](prototypes/leader-scene/README.md).
 
