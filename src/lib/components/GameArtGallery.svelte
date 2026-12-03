@@ -12,6 +12,7 @@
 	let viewingScene = $derived(selected?.category === "Leader scenes");
 	let leaders = $derived(entries.filter((entry) => entry.category === "Leader scenes"));
 	let dialog;
+	let thumbnailObserver;
 	let groupBack = $state();
 	let groupList = $state();
 	let counts = $derived.by(() => {
@@ -44,6 +45,36 @@
 		return collection.filter((entry) => (!group || entry.group === group) && words.every((word) => entry.searchText.includes(word)));
 	});
 	let compact = $derived(category === "Icons" || category === "Alpha masks");
+
+	function thumbnail(node, url) {
+		if (typeof IntersectionObserver === "undefined") {
+			node.src = url;
+			return { update(next) { node.src = next; } };
+		}
+		thumbnailObserver ??= new IntersectionObserver((changes, observer) => {
+			for (const { target, isIntersecting } of changes) {
+				if (isIntersecting && target.dataset.thumbnail) {
+					target.src = target.dataset.thumbnail;
+					delete target.dataset.thumbnail;
+					observer.unobserve(target);
+				}
+			}
+		}, { rootMargin: "96px 0px" });
+		function observe(next) {
+			node.removeAttribute("src");
+			node.dataset.thumbnail = next;
+			thumbnailObserver.unobserve(node);
+			thumbnailObserver.observe(node);
+		}
+		observe(url);
+		return {
+			update: observe,
+			destroy() {
+				delete node.dataset.thumbnail;
+				thumbnailObserver.unobserve(node);
+			},
+		};
+	}
 
 	onMount(() => {
 		const controller = new AbortController();
@@ -132,7 +163,7 @@
 								<button class="tile group-tile" type="button" data-group={name} onclick={() => openGroup(name, true)}>
 									<span class="samples" class:alpha={category === "Alpha masks"}>
 										{#each items.slice(0, 3) as item}
-											<img src={item.thumbnail} alt="" loading="lazy" />
+										<img use:thumbnail={item.thumbnail} alt="" loading="lazy" decoding="async" />
 										{/each}
 									</span>
 									<span class="group-caption"><strong>{section === "Strategic map" ? name.split(" · ").at(-1) : name}</strong><small>{items.length.toLocaleString()}</small></span>
@@ -147,7 +178,7 @@
 				{#each results as entry (entry.id)}
 					<button type="button" class="tile" onclick={() => open(entry)}>
 						<span class="tile-art" class:scenic={category === "Leader scenes"} class:alpha={category === "Alpha masks"}>
-							{#if entry.thumbnail}<img src={entry.thumbnail} alt="" loading="lazy" />{/if}
+							{#if entry.thumbnail}<img use:thumbnail={entry.thumbnail} alt="" loading="lazy" decoding="async" />{/if}
 						</span>
 						<span class="caption"><strong>{entry.name}</strong><small>{!group && entry.group ? entry.group : entry.detail === "UI texture" ? entry.source : entry.detail}</small></span>
 					</button>
