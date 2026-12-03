@@ -22,7 +22,7 @@ textures = import_module("extract-ui-preview-assets")
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "src/lib/data"
 OUT = ROOT / ".cache/art-gallery"
-BASE = "/_local-art/images/"
+BASE = "/gallery-assets/images/"
 
 
 def read_json(path):

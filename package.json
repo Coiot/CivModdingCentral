@@ -4,8 +4,7 @@
 	"version": "0.1.0",
 	"type": "module",
 	"scripts": {
-		"predev": "node scripts/prepare-art-gallery.mjs && node scripts/build-social-cards.mjs --offline",
-		"prebuild": "node scripts/prepare-art-gallery.mjs",
+		"predev": "node scripts/build-social-cards.mjs --offline",
 		"dev": "vite",
 		"build:social-cards": "node scripts/build-social-cards.mjs",
 		"build": "node scripts/build-seo-discovery-files.mjs && npm run build:social-cards && vite build && node scripts/build-static-pedia-pages.mjs",

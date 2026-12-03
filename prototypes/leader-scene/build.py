@@ -247,7 +247,7 @@ def main():
             (site/Path(member).name).write_bytes(tar.extractfile('package/'+member).read())
     (site/'leaders.json').write_text(json.dumps(catalog))
     for file in ('index.html','viewer.js','lighting.js','atmosphere.js'):
-        shutil.copy(HERE/file,site/file)
+        shutil.copy(ROOT/'static/gallery-assets/viewer'/file,site/file)
     print(f'Preview directory: {site}')
 
 

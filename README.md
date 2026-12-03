@@ -11,19 +11,17 @@ npm run dev
 
 ### Game Art Gallery
 
-The Art & UI directory links to `/game-art-gallery`. The gallery index, images and on-demand leader scenes are served as ordinary static files under `/gallery-assets/`. Both `npm run dev` and `npm run build` prepare these files before Vite starts.
+The Art & UI directory links to `/game-art-gallery`. The repository stores the gallery index, images, thumbnails and 43 leader scenes as individual files in `static/gallery-assets/`. Netlify publishes them at `/gallery-assets/` during the normal site build. The browser loads thumbnails as they scroll into view and loads 3D assets when a visitor opens a leader.
 
-The build verifies the SHA-256 of `.cache/game-art-gallery-v1.tar.gz` before extracting it. On a fresh checkout, set `CMC_GALLERY_ARCHIVE_URL` to the HTTPS location of the pinned archive. Viewer HTML and JavaScript come from the repository, so changes to the controls do not require repackaging the artwork.
-
-To produce a new asset version from a Civilization V installation, use Python 3.9+ with Pillow, the sibling Civ5Decomp checkout, and the [leader export prerequisites](prototypes/leader-scene/README.md).
+To refresh the gallery from a Civilization V installation, use Python 3.9+ with Pillow, the sibling Civ5Decomp checkout, and the [leader export prerequisites](prototypes/leader-scene/README.md).
 
 ```bash
 python3 prototypes/leader-scene/build.py
 python3 scripts/build-art-gallery.py
-python3 scripts/package-art-gallery.py .cache/game-art-gallery-next.tar.gz
+python3 scripts/export-art-gallery.py
 ```
 
-The first two commands accept `--assets` and `--rebuilt`. Check `.cache/art-gallery/unavailable.json` for unavailable input files, then update the archive name and checksum in `scripts/prepare-art-gallery.mjs` when releasing an asset version.
+The first two commands accept `--assets` and `--rebuilt`. The last command copies referenced assets from the local exports and updates the public manifest. Review and commit the changed website files. Edit the browser viewer directly in `static/gallery-assets/viewer/`.
 
 ## Build static site
 
