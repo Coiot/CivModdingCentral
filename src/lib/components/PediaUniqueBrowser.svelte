@@ -160,7 +160,7 @@
 		color: var(--pedia-accent-strong);
 		font-weight: 650;
 	}
-	.crumbs a:hover, .related a:hover, .name:hover, .category-link:hover h3 { text-decoration: underline; text-underline-offset: .18em; }
+	.crumbs a:not(.control):hover, .related a:hover, .name:hover, .category-link:hover h3 { text-decoration: underline; text-underline-offset: .18em; }
 	.page-heading { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
 	.heading-icon { width: 3rem; height: 3rem; object-fit: contain; }
 	.count, .chips a span { color: var(--pedia-accent-strong); font-size: .8rem; font-weight: 750; }

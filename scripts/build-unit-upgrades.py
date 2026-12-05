@@ -33,8 +33,10 @@ def collect(db, dataset, gates, icons, gallery, flag_slots, schema_rows, art_dir
         atlas, offset = row["UnitFlagAtlas"], row["UnitFlagIconOffset"]
         entry = gallery.get(f"{atlas}[{offset}]")
         image_path = ROOT / "static" / entry.lstrip("/") if entry else None
+        glyph_size = 28
         if dataset == "cbrx" and row["Type"] == "UNIT_FW_UAV":
             image_path = ROOT / "artwork/tech-tree/drone-uav/flag.png"
+            glyph_size = 26
         if image_path:
             with Image.open(image_path) as image:
                 alpha = image.convert("RGBA").getchannel("A").resize((32, 32), Image.Resampling.LANCZOS)
@@ -47,7 +49,7 @@ def collect(db, dataset, gates, icons, gallery, flag_slots, schema_rows, art_dir
         bounds = alpha.getbbox()
         if not bounds:
             raise ValueError(f"Empty unit flag for {row['Type']} in {dataset}")
-        glyph = ImageOps.contain(alpha.crop(bounds), (28, 28), Image.Resampling.LANCZOS)
+        glyph = ImageOps.contain(alpha.crop(bounds), (glyph_size, glyph_size), Image.Resampling.LANCZOS)
         tile = Image.new("L", (32, 32))
         tile.paste(glyph, ((32 - glyph.width) // 2, (32 - glyph.height) // 2))
         return flag_slots.setdefault(tile.tobytes(), len(flag_slots))
