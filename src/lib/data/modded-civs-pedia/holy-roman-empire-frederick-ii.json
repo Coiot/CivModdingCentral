@@ -100,7 +100,7 @@
       "art": "IconPNG_Menagerie.png",
       "body": "",
       "name": "Imperial Menagerie",
-      "slot": "unique unit",
+      "slot": "unique building",
       "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/IconPNG_Menagerie.png",
       "bullets": [
         "Boosts {{Great Person Icon}} Great People generation by 20%",

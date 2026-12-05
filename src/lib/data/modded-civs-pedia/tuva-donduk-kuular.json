@@ -98,7 +98,7 @@
       "art": "GerKharuul.png",
       "body": "",
       "name": "Ger Kharuul",
-      "slot": "unique unit",
+      "slot": "unique improvement",
       "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/GerKharuul.png",
       "bullets": [
         "Unlocked at Trapping",
@@ -106,7 +106,7 @@
         "+1 {{Faith Icon}} Faith and +25% {{Strength Icon}} Defense, doubled after adopting a {{Religion Icon}} Religion",
         "Provides a burst of {{Great Person Icon}} Great Musician points when a nearby city is converted"
       ],
-      "replaces": "Unique Improvement",
+      "replaces": "",
       "artCredit": "Art by DJSHenninger",
       "footnotes": [],
       "civilopedia": "",

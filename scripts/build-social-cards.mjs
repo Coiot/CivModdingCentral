@@ -54,6 +54,12 @@ function toolCard(path) {
 }
 
 function pediaCard(route) {
+	if (route.kind === "uniques") {
+		const { group } = route;
+		return { path: route.path, title: group.title, section: "Modded Civs Pedia",
+			detail: group.rows.length ? `${group.rows.length} ${group.rows.length === 1 ? "unique" : "uniques"}` : "Units, buildings and improvements",
+			art: terrain, artUrls: [group.rows[0]?.unique.artUrl].filter(Boolean), accent: "#edc582" };
+	}
 	const group = route.collection || route.category || route.author;
 	const entry = route.entry || group.entries[0];
 	const count = group?.entries.length;

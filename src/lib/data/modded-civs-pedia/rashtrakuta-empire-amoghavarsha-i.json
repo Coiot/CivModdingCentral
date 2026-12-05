@@ -104,7 +104,7 @@
       "art": "IconPNG_Basadi.png",
       "body": "",
       "name": "Basadi",
-      "slot": "unique unit",
+      "slot": "unique improvement",
       "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/IconPNG_Basadi.png",
       "bullets": [
         "Unlocked at Theology",
@@ -112,7 +112,7 @@
         "Generates +2 {{Golden Age}} Golden Age Points, as well as +2 {{Culture Icon}} Culture after researching Archaeology",
         "During Golden Ages, generates {{Faith Icon}} Faith for each Great Work in the nearest owned city"
       ],
-      "replaces": "Unique Improvement",
+      "replaces": "",
       "artCredit": "Art by grant",
       "footnotes": [],
       "civilopedia": "",

@@ -1,3 +1,5 @@
+import { uniqueEntryHref, UNIQUE_INDEX } from "../src/lib/utils/pediaUniques.js";
+import { uniquePageSeo } from "../src/lib/seo/pediaUniquePage.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -155,6 +157,7 @@ function basePediaHubSeo(manifest) {
 }
 
 function getPediaSeo(route, manifest) {
+	if (route.kind === "uniques") return uniquePageSeo(route.group);
 	if (route.kind === "hub") {
 		return basePediaHubSeo(manifest);
 	}
@@ -437,12 +440,20 @@ function buildStructuredData(seo) {
 }
 
 function renderNoscriptContent(route, seo, manifest) {
+	if (route.kind === "uniques") {
+		const { group } = route;
+		return `<main><a href="${escapeAttribute(group.parent || MODDED_CIVS_PEDIA_PATH)}">Back to ${group.parent ? "unique lists" : "civilizations"}</a>
+			<h1>${escapeHtml(group.title)}</h1>
+			${group.children.length ? listMarkup(group.children, child => child.path, child => child.label) : ""}
+			${group.rows.length ? listMarkup(group.rows, row => uniqueEntryHref(row), row => row.unique.name + " · " + row.title) : ""}</main>`;
+	}
 	if (route.kind === "hub") {
 		return `<main>
 \t<h1>${escapeHtml(stripSeoTitleSuffix(seo.title))}</h1>
 \t<p>${escapeHtml(seo.description)}</p>
 \t<p>${manifest.entryRoutes.length} entries, ${manifest.collectionRoutes.length} collections, ${manifest.categoryRoutes.length} categories, and ${manifest.authorRoutes.length} author pages.</p>
-\t<h2>Featured Collections</h2>
+\t<p><a href="${UNIQUE_INDEX}">Browse uniques</a></p>
+	<h2>Featured Collections</h2>
 \t${listMarkup(
 			manifest.collectionRoutes.slice(0, 12).map((routeItem) => routeItem.collection),
 			collectionPath,

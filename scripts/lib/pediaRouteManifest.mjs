@@ -1,3 +1,4 @@
+import { buildUniquePages } from "../../src/lib/utils/pediaUniques.js";
 import { catalogVersionAuthors } from "../../src/lib/utils/pediaVersions.js";
 import { pediaSeoCategories } from "../../src/lib/seo/pediaCategories.js";
 import { readFile, readdir } from "node:fs/promises";
@@ -209,7 +210,9 @@ export async function buildPediaRouteManifest() {
 			.sort()
 			.at(-1) || today;
 
+	const uniqueRoutes = Array.from(buildUniquePages(entries).values(), group => ({ kind: "uniques", path: group.path, lastmod: hubLastmod, group }));
 	return {
+		uniqueRoutes,
 		today,
 		hubLastmod,
 		entryRoutes,
@@ -222,6 +225,7 @@ export async function buildPediaRouteManifest() {
 				path: "/modded-civs-pedia",
 				lastmod: hubLastmod,
 			},
+			...uniqueRoutes,
 			...entryRoutes,
 			...collectionRoutes,
 			...categoryRoutes,

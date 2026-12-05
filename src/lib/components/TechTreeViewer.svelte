@@ -45,6 +45,15 @@
 	let eraFlow = $state("horizontal");
 	const datasets = { base: "Base Game", enlightenment: "Enlightenment Era", cbrx: "CBRX" };
 	let dataset = $state("base");
+	let view = $state("technologies");
+	let upgradeDataset = $state("base");
+	let unitQuery = $state("");
+	let unitDomains = $state([]);
+
+	function toggleUnitDomain(domain) {
+		unitDomains = unitDomains.includes(domain) ? unitDomains.filter(value => value !== domain) : [...unitDomains, domain];
+	}
+	const activeDataset = $derived(view === "upgrades" ? upgradeDataset : dataset);
 	let techTreeBaseData = $state(null);
 	let overlay = $state.raw(null);
 	let techTreeDataLoading = $state(true);
@@ -123,7 +132,7 @@
 	}
 
 	function iconStyle(type) {
-		const slot = iconIndex[dataset]?.[type] ?? iconIndex.base[type];
+		const slot = iconIndex[activeDataset]?.[type] ?? iconIndex.base[type];
 		if (slot == null) return null;
 
 		const columns = iconIndex.columns;
@@ -170,6 +179,16 @@
 		return techTreeBaseDataPromise;
 	}
 
+	function selectView(next) {
+		if (next === view) return;
+		const url = new URL(window.location.href);
+		if (next === "upgrades") url.searchParams.set("view", next);
+		else url.searchParams.delete("view");
+		url.hash = "";
+		window.history.pushState(window.history.state, "", url);
+		void restoreLocation();
+	}
+
 	function selectDataset(next) {
 		const url = new URL(window.location.href);
 		const previous = url.searchParams.get("dataset");
@@ -188,6 +207,17 @@
 		const url = new URL(window.location.href);
 		const requested = url.searchParams.get("dataset");
 		const next = Object.hasOwn(datasets, requested) ? requested : "base";
+		view = url.searchParams.get("view") === "upgrades" ? "upgrades" : "technologies";
+		if (view === "upgrades") {
+			if (upgradeDataset !== next) {
+				unitQuery = "";
+				unitDomains = [];
+			}
+			upgradeDataset = next;
+			overlayLoading = false;
+			overlayError = "";
+			return;
+		}
 		overlayLoading = dataset !== next;
 		overlayError = "";
 		try {
@@ -846,8 +876,9 @@
 		map.get(key).push(value);
 	}
 
-	function schemaRowHref(table, rowFilter) {
+	function schemaRowHref(table, rowFilter, rowIndex) {
 		const params = new URLSearchParams({ table, tab: "rows", rowFilter });
+		if (rowIndex != null) params.set("rowIndex", String(rowIndex));
 		return `/schema-browser?${params.toString()}`;
 	}
 
@@ -1192,11 +1223,29 @@
 <section class="hero tech-tree-hero margin-block-end">
 	<div class="hero-copy">
 		<h1>Tech Tree Viewer</h1>
-		<p>Compact era-separated view of tech placement, prerequisites, unlocks, reveals, and secondary tech effects.</p>
+		<p>{view === "upgrades" ? "Follow the shared military roster from its first units to its final upgrades. Select a unit for its technology, stats, and requirements." : "Explore technologies by era, inspect what they unlock, or trace military unit upgrades."}</p>
 	</div>
 </section>
 
 <section class="viewer-toolbar panel-surface margin-block-end" aria-label="Viewer controls">
+	<div class="view-controls">
+		<div>
+			<span class="toolbar-label uppercase">View</span>
+			<div class="toggle-row" role="group" aria-label="Viewer mode">
+				<button type="button" class:selected={view === "technologies"} aria-pressed={view === "technologies"} onclick={() => selectView("technologies")}>Technologies</button>
+				<button type="button" class:selected={view === "upgrades"} aria-pressed={view === "upgrades"} onclick={() => selectView("upgrades")}>Unit upgrade paths</button>
+			</div>
+		</div>
+		<div class="toolbar-section-head">
+			<span class="toolbar-label uppercase">Ruleset</span>
+			<div class="toggle-row inline half flex-wrap" role="group" aria-label="Tech tree dataset" aria-busy={overlayLoading}>
+				{#each Object.entries(datasets) as [id, label] (id)}
+					<button class:selected={activeDataset === id} aria-pressed={activeDataset === id} type="button" onclick={() => selectDataset(id)}>{label}</button>
+				{/each}
+			</div>
+		</div>
+	</div>
+	{#if view === "technologies"}
 	<label class="search-field stack quarter">
 		<span>Search Techs, Unlocks, Effects</span>
 		<input bind:value={searchQuery} type="search" placeholder="archery, farm, congress, longswordsman, reveal, ocean..." />
@@ -1224,19 +1273,36 @@
 				<button class:selected={eraFlow === "horizontal"} type="button" onclick={() => (eraFlow = "horizontal")}>Horizontal</button>
 			</div>
 		</div>
-
-		<div class="toolbar-section-head">
-			<span class="toolbar-label uppercase">Tech tree</span>
-			<div class="toggle-row inline half flex-wrap" role="group" aria-label="Tech tree dataset" aria-busy={overlayLoading}>
-				{#each Object.entries(datasets) as [id, label] (id)}
-					<button class:selected={dataset === id} aria-pressed={dataset === id} type="button" onclick={() => selectDataset(id)}>{label}</button>
-				{/each}
+	</div>
+	{:else}
+		<label class="search-field stack quarter">
+			<span>Find a unit</span>
+			<input bind:value={unitQuery} type="search" placeholder="Search unit names…" />
+		</label>
+		<div class="toolbar-section">
+			<span class="toolbar-label uppercase">Domain filter</span>
+			<p class="toolbar-copy">Choose domains to highlight their units in each upgrade path.</p>
+			<div class="toolbar-row">
+				<div class="chip-group inline half flex-wrap" role="group" aria-label="Unit domain">
+					<button class:selected={!unitDomains.length} type="button" aria-pressed={!unitDomains.length} onclick={() => unitDomains = []}>All</button>
+					{#each (upgradeDataset === "cbrx" ? ["Land", "Sea", "Air", "Hover"] : ["Land", "Sea", "Air"]) as domain}
+						<button class:selected={unitDomains.includes(domain)} type="button" aria-pressed={unitDomains.includes(domain)} onclick={() => toggleUnitDomain(domain)}>{domain}</button>
+					{/each}
+				</div>
 			</div>
 		</div>
-	</div>
+	{/if}
 </section>
 
-{#if techTreeDataLoading || overlayLoading}
+{#if view === "upgrades"}
+	{#await import("./UnitUpgradePaths.svelte")}
+		<p role="status">Loading unit upgrade paths…</p>
+	{:then module}
+		{#key upgradeDataset}<module.default dataset={upgradeDataset} {iconStyle} {schemaRowHref} query={unitQuery} domains={unitDomains} />{/key}
+	{:catch}
+		<p role="alert">Could not load unit upgrade paths. Reload the page to try again.</p>
+	{/await}
+{:else if techTreeDataLoading || overlayLoading}
 	<p class="status status-loading" role="status" aria-live="polite">
 		<span class="status-spinner" aria-hidden="true"></span>
 		<span>Loading tech tree data...</span>
@@ -1374,6 +1440,8 @@
 <HelpfulLinksPanel ariaLabel="Related tech tree tools" links={TECH_TREE_RELATED_TOOLS} tone="tool" />
 
 <style>
+	.view-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .8rem 2.5rem; }
+
 	.tech-tree-hero {
 		display: grid;
 		grid-template-columns: minmax(0, 1.45fr) minmax(15rem, 0.75fr);

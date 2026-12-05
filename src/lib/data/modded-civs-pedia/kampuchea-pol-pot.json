@@ -100,9 +100,9 @@
     },
     {
       "art": "KampucheaUB.png",
-      "body": "(Standalone)",
+      "body": "",
       "name": "Collecitvisation Project",
-      "slot": "unique unit",
+      "slot": "unique building",
       "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/KampucheaUB.png",
       "bullets": [
         "Unlocked at Economics.",
@@ -110,7 +110,7 @@
         "Provides corresponding yields and {{Great Person Icon}} GPP of all unworked specialist slots in the city while the project is being built.",
         "Deletes all buildings with specialist slots and provides a burst of {{Culture Icon}} Culture upon being built."
       ],
-      "replaces": "",
+      "replaces": "Standalone",
       "artCredit": "Art by RawSasquatch",
       "footnotes": [],
       "civilopedia": "",

@@ -1,5 +1,7 @@
 <script>
 	import { tick } from "svelte";
+	import { UNIQUE_INDEX, buildUniquePages, replacementLinks } from "../utils/pediaUniques.js";
+	import PediaUniqueBrowser from "./PediaUniqueBrowser.svelte";
 	import PediaVersionSwitch from "./PediaVersionSwitch.svelte";
 	import { applyVersionFormEdits, catalogVersionAuthors, selectReaderVersion, viewPediaVersion } from "../utils/pediaVersions.js";
 	import { normalizeSearchText } from "../utils/searchText.js";
@@ -1632,6 +1634,7 @@
 
 	function parseRouteState(pathname) {
 		const normalized = normalizeRoutePath(pathname);
+		if (normalized === UNIQUE_INDEX || normalized.startsWith(UNIQUE_INDEX + "/")) return { kind: "uniques", path: normalized };
 		if (normalized === PEDIA_BASE_PATH) {
 			return { kind: "catalog", authorSlug: "" };
 		}
@@ -1678,6 +1681,7 @@
 			importedEntries,
 		}),
 	);
+	const uniquePages = $derived(buildUniquePages(allEntries));
 	const normalizedQuery = $derived(normalizeSearchText(searchQuery));
 	const activeAuthorFilterKey = $derived(authorFilterKey(authorFilterName));
 	const authorLookup = $derived.by(() => {
@@ -2030,8 +2034,8 @@
 			return;
 		}
 
-		if (routeState.kind === "converter") {
-			activeView = "converter";
+		if (routeState.kind === "converter" || routeState.kind === "uniques") {
+			activeView = routeState.kind;
 			selectedEntryId = "";
 			authorFilterName = "";
 			return;
@@ -3181,6 +3185,7 @@
 				</div>
 
 				<div class="pedia-toolbar-actions">
+					<a class="pedia-button pedia-button-secondary" href={UNIQUE_INDEX} onclick={(event) => handleRouteAnchorClick(event, UNIQUE_INDEX)}>Browse uniques</a>
 					<input class="pedia-search" type="search" bind:value={searchQuery} placeholder="Search civs, leaders, uniques, authors..." />
 					<div class="pedia-view-switch" role="tablist" aria-label="Pedia views">
 						<button type="button" class="pedia-view-chip is-active" role="tab" aria-selected="true">Catalog</button>
@@ -3581,6 +3586,8 @@
 					</div>
 				</section>
 			</section>
+		{:else if activeView === "uniques"}
+			<PediaUniqueBrowser pages={uniquePages} path={routeState.path} follow={handleRouteAnchorClick} />
 		{:else if activeView === "converter"}
 			<div class="pedia-toolbar">
 				<div class="stack half">
@@ -4651,7 +4658,7 @@
 																</label>
 																<label class="stack quarter">
 																	<span class="eyebrow">Replaces</span>
-																	<input class="pedia-field" type="text" bind:value={unique.replaces} />
+																	<input class="pedia-field" type="text" bind:value={unique.replaces} placeholder="Knight or Knight | Cuirassier" />
 																</label>
 															</div>
 															<div class="pedia-preview-grid pedia-entry-form-grid">
@@ -5094,13 +5101,17 @@
 
 										<div class="pedia-copy-card">
 											<div class="pedia-unique-head margin-block-end-half">
-												<div class="inline half align-baseline">
+												<div class="inline half flex-wrap align-baseline">
 													<strong class="card-title text-box-trim">{unique.name}</strong>
 													{#if unique.replaces}
-														<strong class="card-copy text-box-trim">({unique.replaces})</strong>
+														{#each replacementLinks(unique) as link (link.path)}
+															<a class="pedia-category-chip pedia-unique-link pedia-replacement-link" href={link.path} onclick={(event) => handleRouteAnchorClick(event, link.path)}>{link.label}</a>
+														{:else}
+															<strong class="card-copy text-box-trim">({unique.replaces})</strong>
+														{/each}
 													{/if}
 												</div>
-												<span class="text-box-trim">{unique.slot}</span>
+												<span class="pedia-unique-slot text-box-trim">{unique.slot || "Unique component"}</span>
 											</div>
 											<!-- {#if unique.replaces}
 												<p class="card-copy"><strong>Replaces:</strong> {unique.replaces}</p>
@@ -6319,7 +6330,35 @@
 		font-size: 0.88rem;
 	}
 
-	.pedia-unique-head span {
+	.pedia-unique-link {
+		padding: .3rem .65rem;
+		line-height: 1.35;
+		max-inline-size: 100%;
+		overflow-wrap: anywhere;
+	}
+
+	.pedia-unique-link::after {
+		content: "";
+		flex: none;
+		inline-size: .35rem;
+		block-size: .35rem;
+		border-block-start: 1.5px solid var(--pedia-accent-strong);
+		border-inline-end: 1.5px solid var(--pedia-accent-strong);
+		transform: rotate(45deg);
+	}
+
+	.pedia-unique-link:is(:hover, :focus-visible) {
+		background: color-mix(in srgb, var(--pedia-accent) 14%, var(--pedia-panel-soft));
+		box-shadow: inset 0 0 0 1px var(--pedia-accent);
+	}
+
+	.pedia-replacement-link {
+		font-size: 1rem;
+		letter-spacing: normal;
+	}
+
+	.pedia-unique-slot {
+		font-weight: normal;
 		color: var(--pedia-accent-strong);
 		text-transform: uppercase;
 		font-size: 0.85rem;
@@ -7360,6 +7399,7 @@
 
 	.pedia-unique-head {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: start;
 		gap: 0.75rem;

@@ -8,6 +8,8 @@ const SAME_AS_URLS = ["https://discord.gg/yf8jUXf", "https://old.reddit.com/r/ci
 
 import { BUILTIN_MODDED_CIVS } from "../data/moddedCivsPedia.js";
 import { PEDIA_COLLECTIONS } from "../data/pediaCollections.js";
+import { buildUniquePages, UNIQUE_INDEX } from "../utils/pediaUniques.js";
+import { uniquePageSeo } from "./pediaUniquePage.js";
 import { pediaSeoCategories } from "./pediaCategories.js";
 import { groupPediaCollections, normalizePediaEntry } from "../utils/moddedCivsPedia.js";
 import { sortPediaEntries } from "../utils/pediaSorting.js";
@@ -145,6 +147,8 @@ const BUILTIN_PEDIA_AUTHORS = (() => {
 		}))
 		.sort((left, right) => left.name.localeCompare(right.name));
 })();
+
+let builtinUniquePages;
 
 function findPediaEntryByPath(pathname) {
 	const normalizedPath = normalizeSeoPath(pathname);
@@ -364,6 +368,12 @@ export function normalizeSeoPath(value) {
 
 export function getRouteSeo(pathname) {
 	const normalizedPath = normalizeSeoPath(pathname);
+	if (normalizedPath === UNIQUE_INDEX || normalizedPath.startsWith(UNIQUE_INDEX + "/")) {
+		builtinUniquePages ??= buildUniquePages(BUILTIN_PEDIA_ENTRIES);
+		const group = builtinUniquePages.get(normalizedPath);
+		if (group) return uniquePageSeo(group);
+		return { ...topLevelSeo(MODDED_CIVS_PEDIA_PATH), canonical: SITE_URL + normalizedPath, pathname: normalizedPath };
+	}
 	const pediaCollectionSeo = getPediaCollectionSeo(normalizedPath);
 	if (pediaCollectionSeo) {
 		return pediaCollectionSeo;

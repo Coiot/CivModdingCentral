@@ -251,7 +251,7 @@
       ]
     },
     {
-      "slot": "unique unit",
+      "slot": "unique building",
       "name": "Mentsikhang",
       "replaces": "Research Lab",
       "art": "MentsikhangIcon.png",

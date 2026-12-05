@@ -55,7 +55,7 @@ function dedupeRoutesByPath(routes) {
 }
 
 async function buildSeoDiscoveryFiles() {
-	const { today, hubLastmod, entryRoutes: rawEntryRoutes, collectionRoutes: rawCollectionRoutes, categoryRoutes: rawCategoryRoutes, authorRoutes: rawAuthorRoutes } = await buildPediaRouteManifest();
+	const { today, hubLastmod, uniqueRoutes, entryRoutes: rawEntryRoutes, collectionRoutes: rawCollectionRoutes, categoryRoutes: rawCategoryRoutes, authorRoutes: rawAuthorRoutes } = await buildPediaRouteManifest();
 	const entryRoutes = dedupeRoutesByPath(
 		rawEntryRoutes.map((route) => ({
 			...route,
@@ -84,6 +84,7 @@ async function buildSeoDiscoveryFiles() {
 			lastmod: page.path === "/modded-civs-pedia" ? hubLastmod : today,
 		})),
 		...entryRoutes,
+		...uniqueRoutes.map(route => ({ ...route, changefreq: "weekly", priority: "0.7" })),
 		...collectionRoutes,
 		...categoryRoutes,
 		...authorRoutes,

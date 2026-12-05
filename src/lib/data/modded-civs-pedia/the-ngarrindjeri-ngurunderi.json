@@ -96,7 +96,7 @@
       "art": "IconPNG_OvenMound.png",
       "body": "",
       "name": "Oven Mound",
-      "slot": "unique unit",
+      "slot": "unique improvement",
       "artUrl": "https://civilization-v-customisation.fandom.com/wiki/Special:Redirect/file/IconPNG_OvenMound.png",
       "bullets": [
         "Unlocked at Trapping",
@@ -104,7 +104,7 @@
         "+1 {{Food Icon}} Food and {{Culture Icon}} Culture",
         "Provides +1 {{Culture Icon}} Culture to adjacent Camps and Fishing Boats"
       ],
-      "replaces": "Unique Improvement",
+      "replaces": "",
       "artCredit": "Art by ExplosiveWatermelon & TopHatPaladin",
       "footnotes": [],
       "civilopedia": "",
