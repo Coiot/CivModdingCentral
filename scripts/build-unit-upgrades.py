@@ -36,7 +36,7 @@ def collect(db, dataset, gates, icons, gallery, flag_slots, schema_rows, art_dir
         glyph_size = 28
         if dataset == "cbrx" and row["Type"] == "UNIT_FW_UAV":
             image_path = ROOT / "artwork/tech-tree/drone-uav/flag.png"
-            glyph_size = 26
+            glyph_size = 24
         if image_path:
             with Image.open(image_path) as image:
                 alpha = image.convert("RGBA").getchannel("A").resize((32, 32), Image.Resampling.LANCZOS)
