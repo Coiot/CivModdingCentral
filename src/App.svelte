@@ -135,9 +135,9 @@
 		shouldResetScroll = pathChanged && !preserveScroll;
 		const updateLocation = () => {
 			if (replace) {
-				window.history.replaceState({}, "", nextHref);
+				window.history.replaceState(window.history.state, "", nextHref);
 			} else {
-				window.history.pushState({}, "", nextHref);
+				window.history.pushState(pathChanged ? {} : { previousHref: currentHref }, "", nextHref);
 			}
 			if (pathChanged) {
 				currentPath = normalizedPath;
@@ -903,7 +903,7 @@
 					{#await import("./lib/components/GameArtGallery.svelte")}
 						<p role="status">Loading Game Art Gallery…</p>
 					{:then gallery}
-						<gallery.default />
+						<gallery.default navigate={jumpToHref} />
 					{:catch}
 						<p role="alert">The Game Art Gallery could not load. Reload the page to try again.</p>
 					{/await}

@@ -1,7 +1,9 @@
 <script>
 	import { onMount, tick } from "svelte";
 
-	const categories = ["Leader scenes", "Icons", "Alpha masks", "Artwork", "Interface"];
+	import { galleryCategories as categories, gameArtGalleryPath, galleryHref, readGalleryLocation } from "../data/gameArtGallery.js";
+
+	let { navigate } = $props();
 	let entries = $state.raw([]);
 	let loading = $state(true);
 	let unavailable = $state(false);
@@ -14,7 +16,7 @@
 	let dialog;
 	let thumbnailObserver;
 	let groupBack = $state();
-	let groupList = $state();
+	let gallery;
 	let counts = $derived.by(() => {
 		const totals = {};
 		for (const entry of entries) totals[entry.category] = (totals[entry.category] || 0) + 1;
@@ -86,43 +88,56 @@
 					...entry,
 					searchText: [entry.name, entry.section, entry.group, entry.detail, entry.source].join(" ").toLowerCase(),
 				}));
-				category = categories.find((c) => entries.some((entry) => entry.category === c)) ?? categories[0];
+				syncLocation();
 			} catch {
 				if (!controller.signal.aborted) unavailable = true;
 			} finally {
 				if (!controller.signal.aborted) loading = false;
 			}
 		}
+		window.addEventListener("popstate", syncLocation);
 		load();
-		return () => controller.abort();
+		return () => {
+			controller.abort();
+			window.removeEventListener("popstate", syncLocation);
+		};
 	});
 
-	function browse(next) {
-		category = next;
-		openGroup("");
-	}
-
-	async function openGroup(next, focus = false) {
-		const previous = group;
-		group = next;
-		search = "";
-		if (focus) {
-			await tick();
-			const target = next ? groupBack : groupList?.querySelector('[data-group="' + CSS.escape(previous) + '"]');
+	async function syncLocation() {
+		if (window.location.pathname.replace(/\/+$/, "") !== gameArtGalleryPath) return;
+		const restoreFocus = !loading;
+		const previousGroup = group;
+		const previousCategory = category;
+		const previousItem = selected;
+		({ category, group, search, selected } = readGalleryLocation(window.location.search, entries));
+		await tick();
+		if (!gallery?.isConnected) return;
+		if (selected) {
+			if (!dialog.open) dialog.showModal();
+		} else if (dialog.open) {
+			dialog.close();
+			const tile = previousItem && gallery.querySelector('[data-item="' + CSS.escape(previousItem.id) + '"]');
+			(tile || groupBack || gallery.querySelector('[aria-current="page"]'))?.focus();
+		} else if (restoreFocus && previousCategory === category && previousGroup !== group) {
+			const target = group ? groupBack : gallery.querySelector('[data-group="' + CSS.escape(previousGroup) + '"]');
 			target?.focus();
 		}
 	}
 
-	async function open(entry) {
-		selected = entry;
-		await tick();
-		dialog.showModal();
+	function replaceSearch(value) {
+		navigate(galleryHref({ category, group, search: value }), { replace: true });
+	}
+
+	function closePreview() {
+		const parent = galleryHref({ category, group, search });
+		if (window.history.state?.previousHref === parent) window.history.back();
+		else navigate(parent, { replace: true });
 	}
 </script>
 
 <svelte:head><title>Game Art Gallery | Civ Modding Central</title></svelte:head>
 
-<section class="gallery themed-controls" aria-labelledby="gallery-title">
+<section bind:this={gallery} class="gallery themed-controls" aria-labelledby="gallery-title">
 	<header class="gallery-head">
 		<h1 id="gallery-title">Game Art Gallery</h1>
 		<p>Explore the art of Civilization V. Open a leader’s diplomacy scene in 3D, or browse the artwork used throughout the game.</p>
@@ -136,38 +151,38 @@
 		<div class="toolbar">
 			<div class="categories" role="group" aria-label="Art collections">
 				{#each categories as name}
-					<button type="button" aria-pressed={category === name} onclick={() => browse(name)}>
+					<a href={galleryHref({ category: name })} aria-current={category === name ? "page" : undefined}>
 						{name} <span>{(counts[name] || 0).toLocaleString()}</span>
-					</button>
+					</a>
 				{/each}
 			</div>
 			<input type="search" aria-label={'Search ' + (group || category).toLowerCase()} placeholder={'Search ' + (group || category).toLowerCase() + '…'}
-				bind:value={search} />
+				value={search} oninput={(event) => replaceSearch(event.currentTarget.value)} />
 		</div>
 
 		{#if group}
 			<nav class="group-path" aria-label="Gallery location">
-				<button type="button" bind:this={groupBack} onclick={() => openGroup("", true)}>
+				<a bind:this={groupBack} href={galleryHref({ category })}>
 					<span aria-hidden="true">‹</span> Back to {category}
-				</button>
+				</a>
 				<h2>{group}</h2>
 			</nav>
 		{/if}
 		{#if showGroups}
-			<div class="folder-sections" bind:this={groupList} aria-label={category + " groups"}>
+			<div class="folder-sections" aria-label={category + " groups"}>
 				{#each sections as [section, folders] (section)}
 					<div>
 						{#if section}<h2 class="section-heading">{section}</h2>{/if}
 						<div class="group-grid">
 							{#each folders as [name, items] (name)}
-								<button class="tile group-tile" type="button" data-group={name} onclick={() => openGroup(name, true)}>
+								<a class="tile group-tile" data-group={name} href={galleryHref({ category, group: name })}>
 									<span class="samples" class:alpha={category === "Alpha masks"}>
 										{#each items.slice(0, 3) as item}
 										<img use:thumbnail={item.thumbnail} alt="" loading="lazy" decoding="async" />
 										{/each}
 									</span>
 									<span class="group-caption"><strong>{section === "Strategic map" ? name.split(" · ").at(-1) : name}</strong><small>{items.length.toLocaleString()}</small></span>
-								</button>
+								</a>
 							{/each}
 						</div>
 					</div>
@@ -176,17 +191,17 @@
 		{:else if results.length}
 			<div class="tiles" class:compact aria-label={category}>
 				{#each results as entry (entry.id)}
-					<button type="button" class="tile" onclick={() => open(entry)}>
+					<a class="tile" data-item={entry.id} href={galleryHref({ category, group, search, item: entry.id })}>
 						<span class="tile-art" class:scenic={category === "Leader scenes"} class:alpha={category === "Alpha masks"}>
 							{#if entry.thumbnail}<img use:thumbnail={entry.thumbnail} alt="" loading="lazy" decoding="async" />{/if}
 						</span>
 						<span class="caption"><strong>{entry.name}</strong><small>{!group && entry.group ? entry.group : entry.detail === "UI texture" ? entry.source : entry.detail}</small></span>
-					</button>
+					</a>
 				{/each}
 			</div>
 		{:else if search}
 			<p role="status">No matches for “{search}” in {(group || category).toLowerCase()}.</p>
-			<button type="button" onclick={() => search = ""}>Clear search</button>
+			<button type="button" onclick={() => replaceSearch("")}>Clear search</button>
 		{:else if category === "Leader scenes"}
 			<p>There are no leader scenes in this collection.</p>
 		{:else}
@@ -194,14 +209,14 @@
 		{/if}
 	{/if}
 
-	<dialog bind:this={dialog} onclose={() => selected = null} class:scene-dialog={viewingScene}
+	<dialog bind:this={dialog} oncancel={(event) => { event.preventDefault(); closePreview(); }} class:scene-dialog={viewingScene}
 		aria-label={viewingScene ? selected.name + " leader scene" : undefined}
 		aria-labelledby={viewingScene ? undefined : "art-preview-title"}>
 		{#if selected}
 			<div class="preview-head">
 				{#if viewingScene}
 					<select class="scene-picker" aria-label="Choose a leader" value={selected.id}
-						onchange={(event) => selected = leaders.find((leader) => leader.id === event.currentTarget.value)}>
+						onchange={(event) => navigate(galleryHref({ category, group, search, item: event.currentTarget.value }), { replace: true })}>
 						{#each leaders as leader (leader.id)}
 							<option value={leader.id}>{leader.name} · {leader.detail}</option>
 						{/each}
@@ -212,7 +227,7 @@
 						<p>{selected.detail} · {selected.width} × {selected.height}</p>
 					</div>
 				{/if}
-				<button type="button" aria-label="Close" onclick={() => dialog.close()}>{viewingScene ? "×" : "Close"}</button>
+				<button type="button" aria-label="Close" onclick={closePreview}>{viewingScene ? "×" : "Close"}</button>
 			</div>
 			{#if viewingScene}
 				{#key selected.id}
@@ -242,14 +257,15 @@
 	.gallery-head p { max-width: 64ch; margin-top: .65rem; color: var(--muted-ink); line-height: 1.5; }
 	.toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; }
 	.categories { display: flex; flex-wrap: wrap; gap: .4rem; }
+	a { text-decoration: none; }
 	button, input { font: inherit; }
-	.categories button, .group-path button, .preview-head button, .gallery > button, input {
+	.categories a, .group-path a, .preview-head button, .gallery > button, input {
 		border: 1px solid var(--surface-ui-border); border-radius: .55rem; padding: .48rem .8rem;
 		color: var(--ink); background: var(--surface-ui-panel);
 	}
 	button { cursor: pointer; }
-	.categories button span { opacity: .7; margin-left: .15rem; font-size: .76em; font-variant-numeric: tabular-nums; }
-	.categories button[aria-pressed="true"] { background: var(--control-accent); color: #231421; border-color: var(--control-accent); font-weight: 750; }
+	.categories a span { opacity: .7; margin-left: .15rem; font-size: .76em; font-variant-numeric: tabular-nums; }
+	.categories a[aria-current="page"] { background: var(--control-accent); color: #231421; border-color: var(--control-accent); font-weight: 750; }
 	.toolbar input { width: min(100%, 19rem); background: var(--input-bg); }
 	.folder-sections { display: grid; gap: 1.6rem; }
 	.section-heading { margin-bottom: .65rem; font: 700 1.25rem var(--font-heading); }
@@ -262,8 +278,8 @@
 	.group-caption strong, .group-path h2 { font-family: var(--font-heading); }
 	.group-caption small { color: var(--muted-ink); font-variant-numeric: tabular-nums; }
 	.group-path { flex-wrap: wrap; }
-	.group-path button { display: inline-flex; align-items: center; gap: .4rem; }
-	.group-path button span { color: var(--control-accent); line-height: 1; }
+	.group-path a { display: inline-flex; align-items: center; gap: .4rem; }
+	.group-path a span { color: var(--control-accent); line-height: 1; }
 	.group-path h2 { font-size: 1.2rem; }
 	.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 	.tiles.compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.25rem), 1fr)); gap: .75rem; }
@@ -271,7 +287,7 @@
 		display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left;
 		color: var(--ink); background: var(--surface-ui-panel); border: 1px solid var(--surface-ui-border); border-radius: .75rem;
 	}
-	.tile:hover, .categories button:hover, .group-path button:hover, .preview-head button:hover { border-color: var(--control-accent); }
+	.tile:hover, .categories a:hover, .group-path a:hover, .preview-head button:hover { border-color: var(--control-accent); }
 	.tile-art, .preview-art {
 		display: grid; place-items: center; overflow: hidden;
 		background: repeating-conic-gradient(#272528 0% 25%, #2e2b2f 0% 50%) 0 0 / 16px 16px;
