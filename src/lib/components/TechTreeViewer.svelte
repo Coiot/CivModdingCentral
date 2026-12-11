@@ -14,7 +14,7 @@
 	const MOBILE_ERA_FLOW_MEDIA = "(max-width: 760px)";
 	const schemaHref = (table, tab = "rows") => `/schema-browser?table=${encodeURIComponent(table)}&tab=${encodeURIComponent(tab)}`;
 	const luaHref = (entryId, dataset = "gameEvents") => `/lua-api-explorer?${new URLSearchParams({ dataset, entry: entryId }).toString()}`;
-	const searchableCategoryFields = ["label", "detail", "rawType"];
+	const searchableCategoryFields = ["label", "detail", "rawType", "government", "leaderTitle"];
 	const SUPPORT_EFFECT_DEFS = [
 		{ key: "AllowsEmbarking", label: "Embark" },
 		{ key: "AllowsDefensiveEmbarking", label: "Defensive embark" },
@@ -1193,7 +1193,11 @@
 		{#if item.preview?.icon}<span class="dense-item-icon" style={item.preview.icon} aria-hidden="true"></span>{/if}
 		<span class="dense-item-copy">
 			<span class="dense-item-label">{item.label}{!item.schemaAvailable && dataset !== "cbrx" ? "*" : ""}</span>
-			{#if showDetail && item.detail}<span class="dense-item-detail">{item.detail}</span>{/if}
+			{#if item.government}
+				<span class="dense-government-tag">Unique Government</span>
+			{:else if showDetail && item.detail}
+				<span class="dense-item-detail">{item.detail}</span>
+			{/if}
 		</span>
 	</button>
 	{#if activeItem === id}
@@ -1204,6 +1208,7 @@
 				<h4 id={id + "-title"}>{item.preview?.title || item.label}</h4>
 				<button class="preview-close" type="button" aria-label="Close item details" onclick={dismissPreview}>×</button>
 			</header>
+			{#if item.government}<p><strong>{item.government}</strong></p>{/if}
 			{#if item.preview?.description}<p>{item.preview.description}</p>{/if}
 			{#if item.preview?.stats?.length}
 				<ul>{#each item.preview.stats as stat}<li>{stat}</li>{/each}</ul>
@@ -1795,6 +1800,13 @@
 	.dense-item-detail {
 		color: var(--muted-ink);
 		font-size: 1rem;
+	}
+
+	.dense-item-copy .dense-government-tag {
+		color: var(--surface-highlight-strong);
+		font-size: 0.72rem;
+		font-weight: 600;
+		line-height: 1.25;
 	}
 
 	.dense-group-more {

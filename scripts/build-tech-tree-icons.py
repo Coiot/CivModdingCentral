@@ -7,9 +7,10 @@ from functools import lru_cache
 from importlib import import_module
 from io import BytesIO
 from pathlib import Path
-import sys
 
 from PIL import Image
+
+from cbrx_gameplay import load_gameplay
 
 textures = import_module("extract-ui-preview-assets")
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,24 +80,18 @@ def main():
     gameplay = args.cbrx / "Gameplay"
     shared = gameplay / "CBRX Tech Tree"
     ee = gameplay / "Enlightenment Era (Coiot Edit)"
-    sys.path.insert(0, str(shared / "tests"))
-    from database import apply_mod, seed
-
-    db, schema = seed(DATA)
+    db = load_gameplay(gameplay, DATA)
     base = json.loads((DATA / "tech-tree-base-data.json").read_text())["tables"]
     overlay = json.loads((DATA / "enlightenment-era-tech-tree.json").read_text())
     cbrx = json.loads((DATA / "cbrx-s5-tech-tree.json").read_text())
     fw = gameplay / "Future Worlds (Coiot Edit)"
     jfd = gameplay / "JFD's Rise to Power (Coiot Edit)"
-    for mod in (shared, ee, fw):
-        apply_mod(db, schema, mod, verify=False)
     definitions = list(map(dict, db.execute("SELECT * FROM IconTextureAtlases")))
     # The chart retains the original JFD portrait assignments, including index zero.
     chart = json.loads((args.cbrx / "Resources/Tech Tree/source/tree-data.json").read_text())
+    chart_unlocks = {u["type"] for tech in chart["technologies"] for u in tech["unlocks"] if u.get("type")}
     chart_buildings = {entry["row"]["Type"]: entry["row"] for entry in chart["jfdProjectedRows"]
                        if entry["table"] == "Buildings"}
-    db.executescript((jfd / "Database/Art.sql").read_text())
-    definitions.extend(map(dict, db.execute("SELECT * FROM IconTextureAtlases WHERE Atlas GLOB 'JFD_*'")))
     cbrx_rows = cbrx_portraits(db, cbrx["technologies"], chart_buildings)
 
     atlases = defaultdict(dict)
@@ -106,7 +101,8 @@ def main():
     # texture is installed even though its atlas row is absent from the BNW DB.
     atlases["TECH_ATLAS_DLC_07"][128] = {"Filename": "TechnologyAtlas128_DLC_07.dds", "IconsPerRow": 3}
     catalog = textures.Catalog(args.assets, args.rebuilt)
-    mod_files = {p.name.lower(): p for directory in (ee / "Art/Atlases", shared / "Art", fw / "Art", jfd / "Art")
+    mod_files = {p.name.lower(): p for directory in (ee / "Art/Atlases", shared / "Art", fw / "Art", jfd / "Art",
+                                                    gameplay / "More Wonders (Coiot Edit)/Art/Atlases")
                  for p in directory.rglob("*") if p.suffix.lower() == ".dds"}
 
     def read(name):
@@ -142,7 +138,11 @@ def main():
                           ("enlightenment", preview_rows({**base, **overlay["tables"]})),
                           ("cbrx", cbrx_rows)):
         mapping = {}
-        for row in sorted(rows, key=lambda r: (dataset == "cbrx" and not r["Type"].startswith("TECH_"), r["Type"])):
+        # Append More Wonders portraits after the existing technology and unlock slots.
+        def slot_order(row):
+            unlock = dataset == "cbrx" and not row["Type"].startswith("TECH_")
+            return (unlock and row["Type"] not in chart_unlocks, unlock, row["Type"])
+        for row in sorted(rows, key=slot_order):
             if not row.get("IconAtlas") or row.get("PortraitIndex") is None:
                 raise ValueError(f"Missing portrait assignment: {row['Type']}")
             key = row["IconAtlas"], int(row["PortraitIndex"])

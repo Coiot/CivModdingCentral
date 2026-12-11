@@ -4,20 +4,10 @@ from pathlib import Path
 import re
 import sys
 
-gameplay = Path(sys.argv[1]) / "Gameplay"
-sys.path.insert(0, str(gameplay / "CBRX Tech Tree/tests"))
-from database import apply_mod, seed, xml_statements
+from cbrx_gameplay import load_gameplay
 
-db, schema = seed(Path(__file__).resolve().parents[1] / "src/lib/data")
-for mod in ("CBRX Tech Tree", "Enlightenment Era (Coiot Edit)", "Future Worlds (Coiot Edit)"):
-    apply_mod(db, schema, gameplay / mod, verify=False)
-jfd = gameplay / "JFD's Rise to Power (Coiot Edit)/Database"
-changes = gameplay / "CBRX Gameplay Changes/Database"
-for path in (jfd / "Buildings.sql", jfd / "Localization.sql", changes / "Cities.sql",
-             changes / "Units.sql", changes / "StrategicResources.sql"):
-    db.executescript(path.read_text())
-for _, sql, args in xml_statements(changes / "Localization.xml", schema):
-    db.execute(sql, args)
+gameplay = Path(sys.argv[1]).resolve() / "Gameplay"
+db = load_gameplay(gameplay, Path(__file__).resolve().parents[1] / "src/lib/data")
 
 texts = dict(db.execute("SELECT Tag, Text FROM Language_en_US"))
 tables = {"U": "Units", "B": "Buildings", "W": "Buildings", "N": "Buildings",
@@ -87,6 +77,8 @@ def preview(group, item):
         for resource, amount in db.execute("SELECT ResourceType, Cost FROM Unit_ResourceQuantityRequirements WHERE UnitType=?", (key,)):
             add("Requires", f"{amount} {texts[lookup('Resources', resource)['Description']]}")
     elif group in ("B", "W", "N"):
+        if group == "W" and not row["PrereqTech"]:
+            stats.append("Available from game start")
         add("Yields", yields("Building_YieldChanges", "BuildingType", key))
         add("Happiness", row["Happiness"])
         if row["SpecialistCount"]:
@@ -110,6 +102,55 @@ def preview(group, item):
     return {"stats": stats, "description": phrase_pattern.sub(display_phrase, description)}
 
 
-result = {item["rawType"]: preview(group["id"], item) for tech in json.load(sys.stdin)
-          for group in tech["unlockGroups"] for item in group["items"]}
-json.dump(result, sys.stdout)
+technologies = json.load(sys.stdin)
+by_type = {tech["Type"]: tech for tech in technologies}
+world_items = {item["rawType"]: item for tech in technologies for group in tech["unlockGroups"]
+               if group["id"] == "W" for item in group["items"]}
+for key, tech_type, name in db.execute("""
+    SELECT b.Type, b.PrereqTech, t.Text FROM Buildings b
+    JOIN BuildingClasses c ON c.Type=b.BuildingClass JOIN Language_en_US t ON t.Tag=b.Description
+    WHERE c.MaxGlobalInstances=1 AND b.Cost>0 ORDER BY t.Text
+"""):
+    if key in world_items:
+        continue
+    # Place wonders available from turn one on the starting technology.
+    groups = by_type[tech_type or "TECH_AGRICULTURE"]["unlockGroups"]
+    wonders = next((g for g in groups if g["id"] == "W"), None)
+    if wonders is None:
+        wonders = {"id": "W", "label": "World wonders", "items": []}
+        groups.append(wonders)
+    item = {"label": name, "rawType": key}
+    wonders["items"].append(item)
+    world_items[key] = item
+
+previews = {item["rawType"]: preview(group["id"], item) for tech in technologies
+            for group in tech["unlockGroups"] for item in group["items"]}
+
+for key, name_tag, title_tag in db.execute("""
+    SELECT w.BuildingType, g.Description,
+           COALESCE(p.LeaderTitle, 'TXT_KEY_' || g.Type || '_LEADER_TITLE')
+    FROM RTP_GovernmentWonders w JOIN JFD_Governments g ON g.Type=w.GovernmentType
+    LEFT JOIN RTP_GovernmentProfiles p ON p.GovernmentType=g.Type
+"""):
+    item = world_items[key]
+    item["government"] = texts[name_tag]
+    item["leaderTitle"] = " / ".join(texts[tag] for tag in (title_tag, title_tag + "_FEMALE") if tag in texts)
+    info = previews[key]
+    # The game appends the same long construction notice to each historical wonder.
+    effects = re.split(r"\s*Establishes (?:the |a cosmetic special government)", info["description"], maxsplit=1)[0]
+    info["description"] = effects.rstrip() + "\nEach civilization may build one historical government wonder per game. Capturing one transfers its ongoing benefits without spending that choice. A captured government can be adopted if the captor has no historical government yet. Its own construction takes precedence."
+
+for key, name_tag, title_tag in db.execute("""
+    SELECT BuildingType, GovernmentDescription, LeaderTitle FROM RTP_FutureWonders
+    WHERE GovernmentType IS NOT NULL
+"""):
+    item = world_items[key]
+    item["government"] = texts[name_tag]
+    item["leaderTitle"] = texts[title_tag]
+    info = previews[key]
+    info["description"] = re.sub(
+        r"^Establishes the .+? government and grants the leader title [^.]+\. ",
+        "", info["description"], flags=re.M,
+    )
+
+json.dump({"technologies": technologies, "previews": previews}, sys.stdout)

@@ -38,7 +38,7 @@ const eraNames = {ERA_POSTMODERN: "Atomic", ERA_FUTURE: "Information", ERA_FW_FU
 const eras = tree.eras.map(({Type}) => ({Type, Description: eraNames[Type] ?? Type[4] + Type.slice(5).toLowerCase()}));
 const prereqs = prerequisites.map(([TechType, PrereqTech]) => ({TechType, PrereqTech}));
 const textByTag = Object.fromEntries(chart.technologies.map(t => [t.Description, t.name]));
-const previews = JSON.parse(execFileSync("python3", ["-B", fileURLToPath(new URL("./cbrx-unlock-previews.py", import.meta.url)), root], {
+const content = JSON.parse(execFileSync("python3", ["-B", fileURLToPath(new URL("./cbrx-unlock-previews.py", import.meta.url)), root], {
 	input: JSON.stringify(technologies), encoding: "utf8",
 }));
-writeFileSync(new URL("../src/lib/data/cbrx-s5-tech-tree.json", import.meta.url), JSON.stringify({eras, technologies, prereqs, textByTag, previews}) + "\n");
+writeFileSync(new URL("../src/lib/data/cbrx-s5-tech-tree.json", import.meta.url), JSON.stringify({eras, technologies: content.technologies, prereqs, textByTag, previews: content.previews}) + "\n");

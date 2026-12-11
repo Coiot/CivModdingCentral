@@ -113,6 +113,26 @@ test("Tech Tree Viewer", { skip: !base && "set TECH_TREE_BASE_URL to a running d
 		assert.equal(await page.evaluate(() => window.techScrolls.length), scrollCount);
 	});
 
+	await t.test("CBRX government searches find the wonder at its technology", async (t) => {
+		const page = await setup(t);
+		await page.goto(viewer + "&dataset=cbrx");
+		const search = page.getByRole("searchbox", { name: "Search Techs, Unlocks, Effects" });
+		for (const [query, technology, wonder, government, title] of [
+			["Taira Chancellorship", "TECH_THEOLOGY", "Itsukushima Shrine", "Taira Chancellorship", "Daijō-daijin"],
+			["Prior of the Elders", "TECH_PRINTING_PRESS", "Leaning Tower of Pisa", "Pisan Commune", "Prior of the Elders"],
+		]) {
+			await search.fill(query);
+			const card = page.locator("#" + technology).getByRole("button", { name: wonder + " Unique Government", exact: true });
+			await card.hover();
+			const panel = page.locator(".dense-preview:popover-open");
+			await panel.getByText(government, { exact: true }).waitFor();
+			const details = await panel.textContent();
+			assert.ok(!details.includes(title));
+			assert.doesNotMatch(details, /State name|Political adjective/i);
+			await page.keyboard.press("Escape");
+		}
+	});
+
 	await t.test("unlock details support hover, pinning, keyboard, and touch", async (t) => {
 		const page = await setup(t);
 		await page.goto(viewer + "&dataset=cbrx");

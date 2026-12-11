@@ -32,3 +32,36 @@ test("every CBRX unlock has gameplay details, including mod requirements and wor
 	assert.ok(previews.BUILD_FW_INDUSTRIAL_COMPLEX.stats.includes("Base yields: +2 Production"));
 	assert.ok(previews.BUILD_PASTURE.stats.some(line => line.includes("Horses")));
 });
+
+test("CBRX wonder unlocks show the Season 5 governments, titles and balance", () => {
+	const { technologies, previews } = JSON.parse(readFileSync(new URL("../src/lib/data/cbrx-s5-tech-tree.json", import.meta.url)));
+	const wonders = technologies.flatMap(tech => tech.unlockGroups.filter(g => g.id === "W")
+		.flatMap(g => g.items.map(item => ({ ...item, tech: tech.Type }))));
+	assert.equal(wonders.length, 103);
+	assert.equal(new Set(wonders.map(item => item.rawType)).size, 103);
+	const historic = wonders.filter(item => item.government && !item.rawType.startsWith("BUILDING_FW_"));
+	assert.equal(historic.length, 33);
+	for (const item of historic) {
+		assert.match(previews[item.rawType].description, /one historical government wonder per game/);
+	}
+	for (const [type, tech, government, leaderTitle] of [
+		["BUILDING_ITSUKUSHIMA", "TECH_THEOLOGY", "Taira Chancellorship", "Daijō-daijin"],
+		["BUILDING_LEANING_TOWER", "TECH_PRINTING_PRESS", "Pisan Commune", "Prior of the Elders"],
+		["BUILDING_TAKTSANG", "TECH_THEOLOGY", "Chösi Nyiden", "Desi"],
+		["BUILDING_JFD_CAIRO_CITADEL", "TECH_CHIVALRY", "Mamluk Sultanate", "Sultan / Sultana"],
+	]) {
+		assert.ok(wonders.some(w => w.rawType === type && w.tech === tech && w.government === government && w.leaderTitle === leaderTitle), type);
+	}
+	assert.ok(previews.BUILDING_JFD_HOFBURG_PALACE.stats.includes("Production cost: 500"));
+	assert.ok(previews.BUILDING_SHWEDAGON.stats.includes("Production cost: 350"));
+	assert.match(previews.BUILDING_PARTHENON.description, /\+1 Great Artist point/);
+	assert.match(previews.BUILDING_KREMLIN.description, /\+50% Production toward armored units and \+25% Production toward siege units/);
+	assert.ok(previews.BUILDING_GOBEKLI.stats.includes("Available from game start"));
+	assert.ok(!wonders.find(w => w.rawType === "BUILDING_STONE_TOWN").government);
+	const future = wonders.filter(item => item.government && item.rawType.startsWith("BUILDING_FW_"));
+	assert.equal(future.length, 14);
+	for (const item of [...historic, ...future]) {
+		const { stats, description } = previews[item.rawType];
+		assert.doesNotMatch([description, ...stats].join(" "), /leader title|state name|political adjective/i, item.rawType);
+	}
+});
