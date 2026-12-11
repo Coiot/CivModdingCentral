@@ -183,7 +183,7 @@
 <section class="wizard-page themed-controls">
 	<header class="hero wizard-hero">
 		<h1>Template Generators</h1>
-		<p>Each builder targets one repeatable slice of new setup work, from a new blank civilization to focused follow-ups.</p>
+		<p>Repeatable setup for new projects, from a new blank civilization to focused follow ups.</p>
 	</header>
 
 	<section class="wizard-panel">
