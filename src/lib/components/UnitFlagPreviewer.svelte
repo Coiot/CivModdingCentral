@@ -3,8 +3,12 @@
  import UiGamePreview from "./UiGamePreview.svelte";
  import { DEFAULT_DATA, SCREEN_DEFINITIONS, buildScreen } from "../ui-preview/index.js";
  import { resolveFandomImageUrl } from "../utils/fandomImages.js";
+ import { clearGalleryImport, loadGalleryFlag } from "../utils/galleryTools.js";
  let data = $state({ ...DEFAULT_DATA });
  let pageUrl = $state(typeof window === "undefined" ? null : new URL(window.location.href));
+ const galleryId = $derived(pageUrl?.searchParams.get("gallery"));
+ let galleryLoading = $state(false);
+ let galleryError = $state("");
  const requestedScreen = $derived(pageUrl?.searchParams.get("screen"));
  const screenId = $derived(SCREEN_DEFINITIONS.find(s => s.id === requestedScreen)?.id ?? SCREEN_DEFINITIONS[0].id);
  let resolution = $state("1920x1080");
@@ -34,6 +38,10 @@
    uploads = {};
  }
  function reset() {
+   if (galleryId) {
+     clearGalleryImport();
+     pageUrl = new URL(window.location.href);
+   }
    releaseUploads(); data = { ...DEFAULT_DATA };
    states = Object.fromEntries(SCREEN_DEFINITIONS.map(s => [s.id, { ...s.defaultState }]));
    uploadErrors = {}; resetVersion += 1;
@@ -60,6 +68,23 @@
    const syncLocation = () => { pageUrl = new URL(window.location.href); };
    window.addEventListener("popstate", syncLocation);
    return () => window.removeEventListener("popstate", syncLocation);
+ });
+ $effect(() => {
+   galleryError = "";
+   galleryLoading = Boolean(galleryId);
+   if (!galleryId) return;
+   const controller = new AbortController();
+   loadGalleryFlag(galleryId, controller.signal).then(sample => {
+     if (controller.signal.aborted) return;
+     sample.unitFlagUrl = new URL(sample.unitFlagUrl, window.location.origin).href;
+     if (sample.unitArtUrl) sample.unitArtUrl = new URL(sample.unitArtUrl, window.location.origin).href;
+     Object.assign(data, sample);
+   }).catch(error => {
+     if (!controller.signal.aborted) galleryError = error.message;
+   }).finally(() => {
+     if (!controller.signal.aborted) galleryLoading = false;
+   });
+   return () => controller.abort();
  });
  function tabKey(event, index) {
    const length = SCREEN_DEFINITIONS.length;
@@ -106,7 +131,9 @@
    </fieldset>
    <button type="button" class="reset-button" onclick={reset}>Reset sample</button>
  </div>
- <div id="game-screen-panel" role="tabpanel" tabindex="0" aria-labelledby={"screen-tab-" + screenId} class="screen-workspace">
+ {#if galleryLoading}<p role="status">Loading gallery flag…</p>{/if}
+ {#if galleryError}<p class="upload-error" role="alert">{galleryError}</p>{/if}
+ <div id="game-screen-panel" role="tabpanel" tabindex="0" aria-labelledby={"screen-tab-" + screenId} class="screen-workspace" inert={galleryLoading}>
    <aside class="screen-controls" aria-label={selected.label + " settings"}>
      <h2>{selected.label}</h2>
      {#if primaryStates.length}

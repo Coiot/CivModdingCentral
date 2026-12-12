@@ -16,6 +16,8 @@ from PIL import Image
 
 sys.dont_write_bytecode = True
 from art_gallery_interface import classify_texture, interface_section
+from art_gallery_extras import add_extra_art
+from art_gallery_metadata import ATLAS_FIELDS, annotate_gallery, gallery_sort_key
 
 textures = import_module("extract-ui-preview-assets")
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,7 +144,7 @@ def write_atomic(path, data):
     Path(temporary.name).replace(path)
 
 
-def build(assets, rebuilt):
+def gallery_catalog(assets, rebuilt):
     catalog = textures.Catalog(assets, rebuilt)
     # Some official DLC supplies database-referenced images as loose files.
     for path in catalog.files:
@@ -150,6 +152,11 @@ def build(assets, rebuilt):
         if (len(parts) >= 4 and parts[1].lower() == "dlc" and parts[2].lower() in textures.STOCK_DLC
                 and "scenarios" not in path.as_posix().lower() and path.suffix.lower() == ".dds"):
             catalog.entries.setdefault(path.name.lower(), textures.Source(assets, path, parts[2]))
+    return catalog
+
+
+def build(assets, rebuilt):
+    catalog = gallery_catalog(assets, rebuilt)
     tables = {t["name"]: t["rows"] for t in read_json(DATA / "civ-schema.json")["tables"]}
     english = read_json(DATA / "civ-text-en-us.json")
     entries = []
@@ -225,9 +232,7 @@ def build(assets, rebuilt):
                 seen.add(textures.key(row["Filename"]))
             continue
         for row in rows:
-            for field, slot in (("IconAtlas", "PortraitIndex"), ("IconAtlas", "IconIndex"),
-                                ("IconAtlasAchieved", "PortraitIndex"), ("AlphaIconAtlas", "PortraitIndex"),
-                                ("UnitFlagAtlas", "UnitFlagIconOffset")):
+            for field, slot in ATLAS_FIELDS:
                 if row.get(field) and row.get(slot) is not None and title(row):
                     key = (row[field], int(row[slot]))
                     if key not in labels:
@@ -336,13 +341,9 @@ def build(assets, rebuilt):
             entries.append(dict(id=key, name=pretty(key.removeprefix("ICON_")), detail="Game text icon",
                                 source=key, category="Icons", group="Game text symbols", **save(glyph)))
 
-    def sort_key(entry):
-        name = entry["name"].casefold()
-        if entry["category"] in {"Interface", "Artwork"}:
-            name = re.sub(r"\d+", lambda match: match[0].zfill(10), name)
-        return " · " in name, name, entry["id"]
-
-    entries.sort(key=sort_key)
+    add_extra_art(entries, catalog, save, bitmap)
+    annotate_gallery(entries, catalog, tables, english, ui)
+    entries.sort(key=gallery_sort_key)
     write_atomic(OUT / "unavailable.json", json.dumps(unavailable, indent=2).encode())
     write_atomic(OUT / "manifest.json", json.dumps(entries, separators=(",", ":")).encode())
     print(dict(Counter(e["category"] for e in entries)))

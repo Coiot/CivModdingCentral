@@ -3,6 +3,7 @@
 	import { accentGlossLip, resizeSharpCanvas } from "../civIconRendering.js";
 	import { parseHexInput as parseHexInputUtil, sanitizeHexColor as sanitizeHexColorUtil } from "../map/pins.js";
 	import { syncCivIconPreferences } from "../stores/toolPreferences.js";
+	import { clearGalleryImport, galleryImportId, loadGalleryFile } from "../utils/galleryTools.js";
 
 	const OUTPUT_SIZE = 256;
 	const PREVIEW_SIZE = 768;
@@ -88,6 +89,8 @@
 	let errorMessage = $state("");
 	let persistedSourceDataUrl = $state("");
 	let storageReady = $state(false);
+	let galleryId = $state(galleryImportId());
+	let galleryRequest;
 	let skipPersist = false;
 	let suggestionBasePrimary = $state(DEFAULT_PRIMARY_COLOR);
 	let suggestionBaseIcon = $state(DEFAULT_ICON_COLOR);
@@ -231,6 +234,7 @@
 	});
 
 	$effect(() => {
+		if (galleryId) return;
 		primaryColor;
 		iconColor;
 		syncCivIconPreferences({
@@ -240,11 +244,17 @@
 	});
 
 	onMount(() => {
-		void restorePersistedState();
+		if (galleryId) {
+			galleryRequest = new AbortController();
+			void importEmblem(galleryRequest.signal);
+		} else {
+			void restorePersistedState();
+		}
 		primeSwiatloAssets();
 	});
 
 	onDestroy(() => {
+		galleryRequest?.abort();
 		if (primaryColorPickerDebounceId) {
 			clearTimeout(primaryColorPickerDebounceId);
 		}
@@ -420,6 +430,8 @@
 	}
 
 	function persistSourceState() {
+		// Opening a gallery link must not overwrite an existing local draft.
+		if (galleryId) return;
 		try {
 			if (!persistedSourceDataUrl) {
 				localStorage.removeItem(SOURCE_STORAGE_KEY);
@@ -839,6 +851,10 @@
 		suggestionSeed = 1;
 		resetHistoryTracking();
 		resetMessages();
+		if (galleryId) {
+			statusMessage = "Reset the gallery preview.";
+			return;
+		}
 		statusMessage = "Reset all settings and cleared saved session.";
 		skipPersist = true;
 		try {
@@ -875,12 +891,25 @@
 		void onFileChange(event.dataTransfer?.files || null);
 	}
 
-	async function onFileChange(fileList) {
+	async function importEmblem(signal) {
+		statusMessage = "Loading gallery emblem…";
+		try {
+			const { file } = await loadGalleryFile(galleryId, signal, { emblemOnly: true });
+			if (!signal.aborted) await onFileChange([file], signal);
+		} catch (error) {
+			if (signal.aborted) return;
+			statusMessage = "";
+			errorMessage = error.message;
+		}
+	}
+
+	async function onFileChange(fileList, gallerySignal) {
 		const file = fileList?.[0];
 		if (!file) {
 			return;
 		}
 
+		if (!gallerySignal) galleryRequest?.abort();
 		resetMessages();
 		if (file.type && file.type !== "image/png") {
 			errorMessage = "Upload a PNG file.";
@@ -891,6 +920,10 @@
 		try {
 			nextUrl = URL.createObjectURL(file);
 			const image = await loadImage(nextUrl);
+			if (gallerySignal?.aborted) {
+				URL.revokeObjectURL(nextUrl);
+				return;
+			}
 			const nextCanvas = buildCanvasFromImage(image);
 
 			const nextBounds = computeAlphaBounds(nextCanvas);
@@ -898,6 +931,11 @@
 				throw new Error("PNG has no visible alpha pixels.");
 			}
 
+			if (!gallerySignal && galleryId) {
+				clearGalleryImport();
+				galleryId = "";
+				storageReady = true;
+			}
 			revokeSourceUrl();
 			clearTintCache();
 			sourceUrl = nextUrl;
@@ -917,7 +955,7 @@
 			if (nextUrl) {
 				URL.revokeObjectURL(nextUrl);
 			}
-			errorMessage = error?.message || "Unable to load PNG.";
+			if (!gallerySignal?.aborted) errorMessage = error?.message || "Unable to load PNG.";
 		}
 	}
 

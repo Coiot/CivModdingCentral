@@ -6,6 +6,7 @@
 	import IconAtlasPlaceholderGenerator from "./IconAtlasPlaceholderGenerator.svelte";
 	import { ddsPreferences, syncDdsPreferences } from "../stores/toolPreferences.js";
 	import { recommendDdsPreset, SCREEN_PRESETS, SV_PRESETS } from "../utils/ddsPresets.js";
+	import { clearGalleryImport, galleryImportId, loadGalleryFile } from "../utils/galleryTools.js";
 
 	const CONVERTER_ENDPOINT = resolveConverterEndpoint();
 	const ENCODER_BACKEND_DXTJS = "dxtjs";
@@ -258,6 +259,9 @@
 		return selection;
 	}
 
+	let galleryId = $state(galleryImportId());
+	let galleryRequest;
+	let loadingGallery = $state(false);
 	let workflow = $state("icon_bundle");
 	let compressionChoice = $state("");
 	let selectedScreenPresetId = $state(SCREEN_PRESETS[0].id);
@@ -409,6 +413,7 @@
 	});
 
 	onDestroy(() => {
+		galleryRequest?.abort();
 		activeRequest?.abort();
 		revokeSourcePreviewUrl();
 		revokeDownloadUrl();
@@ -416,7 +421,10 @@
 
 	onMount(() => {
 		const sharedPrefs = get(ddsPreferences);
-		if (sharedPrefs && typeof sharedPrefs === "object") {
+		if (galleryId) {
+			galleryRequest = new AbortController();
+			void importGalleryPng(galleryRequest.signal);
+		} else if (sharedPrefs && typeof sharedPrefs === "object") {
 			workflow = WORKFLOWS[sharedPrefs.workflow] ? sharedPrefs.workflow : workflow;
 			selectedAtlasPresetId = typeof sharedPrefs.selectedAtlasPresetId === "string" ? sharedPrefs.selectedAtlasPresetId : selectedAtlasPresetId;
 			atlasRowsInput = String(sharedPrefs.atlasRows || atlasRowsInput || 1);
@@ -428,6 +436,7 @@
 	});
 
 	$effect(() => {
+		if (galleryId) return;
 		workflow;
 		selectedAtlasPresetId;
 		atlasRows;
@@ -670,8 +679,34 @@
 		successMessage = "";
 	}
 
-	function onFileChange(fileList) {
+	async function importGalleryPng(signal) {
+		loadingGallery = true;
+		onWorkflowChange("ui");
+		try {
+			const { entry, file } = await loadGalleryFile(galleryId, signal);
+			if (signal.aborted) return;
+			if (entry.category === "Icons" && entry.width === ICON_SOURCE_SIZE && entry.height === ICON_SOURCE_SIZE) {
+				onWorkflowChange("icon_bundle");
+				atlasRowsInput = "1";
+				atlasColsInput = "1";
+			} else if (entry.category === "Alpha masks" && entry.width === 32 && entry.height === 32) {
+				onWorkflowChange("unit_alpha_bundle");
+			}
+			onFileChange([file], true);
+		} catch (error) {
+			if (!signal.aborted) fileError = error.message;
+		} finally {
+			loadingGallery = false;
+		}
+	}
+
+	function onFileChange(fileList, fromGallery = false) {
 		const file = fileList?.[0] || null;
+		if (galleryId && file && !fromGallery) {
+			galleryRequest?.abort();
+			clearGalleryImport();
+			galleryId = "";
+		}
 		fileError = "";
 		selectedFile = file;
 		selectedFileInfo = null;
@@ -997,7 +1032,7 @@
 			<div class="dds-form-grid">
 				<label>
 					Workflow
-					<select value={workflow} onchange={(event) => onWorkflowChange(event.currentTarget.value)}>
+					<select value={workflow} disabled={loadingGallery} onchange={(event) => onWorkflowChange(event.currentTarget.value)}>
 						{#each Object.entries(WORKFLOWS) as [workflowId, config] (workflowId)}
 							<option value={workflowId}>{config.label}</option>
 						{/each}
@@ -1121,6 +1156,8 @@
 				<span class="dds-file-dropzone-copy">
 					{#if isDragOver}
 						Drop PNG here
+					{:else if loadingGallery}
+						Loading gallery image…
 					{:else if selectedFile}
 						Loaded: {selectedFile.name}
 					{:else}

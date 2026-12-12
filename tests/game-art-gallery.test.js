@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { galleryCategories, galleryHref, gameArtGalleryResource, readGalleryLocation } from "../src/lib/data/gameArtGallery.js";
+import {
+	galleryCategories, galleryGroup, galleryHref, galleryResults, gameArtGalleryResource,
+	indexGalleryEntry, readGalleryLocation, relatedArtwork,
+} from "../src/lib/data/gameArtGallery.js";
 import { siteResourceGroups } from "../src/lib/data/guidedPlannerData.js";
 import { topLevelSeo } from "../src/lib/seo/pageMetadata.js";
 
@@ -32,8 +35,8 @@ test("each gallery category and group has a distinct, reversible link", async ()
 	const entries = JSON.parse(await readFile(new URL("../static/gallery-assets/manifest.json", import.meta.url)));
 	const urls = new Set();
 	for (const category of galleryCategories) {
-		const collection = entries.filter((entry) => entry.category === category);
-		const groups = new Set(["", ...collection.map((entry) => entry.group || "")]);
+		const collection = galleryResults(entries, { category });
+		const groups = new Set(["", ...collection.map((entry) => galleryGroup(entry, category) || "")]);
 		for (const group of groups) {
 			const href = galleryHref({ category, group });
 			assert.ok(!urls.has(href), href);
@@ -58,4 +61,38 @@ test("gallery previews preserve search text and manifest IDs and tolerate stale 
 	assert.deepEqual(readGalleryLocation(url.search, entries), { ...expected, selected: null });
 	url.searchParams.set("group", "missing");
 	assert.deepEqual(readGalleryLocation(url.search, entries), { ...expected, group: "", selected: null });
+});
+
+test("all art, local favorites and scoped searches use the same filterable catalog", async () => {
+	const entries = JSON.parse(await readFile(new URL("../static/gallery-assets/manifest.json", import.meta.url))).map(indexGalleryEntry);
+	const all = { category: "All art" };
+	assert.equal(new Set(entries.map((entry) => entry.id)).size, entries.length);
+	assert.equal(galleryResults(entries, all).length, entries.length);
+	const query = { ...all, search: "samurai", civilization: "Japan", origin: "Base game" };
+	const results = galleryResults(entries, query);
+	assert.deepEqual(results.map((entry) => entry.category).sort(), ["Alpha masks", "Icons", "Interface"]);
+	const selected = results[0];
+	const { search } = new URL(galleryHref({ ...query, item: selected.id }), "https://example.org");
+	assert.deepEqual(readGalleryLocation(search, entries), { ...query, group: "", selected });
+	const related = relatedArtwork(selected, entries);
+	assert.ok(results.slice(1).every((item) => related.includes(item)));
+	assert.ok(related.some((item) => item.id === "oda-nobunaga"));
+	assert.ok(!related.includes(selected));
+	const saved = new Set([selected.id]);
+	assert.deepEqual(galleryResults(entries, { ...query, category: "Favorites" }, saved), [selected]);
+	assert.equal(galleryResults(entries, { ...query, origin: "Scenario" }).length, 0);
+	assert.ok(galleryResults(entries, { ...all, search: "Édouard manet" }).some((entry) => entry.id === "gw_a_bar_at_the_folies.dds"));
+});
+
+test("cross-listed artwork retains the original interface links and related variants", async () => {
+	const entries = JSON.parse(await readFile(new URL("../static/gallery-assets/manifest.json", import.meta.url)));
+	for (const entry of entries.filter((item) => item.artGroup)) {
+		for (const category of ["Artwork", "Interface"]) {
+			const group = galleryGroup(entry, category);
+			const url = new URL(galleryHref({ category, group, item: entry.id }), "https://example.org");
+			assert.equal(readGalleryLocation(url.search, entries).selected, entry);
+		}
+	}
+	const illustration = entries.find((entry) => entry.id === "loading_1.dds");
+	assert.ok(relatedArtwork(illustration, entries).some((entry) => entry.id === "expansion/loading_1.dds"));
 });
