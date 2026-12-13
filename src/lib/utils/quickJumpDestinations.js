@@ -44,7 +44,7 @@ export function buildToolSectionItems() {
 		["windows", "Windows download", "Windows ZIP", "Windows x64"],
 		["requirements", "Requirements", "Steam Cloud", "system requirements"],
 		["installation", "Install and Upload Flow", "setup instructions", "install uploader", "publish a mod"],
-		["screenshots", "App preview", "screenshots", "Workshop screens"],
+		["screenshots", "App Preview", "screenshots", "Workshop screens"],
 		["troubleshooting", "Troubleshooting", "Steam connection", "upload failed", "publishedfileid", "missing Workshop items"],
 	]);
 	for (const group of communityGroups) {

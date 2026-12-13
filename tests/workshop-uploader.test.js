@@ -35,7 +35,7 @@ test("Workshop Uploader downloads, mobile handoff and app preview", { skip: !bas
 	await page.goto("/workshop-uploader?section=downloads");
 	await page.locator('[data-section="downloads"]:focus').waitFor();
 	const headings = await page.locator(".workshop-app-page h2").allTextContents();
-	assert.deepEqual(headings, ["What the App Facilitates", "Downloads", "Requirements", "Install and Upload Flow", "App preview", "Troubleshooting", "Helpful Links"]);
+	assert.deepEqual(headings, ["What the App Facilitates", "Downloads", "Requirements", "Install and Upload Flow", "App Preview", "Troubleshooting", "Helpful Links"]);
 	assert.equal(await page.locator(".feature-grid article").count(), 6);
 	assert.equal(await page.getByText("Standalone Desktop App", { exact: true }).count(), 0);
 	assert.equal(await page.getByRole("link", { name: "Release notes" }).getAttribute("href"), releaseUrl);
@@ -68,20 +68,26 @@ test("Workshop Uploader downloads, mobile handoff and app preview", { skip: !bas
 	for (const tab of await tabs.all()) {
 		await tab.click();
 		const panel = page.getByRole("tabpanel", { name: await tab.innerText() });
-		await panel.locator("img").evaluate(img => img.decode());
+		await panel.locator("#screen-image").evaluate(img => img.decode());
 	}
 	assert.equal(await page.locator("#screen-image").getAttribute("src"), "/workshop-screens/doctor.png");
 	assert.equal(await page.locator("#workshop-screen").innerText(), "");
 	assert.equal(await page.locator("#workshop-screen svg").count(), 0);
+	// Rapid changes should show the selected image, even before a pending request completes.
+	await tabs.first().click();
+	await tabs.nth(3).click();
+	await tabs.last().click();
+	assert.equal(await page.locator("#workshop-screen img:visible").evaluate(img => new URL(img.currentSrc).pathname), "/workshop-screens/doctor.png");
 	await page.keyboard.press("ArrowRight");
 	assert.equal(await tabs.first().getAttribute("aria-selected"), "true");
 	await button("Enlarge New Upload screenshot").click();
 	const dialog = page.getByRole("dialog", { name: "Workshop Uploader screenshots" });
 	await dialog.waitFor();
 	await button("Next screenshot").click();
-	await dialog.getByText("Update Existing").waitFor();
+	await dialog.getByText("Update Existing", { exact: true }).waitFor();
+	assert.equal(await dialog.locator("img").getAttribute("src"), "/workshop-screens/update.png");
 	await page.keyboard.press("ArrowLeft");
-	await dialog.getByText("New Upload").waitFor();
+	await dialog.getByText("New Upload", { exact: true }).waitFor();
 	await button("Zoom screenshot").click();
 	assert.ok(await dialog.locator(".viewport").evaluate(el => el.scrollWidth > el.clientWidth));
 	await button("Fit to window").click();
@@ -99,4 +105,35 @@ test("Workshop Uploader downloads, mobile handoff and app preview", { skip: !bas
 		"https://discord.gg/yf8jUXf",
 		"https://www.reddit.com/r/civmoddingcentral/",
 	]);
+});
+
+test("App Preview keeps the selected screen when a request fails or finishes late", { skip: !baseURL }, async t => {
+	const { chromium } = createRequire(import.meta.url)(process.env.PUBLISHING_PLAYWRIGHT_PATH || "playwright");
+	const browser = await chromium.launch();
+	t.after(() => browser.close());
+	const page = await browser.newPage({ baseURL });
+	page.setDefaultTimeout(6500);
+	let failDoctor = true;
+	let releaseBuilder;
+	const hold = new Promise(resolve => { releaseBuilder = resolve; });
+	await page.route("**/*", async route => {
+		const url = new URL(route.request().url());
+		if (url.origin !== new URL(baseURL).origin) return route.abort();
+		if (url.pathname === "/workshop-screens/builder.png") await hold;
+		if (url.pathname === "/workshop-screens/doctor.png" && failDoctor) {
+			failDoctor = false;
+			return route.abort();
+		}
+		return route.continue();
+	});
+	await page.goto("/workshop-uploader?section=screenshots", { waitUntil: "domcontentloaded" });
+	const panel = page.locator("#workshop-screen");
+	await page.getByRole("tab", { name: ".modinfo Builder" }).click();
+	await panel.getByText("Loading .modinfo Builder…").waitFor();
+	await page.getByRole("tab", { name: "Mod Doctor" }).click();
+	await panel.getByRole("button", { name: "Try Again" }).click();
+	await panel.locator("#screen-image").evaluate(img => img.decode());
+	releaseBuilder();
+	await panel.locator('img[src$="/builder.png"]').evaluate(img => img.decode());
+	assert.equal(await panel.locator("img:visible").getAttribute("src"), "/workshop-screens/doctor.png");
 });

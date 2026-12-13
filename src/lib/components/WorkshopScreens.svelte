@@ -1,4 +1,6 @@
 <script>
+	import WorkshopScreenshot from "./WorkshopScreenshot.svelte";
+
 	const screens = [
 		{ id: "new", label: "New Upload", alt: "An Ancient Harbors mod package, preview image and private listing ready for review." },
 		{ id: "update", label: "Update Existing", alt: "Updating a public Workshop mod while keeping its existing preview image." },
@@ -11,6 +13,26 @@
 	let index = $state(0);
 	let screen = $derived(screens[index]);
 	let dialog;
+	let open = $state(false);
+	let nearby = $state(false);
+
+	// Keep each tab's image mounted once the preview is close to view.
+	function warmScreens(node) {
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry.isIntersecting) {
+				nearby = true;
+				observer.disconnect();
+			}
+		}, { rootMargin: "800px" });
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
+
+	function enlarge() {
+		open = true;
+		dialog.showModal();
+	}
+
 	let zoomed = $state(false);
 
 	function select(next) {
@@ -33,9 +55,9 @@
 	}
 </script>
 
-<section data-section="screenshots" tabindex="-1">
+<section use:warmScreens data-section="screenshots" tabindex="-1">
 	<div class="browser">
-		<h2 class="section-title">App preview</h2>
+		<h2 class="section-title">App Preview</h2>
 		<p>Development build v1.1.8 · Sample data</p>
 		<div class="tabs" role="tablist" tabindex="-1" aria-label="Workshop Uploader screens" aria-orientation="vertical" onkeydown={navigate}>
 			{#each screens as item, i (item.id)}
@@ -47,12 +69,14 @@
 		</div>
 	</div>
 	<div role="tabpanel" id="workshop-screen" aria-labelledby="screen-{screen.id}">
-		<button type="button" class="thumbnail" aria-label="Enlarge {screen.label} screenshot" aria-describedby="screen-image" aria-haspopup="dialog" onclick={() => dialog.showModal()}>
-			<img id="screen-image" loading="lazy" src="/workshop-screens/{screen.id}.png" width="1800" height="1368" alt={screen.alt} />
-		</button>
+		{#each screens as item, i (item.id)}
+			{#if nearby || i === index}
+				<WorkshopScreenshot screen={item} active={i === index} onclick={enlarge} />
+			{/if}
+		{/each}
 	</div>
 
-	<dialog class="workshop-preview" bind:this={dialog} aria-label="Workshop Uploader screenshots" closedby="any" onkeydown={navigateDialog} onclose={() => zoomed = false}>
+	<dialog class="workshop-preview" bind:this={dialog} aria-label="Workshop Uploader screenshots" closedby="any" onkeydown={navigateDialog} onclose={() => { open = false; zoomed = false; }}>
 		<header>
 			<strong aria-live="polite">{screen.label}</strong>
 			<button type="button" class="zoom" aria-label={zoomed ? "Fit to window" : "Zoom screenshot"} onclick={() => zoomed = !zoomed}>
@@ -73,9 +97,11 @@
 			</button>
 		</header>
 		<div class="viewport">
-			<button type="button" class="full-image" class:zoomed aria-label={zoomed ? "Fit screenshot" : "Zoom in"} onclick={() => zoomed = !zoomed}>
-				<img loading="lazy" src="/workshop-screens/{screen.id}.png" width="1800" height="1368" alt={screen.alt} />
-			</button>
+			{#if open}
+				{#key screen.id}
+					<WorkshopScreenshot {screen} full {zoomed} onclick={() => zoomed = !zoomed} />
+				{/key}
+			{/if}
 		</div>
 	</dialog>
 </section>
@@ -108,14 +134,6 @@
 		border-color: var(--control-accent);
 	}
 	[role="tabpanel"] { align-self: center; }
-	.thumbnail, .full-image {
-		display: block;
-		width: 100%;
-		padding: 0;
-		cursor: zoom-in;
-		overflow: hidden;
-	}
-	img { display: block; width: 100%; height: auto; }
 	svg {
 		width: 1.2rem;
 		height: 1.2rem;
@@ -144,9 +162,6 @@
 	header span { white-space: nowrap; font-size: .9rem; color: var(--muted-ink); }
 	header button { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; }
 	.viewport { overflow: auto; max-height: calc(96dvh - 4rem); overscroll-behavior: contain; }
-	.full-image { border-radius: 0; border: none; }
-	.full-image:hover { transform: none; }
-	.full-image.zoomed { width: 1800px; max-width: none; cursor: zoom-out; }
 	@media (max-width: 760px) {
 		section { grid-template-columns: minmax(0, 1fr); padding: .9rem; gap: .8rem; }
 		h2 { font-size: 1.3rem; }
