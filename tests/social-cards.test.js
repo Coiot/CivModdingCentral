@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createCanvas } from "@napi-rs/canvas";
 import { CARD_HEIGHT, CARD_WIDTH, fitText } from "../scripts/lib/socialCardLayout.mjs";
-import { socialPreview, topLevelSeo } from "../src/lib/seo/pageMetadata.js";
+import { ROUTE_SEO, socialCardPath, socialPreview, topLevelSeo } from "../src/lib/seo/pageMetadata.js";
 
 test("card headings preserve long names within the illustrated layout", () => {
 	const ctx = createCanvas(CARD_WIDTH, CARD_HEIGHT).getContext("2d");
@@ -27,6 +27,16 @@ test("curated HTML entrypoints advertise the same wide JPEGs as client navigatio
 		assert.ok(html.includes(`property="og:image:height" content="${CARD_HEIGHT}"`));
 		assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
 	}
+});
+
+test("tool preview revisions change public URLs without changing file paths or individual Pedia images", () => {
+	for (const path of Object.keys(ROUTE_SEO)) {
+		const image = new URL(topLevelSeo(path).image);
+		assert.equal(image.pathname, socialCardPath(path));
+		assert.ok(image.searchParams.get("v"), path);
+	}
+	const entry = socialPreview("/modded-civs-pedia/civilizations/rome", "Rome");
+	assert.equal(new URL(entry.image).search, "");
 });
 
 test("Pedia pages of different kinds keep distinct preview URLs for the same slug", () => {

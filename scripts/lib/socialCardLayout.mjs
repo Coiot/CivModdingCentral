@@ -54,11 +54,19 @@ export function fitText(ctx, value, family, size, width, height) {
 	throw new Error(`Preview text does not fit: ${value}`);
 }
 
-function cover(ctx, image, x, y, width, height, crop) {
+function cover(ctx, image, x, y, width, height, crop, alignLeft) {
 	const [sx, sy, sw, sh] = crop || [0, 0, image.width, image.height];
+	// Fill the full height, but keep the start of UI labels near the diagonal.
+	// Continue the screenshot's left edge behind the lower part of the rule.
+	if (alignLeft) {
+		const inset = 62;
+		ctx.drawImage(image, sx, sy, 1, sh, x, y, inset, height);
+		x += inset;
+		width -= inset;
+	}
 	const scale = Math.max(width / sw, height / sh);
 	const cw = width / scale, ch = height / scale;
-	ctx.drawImage(image, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, x, y, width, height);
+	ctx.drawImage(image, alignLeft ? sx : sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, x, y, width, height);
 }
 
 export function createCardRenderer(mark) {
@@ -68,7 +76,7 @@ export function createCardRenderer(mark) {
 		const accent = card.accent || "#ff9760";
 		ctx.fillStyle = "#272b29";
 		ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-		cover(ctx, art, 615, 0, 585, 630, card.crop);
+		cover(ctx, art, 615, 0, 585, CARD_HEIGHT, card.crop, card.alignLeft);
 
 		// The dark panel and a single brass rule echo the Civ V map frames.
 		const panel = ctx.createLinearGradient(0, 0, 690, 630);
@@ -102,6 +110,6 @@ export function createCardRenderer(mark) {
 		ctx.fillStyle = accent; ctx.fillRect(50, 550, 43, 3);
 		ctx.fillStyle = "#d6cbbb"; ctx.font = '600 23px "CMC Body"';
 		ctx.fillText("civmoddingcentral.dev", 50, 596);
-		return canvas.toBuffer("image/jpeg", 85);
+		return canvas.toBuffer("image/jpeg", card.alignLeft ? 92 : 85);
 	};
 }

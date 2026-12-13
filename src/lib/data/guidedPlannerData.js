@@ -249,7 +249,7 @@ export const siteResourceGroups = [
 				label: "Icon Maker",
 				href: "/civ-icon-maker",
 				status: "Live",
-				description: "Style your civilization’s emblem and export game icons.",
+				description: "Turn your civilization’s alpha into a set of game icons.",
 				icon: "shield",
 				tags: ["Icons"],
 				kind: "Tool",

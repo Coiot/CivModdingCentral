@@ -142,7 +142,8 @@ export function socialCardPath(pathname) {
 }
 
 export function socialPreview(pathname, title) {
-	return { image: SITE_URL + socialCardPath(pathname), imageAlt: title.split(" | ")[0] + " · " + SITE_NAME };
+	const revision = Object.hasOwn(ROUTE_SEO, pathname) ? "?v=2" : "";
+	return { image: SITE_URL + socialCardPath(pathname) + revision, imageAlt: title.split(" | ")[0] + " · " + SITE_NAME };
 }
 
 export function topLevelSeo(normalizedPath) {

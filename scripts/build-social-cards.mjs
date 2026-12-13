@@ -6,6 +6,7 @@ import { loadImage } from "@napi-rs/canvas";
 import { buildPediaRouteManifest } from "./lib/pediaRouteManifest.mjs";
 import { createCardRenderer } from "./lib/socialCardLayout.mjs";
 import { siteResourceGroups } from "../src/lib/data/guidedPlannerData.js";
+import { resourceSurfaceClass } from "../src/lib/utils/siteLinks.js";
 import { ROUTE_SEO, socialCardPath } from "../src/lib/seo/pageMetadata.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -13,39 +14,39 @@ const publicDir = join(root, "static");
 const cache = join(root, ".cache/social-art");
 const captures = fileURLToPath(new URL("./assets/social/", import.meta.url));
 const terrain = "brand/civ-terrain-hero.jpg";
-const units = "ui-preview/textures/unitportraits256_expansion.png";
-const map = "Ethiopia_Map.png";
+const accents = {
+	"is-generator": "#cfaaff", "is-pattern": "#f5d36a", "is-planner": "#a9cbea",
+	"is-schema": "#a9d5ff", "is-lua": "#9feab5", "is-pedia": "#8dd3f5",
+	"is-support": "#cce58a", "is-ui": "#ffa6e1", "is-publish": "#ffc27e", "is-tool": "#ffab97",
+};
 
-// Use the site's own game art. Cropping an atlas to populated cells keeps its
-// symbols legible even in a small unfurl.
-const toolArt = {
-	"/mod-doctor": [join(captures, "mod-doctor.jpg")],
-	"/civ5mod-packager": [join(captures, "civ5mod-packager.jpg")],
-	"/guided-planner": [join(captures, "guided-planner.jpg")],
-	"/template-generators": [join(captures, "template-generators.jpg")],
-	"/pattern-library": [join(captures, "pattern-library.jpg")],
-	"/schema-browser": [join(captures, "schema-browser.jpg"), [337, 0, 704, 758]],
-	"/lua-api-explorer": [join(captures, "lua-api-explorer.jpg"), [337, 0, 704, 758]],
-	"/tech-tree-viewer": [join(captures, "tech-tree-viewer.jpg")],
-	"/religion-support": ["religion-icons/historical-religions-complete-bnw-or-gk-v-45.png", [0, 0, 256, 256]],
-	"/civ-icon-maker": [join(captures, "civ-icon-maker.jpg")],
-	"/dds-converter": [units, [512, 0, 768, 768]],
-	"/game-art-gallery": [join(publicDir, "Haile_Selassie_Leader.png")],
-	"/ui-screen-viewer": [join(captures, "ui-screen-viewer.jpg")],
-	"/map-viewer": [join(captures, "map-viewer.jpg")],
-	"/modded-civs-pedia": [map],
-	"/community-links": [map],
-	"/workshop-uploader": [join(captures, "workshop-uploader.jpg")],
-	"/modinfo-builder": [join(captures, "modinfo-builder.jpg")],
+// Most tools use a screenshot named after their route. Reuse the desktop
+// download page's New Upload capture so both previews stay in sync.
+function toolArtwork(source) {
+	if (source === "/") return { art: terrain };
+	if (source === "/workshop-uploader") return { art: "workshop-screens/new.png", alignLeft: true };
+	if (source === "/dds-converter") {
+		return { art: "ui-preview/textures/unitportraits256_expansion.png", crop: [512, 0, 768, 768] };
+	}
+	return { art: join(captures, source.slice(1) + ".jpg"), alignLeft: !["/map-viewer", "/game-art-gallery", "/civ-icon-maker"].includes(source) };
+}
+
+// Use the page headings where the navigation uses a different label.
+const cardTitles = {
+	"/": "Civilization V Modding",
+	"/modded-civs-pedia": "Civ Mod Pedia",
+	"/civ-icon-maker": "Civ Icon Maker",
+	"/religion-support": "Religions Support",
 };
 const resources = new Map(siteResourceGroups.flatMap(group => group.items.map(item => [item.href, { ...item, section: group.kicker }])));
 function toolCard(path) {
 	const source = path === "/unit-flag-previewer" ? "/ui-screen-viewer" : path;
 	const resource = resources.get(source);
-	const [art, crop] = toolArt[source] || [terrain];
 	return {
-		path, art, crop,
-		title: path === "/" ? "Civilization V Modding" : resource?.label || ROUTE_SEO[path].title.split(" | ")[0],
+		path,
+		...toolArtwork(source),
+		accent: accents[resourceSurfaceClass(source)],
+		title: cardTitles[source] || resource?.label || ROUTE_SEO[path].title.split(" | ")[0],
 		section: path === "/" ? "Creator toolkit" : resource?.section || "Modding tools",
 		detail: path === "/" ? "Plan, build, and publish your own civilizations." :
 			source === "/workshop-uploader" ? "Publish and update your mods on the Steam Workshop." :
@@ -104,10 +105,10 @@ async function cachedArtwork(url) {
 	return image;
 }
 
-const manifest = await buildPediaRouteManifest();
+const pediaRoutes = process.argv.includes("--tools-only") ? [] : (await buildPediaRouteManifest()).pediaRoutes;
 const cards = [
 	...Object.keys(ROUTE_SEO).map(toolCard),
-	...manifest.pediaRoutes.filter(route => route.kind !== "hub").map(pediaCard),
+	...pediaRoutes.filter(route => route.kind !== "hub").map(pediaCard),
 ];
 await mkdir(cache, { recursive: true });
 const render = createCardRenderer(await localImage("brand/cmc-navbar-logo.jpg"));
