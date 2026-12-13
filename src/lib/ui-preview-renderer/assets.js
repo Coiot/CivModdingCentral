@@ -73,7 +73,11 @@ export async function loadAssets(input, options = {}) {
 	const trimDynamic = () => {
 		let pixels = [...dynamic.values()].reduce((sum, entry) => sum + entry.pixels, 0);
 		while (dynamic.size > maxDynamicImages || pixels > maxDynamicPixels) {
-			const [url, entry] = dynamic.entries().next().value;
+			// Pending images hold no decoded pixels. Evict the oldest decoded
+			// entry first so a large backdrop cannot cancel another card's load.
+			// If every entry is pending, the request-count limit still applies.
+			const [url, entry] = [...dynamic].find(([, value]) => value.image)
+				?? dynamic.entries().next().value;
 			dynamic.delete(url); images.delete(`url:${url}`); pixels -= entry.pixels;
 			if (!entry.image) entry.controller.abort();
 			for (const key of assetSet.tintCache.keys()) if (key.image === entry.image) assetSet.tintCache.delete(key);

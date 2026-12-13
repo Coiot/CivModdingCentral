@@ -1,4 +1,4 @@
-export { DEFAULT_DATA, FIELDS, SCREEN_DEFINITIONS, SCREENS, STATE_CHOICES } from "./metadata.js";
+export { DEFAULT_DATA, FIELDS, SCREEN_DEFINITIONS, SCREENS, STATE_CHOICES, screenState } from "./metadata.js";
 export { SOURCE_REFERENCES, RECONSTRUCTION_NOTES } from "./provenance.js";
 
 /**

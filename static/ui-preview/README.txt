@@ -11,7 +11,11 @@ Run dependency-free decoder tests:
   python3 scripts/extract-ui-preview-assets.test.py
 
 --assets and --rebuilt override input roots. --texture NAME.dds adds an
-explicit dynamic resource. The script only writes under static/ui-preview.
+explicit dynamic resource. scripts/ui-preview-textures.txt lists the additional
+stock DDS pages used by the Rebuilt-based screens. Their XML/Lua and native
+sources are listed in src/lib/ui-preview/provenance.js. For world and HUD
+captures see scripts/ui-preview-backdrops/README.txt.
+The script only writes under static/ui-preview.
 It does not install packages, build Rebuilt, or write to the game install.
 Only assets you are authorized to use should be distributed. These are
 extracted game resources, not original CMC artwork or redistribution grants.

@@ -18,7 +18,7 @@ test("card headings preserve long names within the illustrated layout", () => {
 });
 
 test("curated HTML entrypoints advertise the same wide JPEGs as client navigation", () => {
-	for (const path of ["/", "/workshop-uploader", "/civ5mod-ziper", "/community-links", "/dds-converter", "/modinfo-builder"]) {
+	for (const path of ["/", "/workshop-uploader", "/civ5mod-packager", "/community-links", "/dds-converter", "/modinfo-builder"]) {
 		const html = readFileSync(new URL(`..${path.replace(/\/$/, "")}/index.html`, import.meta.url), "utf8");
 		const { image } = topLevelSeo(path);
 		for (const tag of ['property="og:image"', 'name="twitter:image"']) assert.ok(html.includes(`${tag} content="${image}"`), path);

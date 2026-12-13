@@ -13,10 +13,32 @@ function lookupImage(images, key) {
 	return findEntry(images instanceof Map ? Object.fromEntries(images) : images, key);
 }
 
+// Strategic symbols use red and green as player-color weights. DDS compression
+// introduces small channel errors, particularly along antialiased edges.
+function isPlayerMask(data) {
+	let visible = 0, matches = 0;
+	for (let i = 0; i < data.length; i += 4) {
+		if (data[i + 3] < 64) continue;
+		visible++;
+		if (data[i + 2] <= 16 && Math.abs(data[i] + data[i + 1] - 255) <= 26) matches++;
+	}
+	return visible > 0 && matches >= .9 * visible;
+}
+
 /** Multiplicative RGB tint in straight alpha; never paint an opaque rectangle behind it. */
-export function tintPixels(data, tint) {
+export function tintPixels(data, tint, playerColors) {
 	const color = parseColor(tint);
 	const output = new Uint8ClampedArray(data);
+	if (playerColors && isPlayerMask(data)) {
+		const [primary, secondary] = playerColors.map(value => parseColor(value));
+		for (let i = 0; i < output.length; i += 4) {
+			if (!data[i + 3]) continue;
+			for (let channel = 0; channel < 3; channel++) {
+				output[i + channel] = data[i] * primary[channel] + data[i + 1] * secondary[channel];
+			}
+		}
+		return output;
+	}
 	for (let i = 0; i < output.length; i += 4) {
 		output[i] *= color[0]; output[i + 1] *= color[1]; output[i + 2] *= color[2];
 	}
@@ -41,17 +63,25 @@ function cacheSurface(cache, key, canvas) {
 	if (pixels <= 8 * 1024 * 1024) cache.set(key, canvas);
 }
 
-function tintedImage(image, color, assets) {
-	if (color.slice(0, 3).every(value => value === 1)) return image;
-	const cache = assets.tintCache ||= new Map();
-	const key = color.slice(0, 3).join(',');
-	for (const [entry, result] of cache) if (entry.image === image && entry.key === key) return result;
+function tintedImage(image, color, assets, playerColors, alphaMask) {
+	if (!alphaMask && !playerColors && color.slice(0, 3).every(value => value === 1)) return image;
 	const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
+	if (playerColors && width * height > 4096 * 4096) return image;
+	const cache = assets.tintCache ||= new Map();
+	const key = playerColors ? "player:" + JSON.stringify(playerColors) : (alphaMask ? "mask:" : "") + color.slice(0, 3).join(',');
+	for (const [entry, result] of cache) if (entry.image === image && entry.key === key) return result;
 	const canvas = createSurface(assets, width, height), ctx = canvas.getContext('2d', { willReadFrequently: true });
 	if (!ctx) throw new Error('Canvas2D tinting is unavailable');
 	ctx.clearRect(0, 0, width, height); ctx.drawImage(image, 0, 0);
-	const pixels = ctx.getImageData(0, 0, width, height);
-	pixels.data.set(tintPixels(pixels.data, color)); ctx.putImageData(pixels, 0, 0);
+	if (alphaMask) {
+		// Uploaded A8 symbols carry shape in alpha only, regardless of PNG RGB.
+		ctx.globalCompositeOperation = "source-in";
+		ctx.fillStyle = cssColor([color[0], color[1], color[2], 1]);
+		ctx.fillRect(0, 0, width, height);
+	} else {
+		const pixels = ctx.getImageData(0, 0, width, height);
+		pixels.data.set(tintPixels(pixels.data, color, playerColors)); ctx.putImageData(pixels, 0, 0);
+	}
 	// Bound retained tinted surfaces, including large full-screen backgrounds.
 	cacheSurface(cache, { image, key }, canvas);
 	return canvas;
@@ -103,7 +133,7 @@ function prepare(scene, assets, dynamicImages) {
 			let drawSource = fitted.source;
 			const originalImage = image;
 			const color = parseColor(tint);
-			try { image = tintedImage(image, color, assets); }
+			try { image = tintedImage(image, color, assets, command.playerColors, command.alphaMask); }
 			catch (error) { errors.push(errorOf('texture-tint', key, error.message)); return; }
 			if (command.maskTexture) {
 				const maskKey = command.maskTexture;
@@ -122,7 +152,7 @@ function prepare(scene, assets, dynamicImages) {
 					};
 				} catch (error) { errors.push(errorOf('texture-mask', maskKey, error.message)); return; }
 			}
-			prepared.push({ type: 'image', image, source: drawSource, rect: fitted.rect, opacity: opacity * color[3], smooth });
+			prepared.push({ type: 'image', image, source: drawSource, rect: fitted.rect, opacity: opacity * color[3], smooth, meter: command.meter });
 		};
 		if (command.type === 'pushClip') { prepared.push({ type: 'pushClip', rect }); depth++; continue; }
 		if (command.type === 'popClip') {
@@ -177,7 +207,20 @@ function drawPrepared(ctx, scene, prepared) {
 				if (validRect(r)) { ctx.fillStyle = cssColor(command.color); ctx.fillRect(r.x, r.y, r.width, r.height); }
 			} else {
 				const s = command.source; ctx.imageSmoothingEnabled = command.smooth;
+				// Rebuilt MeterControl reveals the texture clockwise from noon,
+				// with separate draws for the next-turn shadow and current fill.
+				const partial = command.meter != null && command.meter < 1;
+				if (partial) {
+					if (command.meter <= 0) continue;
+					const x = r.x + r.width / 2, y = r.y + r.height / 2;
+					const start = -Math.PI / 2;
+					ctx.save(); depth++;
+					ctx.beginPath(); ctx.moveTo(x, y);
+					ctx.arc(x, y, Math.hypot(r.width, r.height) / 2, start, start + command.meter * Math.PI * 2);
+					ctx.closePath(); ctx.clip();
+				}
 				ctx.drawImage(command.image, s.x, s.y, s.width, s.height, r.x, r.y, r.width, r.height);
+				if (partial) { ctx.restore(); depth--; }
 			}
 		}
 	} finally { while (depth-- > 0) ctx.restore(); ctx.restore(); }
@@ -224,7 +267,10 @@ export async function renderScene(canvas, scene, assets, imageUrls = {}, options
 	}));
 	if (requests.get(canvas) !== request || options.signal?.aborted) return { stale: true, errors: [] };
 	if (assets.disposed) throw new PreviewRenderError([errorOf('disposed', 'assets', 'Asset set has been disposed')]);
-	const result = prepare(scene, assets, dynamic); errors.push(...result.errors);
+	const result = prepare(scene, assets, dynamic);
+	// In the live editor, the validation panel reports incomplete or unknown
+	// icon tags while the rest of the scene remains usable.
+	errors.push(...result.errors.filter(error => !options.allowMissingIcons || error.code !== 'missing-icon'));
 	if (errors.length) throw new PreviewRenderError(errors);
 	const ctx = canvas.getContext('2d');
 	if (!ctx) throw new PreviewRenderError([errorOf('canvas-context', 'canvas', 'Canvas2D is unavailable')]);

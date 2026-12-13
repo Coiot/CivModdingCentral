@@ -1,0 +1,71 @@
+:where(.navbar, .page-state, .surface-card, .surface-link-card, .curated-card, .home-workshop, .quick-jump-item, .quick-jump-preview) {
+	&.is-generator {
+		--surface-border: var(--surface-generator-border);
+		--surface-highlight: var(--surface-generator-highlight);
+		--surface-highlight-strong: var(--surface-generator-highlight-strong);
+		--surface-panel: var(--surface-generator-panel);
+	}
+
+	&.is-lua {
+		--surface-border: var(--surface-lua-border);
+		--surface-highlight: var(--surface-lua-highlight);
+		--surface-highlight-strong: var(--surface-lua-highlight-strong);
+		--surface-panel: var(--surface-lua-panel);
+	}
+
+	&.is-pattern {
+		--surface-border: var(--surface-pattern-border);
+		--surface-highlight: var(--surface-pattern-highlight);
+		--surface-highlight-strong: var(--surface-pattern-highlight-strong);
+		--surface-panel: var(--surface-pattern-panel);
+	}
+
+	&.is-schema {
+		--surface-border: var(--surface-schema-border);
+		--surface-highlight: var(--surface-schema-highlight);
+		--surface-highlight-strong: var(--surface-schema-highlight-strong);
+		--surface-panel: var(--surface-schema-panel);
+	}
+
+	&.is-pedia {
+		--surface-border: var(--surface-pedia-border);
+		--surface-highlight: var(--surface-pedia-highlight);
+		--surface-highlight-strong: var(--surface-pedia-highlight-strong);
+		--surface-panel: var(--surface-pedia-panel);
+	}
+
+	&.is-tool {
+		--surface-border: var(--surface-tool-border);
+		--surface-highlight: var(--surface-tool-highlight);
+		--surface-highlight-strong: var(--surface-tool-highlight-strong);
+		--surface-panel: var(--surface-tool-panel);
+	}
+
+	&.is-publish {
+		--surface-border: var(--surface-publish-border);
+		--surface-highlight: var(--surface-publish-highlight);
+		--surface-highlight-strong: var(--surface-publish-highlight-strong);
+		--surface-panel: var(--surface-publish-panel);
+	}
+
+	&.is-ui {
+		--surface-border: var(--surface-ui-border);
+		--surface-highlight: var(--surface-ui-highlight);
+		--surface-highlight-strong: var(--surface-ui-highlight-strong);
+		--surface-panel: var(--surface-ui-panel);
+	}
+
+	&.is-support {
+		--surface-border: var(--surface-support-border);
+		--surface-highlight: var(--surface-support-highlight);
+		--surface-highlight-strong: var(--surface-support-highlight-strong);
+		--surface-panel: var(--surface-support-panel);
+	}
+
+	&.is-planner {
+		--surface-border: var(--surface-planner-border);
+		--surface-highlight: var(--surface-planner-highlight);
+		--surface-highlight-strong: var(--surface-planner-highlight-strong);
+		--surface-panel: var(--surface-planner-panel);
+	}
+}

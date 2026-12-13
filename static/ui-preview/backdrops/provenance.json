@@ -3,8 +3,8 @@
   "renderer": "Civ 5 Rebuilt Metal",
   "resolution": [1920, 1080],
   "uiScale": 1,
-  "description": "Fixed reference scenery captured with UI controls hidden, not a browser recreation of terrain or animated menu backgrounds.",
-  "comparisonScope": "Stock-resource reference captures from Rebuilt; not retail-engine pixel equivalence.",
+  "description": "Fixed scenery captured with UI controls hidden. Edge controls use separate native-sized cells from paired captures.",
+  "comparisonScope": "Rebuilt reference captures using stock BNW assets. Retail pixel equivalence is unverified.",
   "reproduction": "scripts/ui-preview-backdrops/README.txt",
   "uiAssets": {
     "mode": "resolution",
@@ -46,6 +46,36 @@
       "fixtureSha256": "531ce755332669bd8b1a88f1cc15970998cb591db68aad7655c71c3f2f13ccf4",
       "result": {"exitCode": 0, "checks": 12, "failures": 0, "frame": 846, "timedOut": false},
       "visualCheck": "Fixed camera; HUD, flags, city banners, tooltips and selection glow absent. Native city/unit models and territorial borders remain."
+    },
+    "gameplay-world.png": {
+      "sha256": "6bcf34857d9f1fc649fdd7f7bc24662b51221a4ac90eb1baa6a84b0ef1de5da6",
+      "capture": "backdrop_layers-gameplay-world",
+      "fixture": "scripts/ui-preview-backdrops/backdrop_layers.civ5test",
+      "fixtureSha256": "32eeeb1854c8843d2bec11b9762ac48b14d0da4919306d9990b0fc5cc316802a",
+      "extractor": "scripts/ui-preview-backdrops/extract-layers.mjs",
+      "dimensions": [1920, 1080],
+      "result": {"exitCode": 0, "checks": 6, "failures": 0, "frame": 1030, "timedOut": false},
+      "visualCheck": "City area with no HUD, banner, flag, notification or map label."
+    },
+    "strategic.png": {
+      "sha256": "b057b65e92a59e32da3a0d02cff986bc5dc9ff288cc8635c48e5c4cc65e6372f",
+      "capture": "backdrop_layers-strategic-world",
+      "fixture": "scripts/ui-preview-backdrops/backdrop_layers.civ5test",
+      "fixtureSha256": "32eeeb1854c8843d2bec11b9762ac48b14d0da4919306d9990b0fc5cc316802a",
+      "extractor": "scripts/ui-preview-backdrops/extract-layers.mjs",
+      "dimensions": [1920, 1080],
+      "result": {"exitCode": 0, "checks": 6, "failures": 0, "frame": 1030, "timedOut": false},
+      "visualCheck": "Revealed terrain without HUD, banners or strategic icons."
+    },
+    "hud.png": {
+      "sha256": "78eedc15bc33ed178f87232f8f49af1f24d4200656fbe49288426d863ccd98bc",
+      "capture": "backdrop_layers-gameplay-hud, backdrop_layers-gameplay-world, backdrop_layers-strategic, backdrop_layers-strategic-world",
+      "fixture": "scripts/ui-preview-backdrops/backdrop_layers.civ5test",
+      "fixtureSha256": "32eeeb1854c8843d2bec11b9762ac48b14d0da4919306d9990b0fc5cc316802a",
+      "extractor": "scripts/ui-preview-backdrops/extract-layers.mjs",
+      "dimensions": [1920, 416],
+      "result": {"exitCode": 0, "checks": 6, "failures": 0, "frame": 1030, "timedOut": false},
+      "visualCheck": "Top bar and minimap cells from paired captures. Player-specific banners and notifications are separate controls."
     }
   }
 }

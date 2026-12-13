@@ -1,4 +1,5 @@
 <script>
+	import PageState from "./PageState.svelte";
 	import { onMount, tick } from "svelte";
 	import {
 		galleryViews, galleryOrigins, gameArtGalleryPath, galleryHref, readGalleryLocation,
@@ -103,22 +104,25 @@
 		}
 	}
 
-	onMount(() => {
-		const controller = new AbortController();
-		async function load() {
-			try {
-				const response = await fetch("/gallery-assets/manifest.json", { signal: controller.signal });
-				if (!response.ok) throw new Error();
-				entries = (await response.json()).map(indexGalleryEntry);
-				if (controller.signal.aborted) return;
-				readFavorites();
-				syncLocation();
-			} catch {
-				if (!controller.signal.aborted) unavailable = true;
-			} finally {
-				if (!controller.signal.aborted) loading = false;
-			}
+	const controller = new AbortController();
+	async function load() {
+		loading = true;
+		unavailable = false;
+		try {
+			const response = await fetch("/gallery-assets/manifest.json", { signal: controller.signal });
+			if (!response.ok) throw new Error();
+			entries = (await response.json()).map(indexGalleryEntry);
+			if (controller.signal.aborted) return;
+			readFavorites();
+			syncLocation();
+		} catch {
+			if (!controller.signal.aborted) unavailable = true;
+		} finally {
+			if (!controller.signal.aborted) loading = false;
 		}
+	}
+
+	onMount(() => {
 		function syncFavorites(event) {
 			if (!event.key || event.key === favoritesKey) readFavorites();
 		}
@@ -189,15 +193,15 @@
 <svelte:head><title>Game Art Gallery | Civ Modding Central</title></svelte:head>
 
 <section bind:this={gallery} class="gallery themed-controls" aria-labelledby="gallery-title">
-	<header class="gallery-head" bind:this={heading}>
+	<header class="page-header" bind:this={heading}>
 		<h1 id="gallery-title">Game Art Gallery</h1>
 		<p>Explore Civilization V’s 3D leader scenes, artwork and interface assets.</p>
 	</header>
 
 	{#if loading}
-		<p role="status">Loading artwork…</p>
+		<PageState path="/game-art-gallery" loading="Loading artwork…" embedded />
 	{:else if unavailable}
-		<p role="status">The art library could not load. Reload the page to try again.</p>
+		<PageState path="/game-art-gallery" error retry={load} embedded />
 	{:else}
 		<div class="toolbar">
 			<nav bind:this={tabs} class="categories" aria-label="Art collections">
@@ -309,9 +313,6 @@
 		gap: 1.15rem;
 		color: var(--ink);
 	}
-	.gallery-head { padding-top: .6rem; }
-	h1 { font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: -.04em; }
-	.gallery-head p { margin-top: .6rem; color: var(--muted-ink); }
 	.toolbar {
 		position: sticky;
 		top: 0;
@@ -341,15 +342,16 @@
 		color: var(--ink);
 		background-color: var(--surface-ui-panel);
 	}
-	.categories small { margin-left: .15rem; opacity: .76; font-size: .76em; font-variant-numeric: tabular-nums; }
+	.categories a { font-weight: 600; }
+	.categories small { margin-left: .15rem; color: var(--muted-ink); font-size: .85em; font-variant-numeric: tabular-nums; }
 	.categories span, .group-path span { color: var(--control-accent); }
 	.categories a[aria-current="page"], .density button[aria-pressed="true"] {
-		background-color: var(--control-accent);
-		color: #231421;
+		background-color: var(--surface-ui-selected);
+		color: var(--surface-ui-highlight-strong);
 		border-color: var(--control-accent);
-		font-weight: 750;
+		--button-hover-border: var(--control-accent);
 	}
-	.categories a[aria-current="page"] span { color: inherit; }
+	.categories a[aria-current="page"] :is(span, small) { color: inherit; }
 	.filters input, .filters select { min-width: 0; height: 2.55rem; background-color: var(--input-bg); color-scheme: dark; }
 	.filters input { width: min(28rem, 38%); flex: 1; field-sizing: fixed; cursor: text; }
 	.filters select { padding-right: 2rem; field-sizing: fixed; }

@@ -8,11 +8,8 @@ test("retained contextual eyebrows keep their original classes and wording", () 
   for (const [name, markup] of [
     ["Navbar", '<p class="brand-overline uppercase">Community Web Hub</p>'],
     ["Navbar", '<p class="nav-group-panel-kicker">Your full civ modding toolkit</p>'],
-    ["GuidedPlanner", '<p class="eyebrow">Focus Lanes</p>'],
-    ["GuidedPlanner", '<span class="track-kicker">{track.kicker}</span>'],
+    ["GuidedPlanner", '<span class="track-kicker">{lane.kicker}</span>'],
     ["GuidedPlanner", '<p class="eyebrow">After Release</p>'],
-    ["LuaApiExplorer", '<span class="lua-kicker uppercase">On This Page</span>'],
-    ["LuaApiExplorer", '<span class="lua-kicker uppercase">Quick Links</span>'],
   ]) assert.ok(component(name).includes(markup), name + ": " + markup);
 });
 
@@ -36,11 +33,15 @@ test("Pedia outputs and editors retain their field and operation labels", () => 
 });
 
 test("approved redundant headings are consolidated", () => {
+  assert.doesNotMatch(component("GuidedPlanner"), /Focus Lanes|Tasks by Group/);
   assert.ok(!component("HomePage").includes('<p class="eyebrow">Civilization</p>'));
   assert.ok(component("CommunityLinks").includes("<h1>Community Links</h1>"));
   assert.ok(!component("PatternLibrary").includes(">Selected Pattern</span>"));
   assert.ok(!component("SchemaBrowser").includes(">Selected table</p>"));
-  assert.ok(component("LuaApiExplorer").includes(">Related API documentation</span>"));
+  const lua = component("LuaApiExplorer");
+  assert.ok(lua.includes('<nav class="ref-tabs" aria-label="On this page">'));
+  assert.ok(lua.includes("<h3>Related Lua and tools</h3>"));
+  assert.ok(lua.includes("<h3>Related database tables</h3>"));
   assert.ok(component("UnitFlagPreviewer").includes("<h2>{selected.label}</h2>"));
 });
 
@@ -50,8 +51,6 @@ test("artwork and file labels retain their original eyebrow treatments", () => {
   assert.ok(component("SnippetExample").includes('<span class="snippet-tabs-kicker uppercase">{isRecipeVariant ? "Recipe Files" : isWizardVariant ? "Generated Files" : "Included Files"}</span>'));
   assert.ok(component("PatternLibrary").includes('<span class="recipe-toolbar-kicker">Pattern Type</span>'));
   const pedia = component("ModdedCivsPedia");
-  const catalog = pedia.slice(pedia.indexOf('{#if activeView === "catalog"}'), pedia.indexOf('{:else if activeView === "converter"}'));
-  for (const label of ["Unique Ability", "{catalogComponentTypeLabel(entry, 1)}", "{catalogComponentTypeLabel(entry, 2)}"]) {
-    assert.ok(catalog.includes('<p class="eyebrow">' + label + "</p>"), label);
-  }
+  const card = pedia.slice(pedia.indexOf("{#snippet catalogCard("), pedia.indexOf("{/snippet}", pedia.indexOf("{#snippet catalogCard(")));
+  assert.match(card, /\{#each view\.uniques as unique\}[\s\S]*<span class="eyebrow">\{unique\.slot \|\| "Unique"\}<\/span>/);
 });

@@ -1,4 +1,4 @@
-const FILE_TAG_PATTERN = /<File\b([^>]*)>([\s\S]*?)<\/File>/g;
+const FILE_TAG_PATTERN = /<!--[\s\S]*?-->|<File\b([^>]*)>([\s\S]*?)<\/File>/g;
 
 export function decodeXmlText(value) {
 	return String(value || "")
@@ -25,7 +25,13 @@ export function normalizeArchivePath(value) {
 
 export function md5HexBytes(input) {
 	const sourceBytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
-	const bytes = Array.from(sourceBytes);
+	// Keep memory bounded on large textures and audio. Only the final block needs padding.
+	const paddedLength = Math.ceil((sourceBytes.length + 9) / 64) * 64;
+	const tailStart = sourceBytes.length - sourceBytes.length % 64;
+	const tail = new Uint8Array(paddedLength - tailStart);
+	tail.set(sourceBytes.subarray(tailStart));
+	tail[sourceBytes.length - tailStart] = 0x80;
+	new DataView(tail.buffer).setBigUint64(tail.length - 8, BigInt(sourceBytes.length) * 8n, true);
 	const toHex = (value) => value.toString(16).padStart(2, "0");
 	const rotateLeft = (value, shift) => ((value << shift) | (value >>> (32 - shift))) >>> 0;
 	const add32 = (a, b) => (a + b) >>> 0;
@@ -34,22 +40,15 @@ export function md5HexBytes(input) {
 		6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
 	];
 	const k = new Array(64).fill(0).map((_, index) => Math.floor(Math.abs(Math.sin(index + 1)) * 0x100000000) >>> 0);
-	const originalBitLen = BigInt(bytes.length) * 8n;
-	bytes.push(0x80);
-	while (bytes.length % 64 !== 56) {
-		bytes.push(0);
-	}
-	for (let index = 0; index < 8; index += 1) {
-		bytes.push(Number((originalBitLen >> BigInt(8 * index)) & 0xffn));
-	}
 	let a0 = 0x67452301;
 	let b0 = 0xefcdab89;
 	let c0 = 0x98badcfe;
 	let d0 = 0x10325476;
-	for (let offset = 0; offset < bytes.length; offset += 64) {
-		const m = new Array(16).fill(0);
+	const m = new Int32Array(16);
+	for (let offset = 0; offset < paddedLength; offset += 64) {
+		const bytes = offset < tailStart ? sourceBytes : tail;
 		for (let index = 0; index < 16; index += 1) {
-			const start = offset + index * 4;
+			const start = (offset < tailStart ? offset : offset - tailStart) + index * 4;
 			m[index] = bytes[start] | (bytes[start + 1] << 8) | (bytes[start + 2] << 16) | (bytes[start + 3] << 24);
 		}
 		let a = a0;
@@ -146,6 +145,7 @@ export function synchronizeModinfoMd5Entries(entriesByPath, hashBytes = md5HexBy
 		const { hasBom, text } = decodeUtf8Bytes(entry.bytes);
 		let changed = false;
 		const updatedText = text.replace(FILE_TAG_PATTERN, (fullMatch, attrsText, pathText) => {
+			if (attrsText === undefined) return fullMatch;
 			const archiveRelativePath = normalizeArchivePath(decodeXmlText(pathText.trim()));
 			if (!archiveRelativePath) {
 				throw new Error(`${modinfoPath}: invalid <File> path "${pathText.trim()}".`);
@@ -157,8 +157,8 @@ export function synchronizeModinfoMd5Entries(entriesByPath, hashBytes = md5HexBy
 			}
 
 			const actualMd5 = hashBytes(candidateEntry.bytes);
-			if (/\bmd5="[^"]*"/i.test(attrsText)) {
-				const nextAttrs = attrsText.replace(/\bmd5="[^"]*"/i, `md5="${actualMd5}"`);
+			if (/\bmd5\s*=\s*(?:"[^"]*"|'[^']*')/i.test(attrsText)) {
+				const nextAttrs = attrsText.replace(/\bmd5\s*=\s*(?:"[^"]*"|'[^']*')/i, `md5="${actualMd5}"`);
 				if (nextAttrs !== attrsText) {
 					changed = true;
 				}
@@ -193,6 +193,7 @@ export function validateModinfoMd5Entries(entriesByPath, hashBytes = md5HexBytes
 		const { text } = decodeUtf8Bytes(entry.bytes);
 		let fileEntryCount = 0;
 		text.replace(FILE_TAG_PATTERN, (_fullMatch, attrsText, pathText) => {
+			if (attrsText === undefined) return _fullMatch;
 			fileEntryCount += 1;
 			const archiveRelativePath = normalizeArchivePath(decodeXmlText(pathText.trim()));
 			if (!archiveRelativePath) {
@@ -206,7 +207,7 @@ export function validateModinfoMd5Entries(entriesByPath, hashBytes = md5HexBytes
 				return _fullMatch;
 			}
 
-			const md5Match = String(attrsText || "").match(/\bmd5="([^"]*)"/i);
+			const md5Match = String(attrsText || "").match(/\bmd5\s*=\s*["']([^"']*)["']/i);
 			if (!md5Match || !md5Match[1].trim()) {
 				issues.push(`${modinfoPath}: missing md5 for "${archiveRelativePath}".`);
 				return _fullMatch;

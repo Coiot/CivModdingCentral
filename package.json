@@ -23,7 +23,7 @@
 		"sync:editor-access": "node scripts/sync-editor-allowlist-sheet2.cjs",
 		"sync:pedia": "node scripts/sync-pedia-to-supabase.mjs",
 		"pull:pedia": "node scripts/pull-pedia-from-supabase.mjs",
-		"maps:update": "node scripts/update-maps.mjs",
+		"maps:update": "node scripts/update-maps.mjs && node scripts/build-map-previews.mjs",
 		"dds:server": "node scripts/dds-converter-server.mjs"
 	},
 	"devDependencies": {
@@ -36,6 +36,7 @@
 		"@fontsource-variable/mulish": "^5.3.0",
 		"@fontsource/arvo": "^5.3.0",
 		"@supabase/supabase-js": "^2.98.0",
+		"7z-wasm": "1.2.0",
 		"7zip-bin": "^5.2.0",
 		"busboy": "^1.6.0",
 		"dxt-js": "^0.0.3",

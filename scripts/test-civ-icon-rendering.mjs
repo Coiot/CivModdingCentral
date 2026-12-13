@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {tmpdir,homedir} from 'node:os';
 import assert from 'node:assert/strict';
 import {PNG} from 'pngjs';
-const root=dirname(dirname(fileURLToPath(import.meta.url))),dist=join(root,'dist');
+const root=dirname(dirname(fileURLToPath(import.meta.url))),dist=process.env.CIV_ICON_DIST || join(root,'dist');
 const work=await mkdtemp(join(tmpdir(),'cmc-civ-render-'));await mkdir(join(work,'downloads'));
 const server=createServer(async(req,res)=>{try{let path=resolve(dist,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!path.startsWith(dist+'/'))path=join(dist,'index.html');try{if(!(await stat(path)).isFile())path=join(dist,'index.html');}catch{path=join(dist,'index.html');}res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json'})[extname(path)]||'application/octet-stream');res.end(await readFile(path));}catch{res.writeHead(500);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;

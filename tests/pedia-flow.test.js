@@ -1,0 +1,180 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const baseURL = process.env.QUICK_JUMP_BASE_URL;
+const catalog = "/modded-civs-pedia";
+
+test("Pedia browsing, reader, editor and conversion flows", { skip: !baseURL }, async t => {
+	const { chromium } = createRequire(import.meta.url)(process.env.QUICK_JUMP_PLAYWRIGHT_PATH || "playwright");
+	const browser = await chromium.launch();
+	t.after(() => browser.close());
+	const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 920 } });
+	page.setDefaultTimeout(8000);
+	const errors = [];
+	const saves = [];
+	page.on("pageerror", error => errors.push(error.message));
+	const portrait = readFileSync(new URL("../static/pedia-unique-icons/59032456a4abf15bcb.webp", import.meta.url));
+	await page.route("**/*", route => {
+		const request = route.request();
+		const url = new URL(request.url());
+		if (url.origin !== new URL(baseURL).origin) {
+			return request.resourceType() === "image" ? route.fulfill({contentType: "image/webp", body: portrait}) : route.abort();
+		}
+		if (url.pathname === "/__local-api/modded-civs-pedia/save") {
+			saves.push(request.postDataJSON());
+			return route.fulfill({ json: { ok: true } });
+		}
+		return request.method() === "GET" ? route.continue() : route.abort();
+	});
+
+	const first = selector => page.locator(selector).first();
+	const button = name => page.getByRole("button", { name, exact: true });
+	const search = first(".pedia-search");
+	const card = first(".pedia-catalog-row-main");
+	const entry = first(".pedia-wiki");
+	const back = first(".entry-pager button");
+	const open = async path => {
+		await page.goto(catalog + path, { waitUntil: "domcontentloaded" });
+		await first(".pedia-main").waitFor();
+	};
+	await open("");
+	await search.fill("ralpachen");
+	assert.equal(await first(".pedia-catalog-row mark").innerText(), "Ralpachen");
+	assert.equal(await page.locator(".pedia-catalog-row .pedia-favorite").count(), 0);
+	assert.doesNotMatch(await card.innerText(), /Coiot/i);
+	assert.equal(await first(".pedia-catalog-civ-title").evaluate(el => getComputedStyle(el).color), "rgb(255, 255, 255)");
+	await first(".pedia-catalog-detail-card").click();
+	assert.equal(await first(".unique-dialog .unique-type").innerText(), "Unique Ability");
+	await page.keyboard.press("Escape");
+	assert.equal(await page.locator(".recent-civ").count(), 0);
+	const filteredUrl = page.url();
+	assert.equal(new URL(filteredUrl).searchParams.get("q"), "ralpachen");
+	await card.click();
+	await entry.waitFor();
+	await page.goBack();
+	await page.locator(".route-shell:only-child .pedia-search").waitFor();
+	assert.equal(await search.inputValue(), "ralpachen");
+
+	await search.fill("former palace");
+	await button("Details for Former Palace").waitFor();
+	assert.equal(await page.locator(".pedia-catalog-detail-card").count(), 4);
+	assert.deepEqual(await page.locator(".pedia-catalog-detail-card .eyebrow").allTextContents(), [
+		"Unique Ability", "Unique Unit", "Unique Building", "Unique Building",
+	]);
+	await button("Details for Former Palace").click();
+	await page.getByRole("dialog", { name: "Former Palace" }).waitFor();
+	await page.keyboard.press("Escape");
+	await search.fill("qurubuti");
+	await card.click();
+	await entry.waitFor();
+	assert.match(page.url(), /#with_JFD/);
+	assert.match(await first("#unique-attributes").innerText(), /Qurubuti/);
+	await back.click();
+	await search.waitFor();
+	assert.equal(await search.inputValue(), "qurubuti");
+	await search.fill("NoMatchesAnywhere");
+	await button("Clear search").click();
+	await first("#pedia-collections summary").click();
+	await first('a[href$="/collection/land-of-snows"]').click();
+	await first(".pedia-collection-hero").waitFor();
+	await card.click();
+	await entry.waitFor();
+	await page.getByRole("link", {name:"Next civilization"}).click();
+	await page.waitForURL("**/tibet-thupten-gyatso");
+	await page.locator(".route-shell:only-child .pedia-wiki").waitFor();
+	await button("‹ Back to Land of Snows").click();
+	await first(".pedia-collection-hero").waitFor();
+	await button("Back To Catalog").click();
+	await first("#pedia-collections[open]").waitFor();
+
+	await first("#author-civs-coiot summary").click();
+	const tibet = first('#author-civs-coiot a[href$="/tibet-ralpachen"]');
+	await tibet.evaluate(el => el.scrollIntoView({behavior:"instant", block:"center"}));
+	const offset = await page.evaluate(() => scrollY);
+	await tibet.click();
+	await entry.waitFor();
+	await back.click();
+	await first("#author-civs-coiot[open]").waitFor();
+	await page.waitForFunction(top => Math.abs(scrollY - top) < 15, offset);
+	await tibet.click();
+	await entry.waitFor();
+	await first(".entry-tools .pedia-favorite").click();
+	await button("Enlarge Great Tibet map").click();
+	await page.getByRole("dialog", {name:"Great Tibet map"}).waitFor();
+	await page.keyboard.press("Escape");
+	await button("Enlarge Great Tibet leader scene").click();
+	await page.keyboard.press("Escape");
+	await button("Enlarge Chölön artwork").click();
+	await page.keyboard.press("Escape");
+	await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+	await button("Copy Icon: #632707").click();
+	assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "#632707");
+
+	await page.setViewportSize({ width:320, height:800 });
+	await page.waitForSelector("details.extra-facts:not([open])");
+	await first(".extra-facts summary").click();
+	await first(".swatch-copy").waitFor();
+	await button("Edit Unique Attributes").click();
+	await first(".pedia-entry-form-subcard").waitFor();
+	await page.getByRole("tab", {name:/Basics/}).click();
+	const title = first("[data-field=title]");
+	await title.fill("");
+	assert.equal(await button("Save Edits").isDisabled(), true);
+	await title.fill("Changed preview");
+	await button("Preview Edits").click();
+	assert.equal(await first(".pedia-wiki-header h2").innerText(), "Changed preview");
+	await button("Back to editor").click();
+	await button("Close Editor").click();
+	const discard = page.getByRole("dialog", { name: "Discard entry edits?" });
+	await discard.getByRole("button", { name: "Keep Editing" }).click();
+	assert.equal(await title.inputValue(), "Changed preview");
+	await button("Close Editor").click();
+	await discard.getByRole("button", { name: "Discard Changes" }).click();
+	await discard.waitFor({ state: "hidden" });
+	assert.equal(await first(".pedia-wiki-header h2").innerText(), "Great Tibet");
+	assert.equal(saves.length, 0);
+	await first(".manage summary").click();
+	await button("Edit Entry").click();
+	await title.fill("Save test");
+	await button("Save Edits").click();
+	await first(".editor-state:not(.dirty)").waitFor();
+	assert.equal(saves[0].entry.title, "Save test");
+	assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+	await open("?view=favorites");
+	await card.waitFor();
+	assert.match(await card.innerText(), /Great Tibet/);
+	await button("Recent").click();
+	await first('button[aria-pressed="true"]:has-text("Recent")').waitFor();
+	assert.match(await card.innerText(), /Great Tibet/);
+
+	await open("/converter");
+	await first(".pedia-markup-input").fill("Incomplete markup");
+	await button("Convert Wiki Markup").click();
+	await first(".review").waitFor();
+	assert.equal(await button("Continue to save").isDisabled(), true);
+	await button("Back to import").click();
+	const sample = JSON.parse(readFileSync(new URL("../src/lib/data/modded-civs-pedia/tibet-ralpachen.json",import.meta.url)));
+	const upload = async obj => {
+		await first('input[accept*=".json"]').setInputFiles({name:"sample.json", mimeType:"application/json", buffer: Buffer.from(JSON.stringify(obj))});
+		await first(".review").waitFor();
+	};
+	await upload({ ...sample, presentation: { mapImageUrl: { file: "map.png" }, colors: { icon: 123 } } });
+	assert.match(await first(".review .problems").innerText(), /Map needs a valid HTTP or HTTPS address/);
+	assert.match(await first(".review .problems").innerText(), /Use a hex color/);
+	assert.equal(await button("Continue to save").isDisabled(), true);
+	await button("Back to import").click();
+	await upload(sample);
+	await page.getByText("Already in the catalog").waitFor();
+	await button("Continue to save").click();
+	assert.equal(await button("Save to project").count(), 0);
+	await button("Back to review").click();
+	await button("Back to import").click();
+	await upload({...sample, id:"civ-sample", slug:"civ-sample", title:"Sample civ", leader:"Sample leader"});
+	await button("Continue to save").click();
+	await button("Save to project").click();
+	await page.waitForURL("**/civilizations/civ-sample");
+	assert.equal(saves[1].entry.title, "Sample civ");
+	assert.deepEqual(errors, []);
+});

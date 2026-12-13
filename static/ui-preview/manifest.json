@@ -5031,6 +5031,3064 @@
       "firaxisType": "BC004",
       "alphaMode": "straight"
     },
+    "1920_leftside.dds": {
+      "url": "/ui-preview/textures/1920_leftside.png",
+      "outputPath": "static/ui-preview/textures/1920_leftside.png",
+      "sha256": "e7e2419ae7e09e9747c91558749ecd382babd9b9e53eba93ee480f8ce217781a",
+      "width": 100,
+      "height": 1200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 181712,
+        "sha256": "313d962f199bdeffc3bfa02233e541313cfa94b439199e4693af7b6bd9b5f6dc",
+        "entry": "1920_leftside.dds",
+        "offset": 118531024
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 60128,
+          "sha256": "805c99ec880dc6cf7b66ab69163ec5ff4e3a6741c26bd2fa59580a4a0f472bc1",
+          "entry": "1920_leftside-index.dds",
+          "offset": 127338400
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "256x256frame.dds": {
+      "url": "/ui-preview/textures/256x256frame.png",
+      "outputPath": "static/ui-preview/textures/256x256frame.png",
+      "sha256": "c8f783d0b7beb791e8f279e3a36f64e51606e9892e967457a602129643398885",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 47360,
+        "sha256": "3f03c34e5bd06a08141ee43df932f87d41b3196e37b26dc390a14e9a1e751053",
+        "entry": "256x256frame.dds",
+        "offset": 1342572
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 8320,
+          "sha256": "7880e5cc588d7c166bcd6f3cd916f70972c33d8b5f1c1215f96ff093a9180611",
+          "entry": "256x256frame-index.dds",
+          "offset": 120107228
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "48lock.dds": {
+      "url": "/ui-preview/textures/48lock.png",
+      "outputPath": "static/ui-preview/textures/48lock.png",
+      "sha256": "3ef99690dc5872d17a8222f9c162b68ab34e1b9f71ed98378e0d0fcc941d90e4",
+      "width": 48,
+      "height": 48,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 3200,
+        "sha256": "568941b226669013c420afbac10f320adfeb1ecadf7285a59f39f4915be30520",
+        "entry": "48lock.dds",
+        "offset": 56206356
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 272,
+          "sha256": "eb47fb7b7e424867243b801e196e31c45cf7d8cca1ea9c925bce53c7f23329af",
+          "entry": "48lock-index.dds",
+          "offset": 145366556
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "64x64framebuttons.dds": {
+      "url": "/ui-preview/textures/64x64framebuttons.png",
+      "outputPath": "static/ui-preview/textures/64x64framebuttons.png",
+      "sha256": "201fad974446e2c269c80eb2a5ccf528f913f7690476d697cfd4b1ea4c13b918",
+      "width": 64,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 23872,
+        "sha256": "8ea66b5381adecb5f75bdd138063831f215af0f6df85707dd8929a14365e4d76",
+        "entry": "64x64framebuttons.dds",
+        "offset": 1389932
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 2176,
+          "sha256": "527304b93b6a4860a3993c404ba463224373291a618bd082291795ce106ea83b",
+          "entry": "64x64framebuttons-index.dds",
+          "offset": 120115548
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "advisormaskeconomic.dds": {
+      "url": "/ui-preview/textures/advisormaskeconomic.png",
+      "outputPath": "static/ui-preview/textures/advisormaskeconomic.png",
+      "sha256": "3545985eae84fe921a1dcf8b6d4acf472e3553e6c2449426c24050a57925f3aa",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 864,
+        "sha256": "75dd9c1cd7215fcaf966b1249e3652d9f58df3e5431eef264a8f5022e884bb25",
+        "entry": "advisormaskeconomic.dds",
+        "offset": 10254300
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 384,
+          "sha256": "2f1e2c896c6c2e6586a71a3eb2f514694cdd570c15c557692d1546b89a0b892e",
+          "entry": "advisormaskeconomic-index.dds",
+          "offset": 144418668
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "advisormaskmilitary.dds": {
+      "url": "/ui-preview/textures/advisormaskmilitary.png",
+      "outputPath": "static/ui-preview/textures/advisormaskmilitary.png",
+      "sha256": "10411bc89c477139a74428687dbd333aa33cb299635bc557f871bae3ff6c112f",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 1040,
+        "sha256": "ea28e90eb8fbc7fc484a7153b91c1779d3a40bae72063cb21644836c6baa6383",
+        "entry": "advisormaskmilitary.dds",
+        "offset": 10256332
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 384,
+          "sha256": "ee214319e546dfb99397b167e0011e6562480ba54b4cca2fe01d780b1697a377",
+          "entry": "advisormaskmilitary-index.dds",
+          "offset": 144419436
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "advisorshine.dds": {
+      "url": "/ui-preview/textures/advisorshine.png",
+      "outputPath": "static/ui-preview/textures/advisorshine.png",
+      "sha256": "a0f921a99d443343b12378d58f807397183c75f6fc1c098fb2d4cf796603c594",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 16064,
+        "sha256": "e0ff2d3682fb98a92c0e1b320c81c182dc271d6e93a735f511d9c366f5f5c0eb",
+        "entry": "advisorshine.dds",
+        "offset": 10496668
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 384,
+          "sha256": "590ca3339614251f1bc8e0dbb42e7afb4a579c7eaf639f1d89c1226dd9046c91",
+          "entry": "advisorshine-index.dds",
+          "offset": 144420204
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "advisorsymboleconomic.dds": {
+      "url": "/ui-preview/textures/advisorsymboleconomic.png",
+      "outputPath": "static/ui-preview/textures/advisorsymboleconomic.png",
+      "sha256": "51c7573b8d8f9f70876d977d2619f2a21b87406fb5e1caa937d781a7200e5161",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 6336,
+        "sha256": "6b63413ab6957e11231831f014a1b235e932400dd9d479874045158e14f4626f",
+        "entry": "advisorsymboleconomic.dds",
+        "offset": 10513484
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 384,
+          "sha256": "ac88690559f0e565726ee80d82e665f1775465fab61d84d21b11e4755da4dada",
+          "entry": "advisorsymboleconomic-index.dds",
+          "offset": 144420972
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "advisorsymbolmilitary.dds": {
+      "url": "/ui-preview/textures/advisorsymbolmilitary.png",
+      "outputPath": "static/ui-preview/textures/advisorsymbolmilitary.png",
+      "sha256": "667d1cbbc8fd2a03737d550753d6e295c04f5d643867c645bf875609687f4f58",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 9280,
+        "sha256": "79c131723d44f316023507074ac906b84a4e0317cc301555b9d577f52e5e3ad1",
+        "entry": "advisorsymbolmilitary.dds",
+        "offset": 10529356
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 384,
+          "sha256": "846a83ac9a96c4dd9f2d22fd2567e653cc057d8e81a3b9614555105095387179",
+          "entry": "advisorsymbolmilitary-index.dds",
+          "offset": 144423532
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "bar400x2.dds": {
+      "url": "/ui-preview/textures/bar400x2.png",
+      "outputPath": "static/ui-preview/textures/bar400x2.png",
+      "sha256": "d3046afcb398094cc0224befccf9bbb4c00c60584b65240958f64e464667577a",
+      "width": 512,
+      "height": 2,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 5248,
+        "sha256": "6a62aaf2b2aa92f024b50765ec331cfcf24d25192d8210dd3c85dfa4f3e569fb",
+        "entry": "bar400x2.dds",
+        "offset": 40682536
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "bar500x2.dds": {
+      "url": "/ui-preview/textures/bar500x2.png",
+      "outputPath": "static/ui-preview/textures/bar500x2.png",
+      "sha256": "987195cb943e026c2e931a4bd32ed8638070149e8bff3602af17b64fc39897ec",
+      "width": 512,
+      "height": 2,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 5248,
+        "sha256": "050ac06b36be7b01172a6bf414757c8f8f3be9d84616838c6cffb23031d2cead",
+        "entry": "bar500x2.dds",
+        "offset": 40687784
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "bubbles256.dds": {
+      "url": "/ui-preview/textures/bubbles256.png",
+      "outputPath": "static/ui-preview/textures/bubbles256.png",
+      "sha256": "2c8bde6310ade999508be6beec7c41b3bb18e60375d83f0dfa5b15f297f871da",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 35520,
+        "sha256": "56e4a99ac515bd04f2104245390ea6d6e0c6aacd4aae41841b95b432d1cd6036",
+        "entry": "bubbles256.dds",
+        "offset": 130705348
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 8320,
+          "sha256": "848d39026bf0c7d81e8a83c1972c125f8640de1635b71a72a028f744c09ab070",
+          "entry": "bubbles256-index.dds",
+          "offset": 149569768
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "bubblesmask375x90.dds": {
+      "url": "/ui-preview/textures/bubblesmask375x90.png",
+      "outputPath": "static/ui-preview/textures/bubblesmask375x90.png",
+      "sha256": "f3e1f429b3631938e0222152c35d96b2f7b171b9f5ba7385dfb6e14e0132cb62",
+      "width": 375,
+      "height": 90,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 152,
+        "sha256": "14c7c9ce8f6f19001cc3a850a6f08e2fe45e0913fabafd4d87dc1ab5b54d43b9",
+        "entry": "bubblesmask375x90.dds",
+        "offset": 130785540
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 33878,
+          "sha256": "0ef82d858676ed6586830a9bde8d225aaa6a489735a6c360ff50c2b41cf93f36",
+          "entry": "bubblesmask375x90-index.dds",
+          "offset": 149587544
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "checkbox.dds": {
+      "url": "/ui-preview/textures/checkbox.png",
+      "outputPath": "static/ui-preview/textures/checkbox.png",
+      "sha256": "08cc53383394c81d109d1b58c774b10501b165b078eabf505747d43b2e72c425",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 6816,
+        "sha256": "45b9d8e83144d9b0a0d1cb3a6f63b2914c03a52b87582badbb155bf578d07c49",
+        "entry": "checkbox.dds",
+        "offset": 37515624
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 2176,
+          "sha256": "d977793a2bdce8c872692a82e6d4b9066a18043f24d8acc6882bd292c2733638",
+          "entry": "checkbox-index.dds",
+          "offset": 121284828
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "checkbox2thebox.dds": {
+      "url": "/ui-preview/textures/checkbox2thebox.png",
+      "outputPath": "static/ui-preview/textures/checkbox2thebox.png",
+      "sha256": "c229e7e465a4ab957b564fdf4655547604bb1d87501b1f6fe61cdaf0039763e1",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 4848,
+        "sha256": "b91916a809ff865d0c65734116e5e499d979faf7173f2b5bb80488c89d26d09b",
+        "entry": "checkbox2thebox.dds",
+        "offset": 37522440
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 2176,
+          "sha256": "596cf4e68a1dbffe3435fe399e8d7edc3b93022f4069849474f8b427d1b181fb",
+          "entry": "checkbox2thebox-index.dds",
+          "offset": 121287004
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "checkmark.dds": {
+      "url": "/ui-preview/textures/checkmark.png",
+      "outputPath": "static/ui-preview/textures/checkmark.png",
+      "sha256": "52ebc2c4cb54f23afe3fc7cc2c576ab80369da55ddd28e744133e2729751da14",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 1376,
+        "sha256": "a26c9b215ee2ffea07ff3f4882f6145d099acd90a63f33674db59e15339baa49",
+        "entry": "checkmark.dds",
+        "offset": 47685744
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 384,
+          "sha256": "064f8b7213bd8505a11bdefa2c8cd26d97032c3608ed6c36d1e3a9c1d4e617e1",
+          "entry": "checkmark-index.dds",
+          "offset": 145051436
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "citizenmeter54.dds": {
+      "url": "/ui-preview/textures/citizenmeter54.png",
+      "outputPath": "static/ui-preview/textures/citizenmeter54.png",
+      "sha256": "28a74167670f78dbfb9894a746f40afb40f022805aea6fcd2cc3b31693610738",
+      "width": 54,
+      "height": 54,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 10800,
+        "sha256": "d09f68847799cfecb2d6a182834569edbf3605856430577340154e91bfd7c3bc",
+        "entry": "citizenmeter54.dds",
+        "offset": 66494740
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 1586,
+          "sha256": "8729721163e54a7f03201b5140a54b48d43e300316bc7c48d95fcbf5510867e5",
+          "entry": "citizenmeter54-index.dds",
+          "offset": 145720816
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "civilopedia_searchicon.dds": {
+      "url": "/ui-preview/textures/civilopedia_searchicon.png",
+      "outputPath": "static/ui-preview/textures/civilopedia_searchicon.png",
+      "sha256": "4f9a6199464cedf33a970c990fb5931d5463b3cef31193c969887af9021fd41e",
+      "width": 30,
+      "height": 60,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 4592,
+        "sha256": "175721c072c6f5666cfaf9ae337be70bca655cf95d614da28c9268d064db1b51",
+        "entry": "civilopedia_searchicon.dds",
+        "offset": 2845496
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 1028,
+          "sha256": "24c018e57602a211f8db26ccbcf69b00a27bd41a83e2deb5bb8b89760868bb68",
+          "entry": "civilopedia_searchicon-index.dds",
+          "offset": 120548484
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "civilopediabuttons272x27.dds": {
+      "url": "/ui-preview/textures/civilopediabuttons272x27.png",
+      "outputPath": "static/ui-preview/textures/civilopediabuttons272x27.png",
+      "sha256": "09cf8dd044a05a67671e824d8a97816529e4592f62dd4f6e6bddca182569b3e6",
+      "width": 272,
+      "height": 108,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 1792,
+        "sha256": "b4784f877780ceef5cad8c3efdecad1f53be46d409615e00b56ff6ba6babc7da",
+        "entry": "civilopediabuttons272x27.dds",
+        "offset": 2541376
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 1964,
+          "sha256": "5dea2507b7ce1afbe38a46e49f6b23fdef4b1c15536d944657502d062d06eecd",
+          "entry": "civilopediabuttons272x27-index.dds",
+          "offset": 120160476
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "civilopediasidebuttons22.dds": {
+      "url": "/ui-preview/textures/civilopediasidebuttons22.png",
+      "outputPath": "static/ui-preview/textures/civilopediasidebuttons22.png",
+      "sha256": "60d98641d6308023d5face714a4a3803c9170e1e6aec9fa49501ca72cbf85f56",
+      "width": 256,
+      "height": 88,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 14352,
+        "sha256": "6a312b2b33893aa468e136cd0fcc8e6f278582fbbccfe892c403f72566b65b13",
+        "entry": "civilopediasidebuttons22.dds",
+        "offset": 2543168
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 11392,
+          "sha256": "621801364571e062eb9eb3f89008e5edbf7c9e481637b195f0554e0b7b6d0205",
+          "entry": "civilopediasidebuttons22-index.dds",
+          "offset": 120162440
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "civilopediatitle.dds": {
+      "url": "/ui-preview/textures/civilopediatitle.png",
+      "outputPath": "static/ui-preview/textures/civilopediatitle.png",
+      "sha256": "3c94954fd825968df084857c5281ac76def7177afe13e1a4944f2b3e524a010a",
+      "width": 500,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 28928,
+        "sha256": "dc858d6e93c657b1e9f1d770e71e349999ebcbaea1877bbda35e2d328ca4ba0d",
+        "entry": "civilopediatitle.dds",
+        "offset": 2586976
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 4128,
+          "sha256": "ad31759001ab81b8d9599f182c3872b04193a2456cc12b8effbeaac9023688ed",
+          "entry": "civilopediatitle-index.dds",
+          "offset": 120184072
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsbuildings.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsbuildings.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsbuildings.png",
+      "sha256": "f3c9cf6a8adcc2df0755cb4c1362e2b440c44d230073169a54745d473920a751",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 14572,
+        "sha256": "028e8939fe35b0e0d7bf661282bb205bc55b11e7c786aac0c6875a3bfe6f0b45",
+        "entry": "civilopediatopbuttonsbuildings.dds",
+        "offset": 2621264
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "d72df658d23350859d0d7931dccbec9b839f372767e16fe346a9221a77a64a43",
+          "entry": "civilopediatopbuttonsbuildings-index.dds",
+          "offset": 120207928
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonscities.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonscities.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonscities.png",
+      "sha256": "6b4827c0ff7532ec8ca2bd81ba1c920e71fed509a1ef20d10c01bb0f522a6500",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 13928,
+        "sha256": "f6db66670db36f6d37297b8831217cdfea8efb46dc843230cc6dd5fa3dfd13d5",
+        "entry": "civilopediatopbuttonscities.dds",
+        "offset": 2635836
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "6c2272c34e3524d0aa3ceaeb9a9a398377d69ac4107a53ef2ff9d159ebbf2b66",
+          "entry": "civilopediatopbuttonscities-index.dds",
+          "offset": 120227656
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonscivscitystates.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonscivscitystates.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonscivscitystates.png",
+      "sha256": "74043614dbe306bfa941374ac85777da1230dfe4253b772903ed790292bab5cf",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 15680,
+        "sha256": "2e3e0b006c8557b3c3cee57b13d4b382e63cf3f47e7f34614971219712738e6e",
+        "entry": "civilopediatopbuttonscivscitystates.dds",
+        "offset": 2649764
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "1c5ccb8cc8d21b8159af2d9093d7b253ccdb2e30a12a1d6331eb2b59cef9516b",
+          "entry": "civilopediatopbuttonscivscitystates-index.dds",
+          "offset": 120247384
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsgameplay.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsgameplay.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsgameplay.png",
+      "sha256": "326d9d84bc5ee4c71b952a35f61c69ca1cedb5aedd358c7ea4dfbabacf3ee8f2",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 13848,
+        "sha256": "d532e931c1fd2884dab2c33299c8c0f326cd90866125bafd3e6872c6447bf84a",
+        "entry": "civilopediatopbuttonsgameplay.dds",
+        "offset": 2665444
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "d14503dff161ee53e6563025b6cee922da2b5a0e67f9bd1fd994b102e4b34a56",
+          "entry": "civilopediatopbuttonsgameplay-index.dds",
+          "offset": 120267112
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsgreatpersons.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsgreatpersons.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsgreatpersons.png",
+      "sha256": "9d3e838fe6c654d150d7beed5633c091acd84d7b6575faa4300cb9e8fcaa14a3",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 12548,
+        "sha256": "433ba9f7b3085a40919e9411a07e3c336e2753b72527947fca0faf17e5e0e6a1",
+        "entry": "civilopediatopbuttonsgreatpersons.dds",
+        "offset": 2679292
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "f1ae182bb7cb26dbdb36e88c26712b0a58171e339b795ab5facc6070b506fb56",
+          "entry": "civilopediatopbuttonsgreatpersons-index.dds",
+          "offset": 120286840
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonshome.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonshome.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonshome.png",
+      "sha256": "f22627ed22185b7d462a093cc14fcf7c250d375f824b1b4ca800bffb538bde20",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 11464,
+        "sha256": "f720c70d41aa145a9b5fb3b562c43440000fd3fbdf2bba3d0fcfc124402a8b7d",
+        "entry": "civilopediatopbuttonshome.dds",
+        "offset": 2691840
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "43b196d9632dd1dffaa67f22abdee7ecfcba4c8b240406264609ad752d412f1f",
+          "entry": "civilopediatopbuttonshome-index.dds",
+          "offset": 120306568
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsimprovements.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsimprovements.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsimprovements.png",
+      "sha256": "f784074f8f1dc2632e3078454848480b85b59999a2f5086dff904ae32d609c3b",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 14336,
+        "sha256": "21e7ac630f682d61e3c1413f2db2f085f50f37ba37de4d4b43c8d36355a56933",
+        "entry": "civilopediatopbuttonsimprovements.dds",
+        "offset": 2703304
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "b2ed51ba2ad4aa74c057f29223f9f4fbe0dd2bf8e71bd236c4c88673e1d82c8c",
+          "entry": "civilopediatopbuttonsimprovements-index.dds",
+          "offset": 120326296
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonspromotions.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonspromotions.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonspromotions.png",
+      "sha256": "0d7cb2a68ddd2edbc8dd25d56fc00ffecb0b5726af952bc69cf787df467f4f82",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 12116,
+        "sha256": "fcd9318f8eaf197360bfd5ed0b25dc22d181a76c6f9166e44aee7e9c4df72c36",
+        "entry": "civilopediatopbuttonspromotions.dds",
+        "offset": 2717640
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "4ec1ba4d31e8f6b09bf6dc42f8aeb962cc13c5c6eed565f118e6c8963c00a2d1",
+          "entry": "civilopediatopbuttonspromotions-index.dds",
+          "offset": 120346024
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsreligion.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsreligion.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsreligion.png",
+      "sha256": "354088f933a328766cf5d41a1d579e73f6254e1a19cb58c275ae7afffd840666",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 13160,
+        "sha256": "4344135ad431aaac658e6e8d0a37d25e6967ff59ace3da5892ec01c1b701ac31",
+        "entry": "civilopediatopbuttonsreligion.dds",
+        "offset": 2729756
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "3353b69bb3c385567cde826b90277a48989361472c3963b76f568c5a7905a8d4",
+          "entry": "civilopediatopbuttonsreligion-index.dds",
+          "offset": 120365752
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsresourcesimprovements.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsresourcesimprovements.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsresourcesimprovements.png",
+      "sha256": "8f4ed8ce96a271a25c3a2d6fe217198913a742f3599b8e962c61df8307a45c36",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 12652,
+        "sha256": "d91da3483eec11f1e9f675bfe867f703d540e53dd8966269e0a9d8d2967b10e2",
+        "entry": "civilopediatopbuttonsresourcesimprovements.dds",
+        "offset": 2742916
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "b7486895796faf7e4d0a3ba42e1571ccd4b1398e924d5e88217c6c7ba3c674b9",
+          "entry": "civilopediatopbuttonsresourcesimprovements-index.dds",
+          "offset": 120385480
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonssocialpolicy.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonssocialpolicy.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonssocialpolicy.png",
+      "sha256": "c837759bec81f9d8f5fd0be2f5b5eb45add196380898ffee93c85c5f6a655497",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 12424,
+        "sha256": "4ec362457bdaa405046c94dc033c55604a58d5b126c04f94c553fccfd67b2edc",
+        "entry": "civilopediatopbuttonssocialpolicy.dds",
+        "offset": 2767992
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "7f6887245ad9bc35d44fa5a6f93c51c9a234fd832bff06b13f88531977e9c5ba",
+          "entry": "civilopediatopbuttonssocialpolicy-index.dds",
+          "offset": 120424936
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonstechnology.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonstechnology.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonstechnology.png",
+      "sha256": "085aa84907a1856e089e505f756ab5a497824790c727d0a41e9e9459221b6b70",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 13208,
+        "sha256": "aa9efb73227fbf08c13ee3e06dac0aea282cfac51b11b090ef4ebfa7a17dd571",
+        "entry": "civilopediatopbuttonstechnology.dds",
+        "offset": 2780416
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "e72476fcfc8e5432ce50d5d021c22c312d53e3724accf9ab5bb328599f919cbb",
+          "entry": "civilopediatopbuttonstechnology-index.dds",
+          "offset": 120444664
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsterrian.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsterrian.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsterrian.png",
+      "sha256": "becf11c62b08e229011523bac9b931a351d372512acbc03eb7b17dbe76cd6f69",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 12504,
+        "sha256": "50a09bec6ce7ea11d9733709b1bf6216aaeab501accb0bf44d3ec20447c45694",
+        "entry": "civilopediatopbuttonsterrian.dds",
+        "offset": 2793624
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "1f1c29ca41d959eb1c6eb0c20d11bea679747f15dac936de1a781378b219052f",
+          "entry": "civilopediatopbuttonsterrian-index.dds",
+          "offset": 120464392
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsunit.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsunit.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsunit.png",
+      "sha256": "104ee2b6238669305565743c6d07c9e27dc45df2b304afe4230e903e07be9c64",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 12328,
+        "sha256": "1f2d84d61f16171329801c6feaef6c9bbdd85eaa44511d25b779b86eff91203c",
+        "entry": "civilopediatopbuttonsunit.dds",
+        "offset": 2806128
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "c9614ae095f52b9abe5e8d615088fc0ea1703768f28a2abe5e059eb45486be62",
+          "entry": "civilopediatopbuttonsunit-index.dds",
+          "offset": 120484120
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonswonders.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonswonders.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonswonders.png",
+      "sha256": "5a66e45964dc3e5ea8f8708e58850b0ce24920d2d5b2e48f46d73d6e41b83b28",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 12348,
+        "sha256": "07ff2fc524ee643490846250269383b8c8d784cb0608ffedb06cbe907a561818",
+        "entry": "civilopediatopbuttonswonders.dds",
+        "offset": 2818456
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "36f40006ef383be997a126860cf6521747ff7c4f7c61540bdd7e120340e26395",
+          "entry": "civilopediatopbuttonswonders-index.dds",
+          "offset": 120503848
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatopbuttonsworldcongress.dds": {
+      "url": "/ui-preview/textures/civilopediatopbuttonsworldcongress.png",
+      "outputPath": "static/ui-preview/textures/civilopediatopbuttonsworldcongress.png",
+      "sha256": "bc2c1b28879687a54cf6aeee411a47d1e77d10a59c57337e0bc936d09f1f4213",
+      "width": 49,
+      "height": 200,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 13904,
+        "sha256": "e461e9fb157354ab32b4690e654ac99ecb30934db24b8a06ae84c028d34af25b",
+        "entry": "civilopediatopbuttonsworldcongress.dds",
+        "offset": 2830804
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 19728,
+          "sha256": "89230b9649c52f3ba70f72d3ffa7c22eb8552b9e597591f47d9e3a212ea01284",
+          "entry": "civilopediatopbuttonsworldcongress-index.dds",
+          "offset": 120523576
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatoptitledark.dds": {
+      "url": "/ui-preview/textures/civilopediatoptitledark.png",
+      "outputPath": "static/ui-preview/textures/civilopediatoptitledark.png",
+      "sha256": "d29a536348b05ab77d48156c24d435be116ef8ea7f5cd78fbc0081d957ee898d",
+      "width": 39,
+      "height": 39,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 184,
+        "sha256": "1046f6e3db8f9f7e73d35f39f7dda466fb8d75bec297bf34ace3f75f322748e8",
+        "entry": "civilopediatoptitledark.dds",
+        "offset": 2845172
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 1649,
+          "sha256": "c10b8c0a1ad70afdeeb34dbdea54b75a6e9f004fdb3def59a5288cbc682df40c",
+          "entry": "civilopediatoptitledark-index.dds",
+          "offset": 120546608
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civilopediatoptitledivider.dds": {
+      "url": "/ui-preview/textures/civilopediatoptitledivider.png",
+      "outputPath": "static/ui-preview/textures/civilopediatoptitledivider.png",
+      "sha256": "90982003c607e7c50407c6f3678651784e7685057c5027da4981c0f409912a1d",
+      "width": 3,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 140,
+        "sha256": "e67b3ec05212ea0d5a7419fd8a294c747819a5baac8f6b278628da2c5480bbc4",
+        "entry": "civilopediatoptitledivider.dds",
+        "offset": 2845356
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 224,
+          "sha256": "dd2a16c20208566f9846cfadeaa2179146f3540a7b20782c96475aa26ed75a06",
+          "entry": "civilopediatoptitledivider-index.dds",
+          "offset": 120548260
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "civsymbolscolor256.dds": {
+      "url": "/ui-preview/textures/civsymbolscolor256.png",
+      "outputPath": "static/ui-preview/textures/civsymbolscolor256.png",
+      "sha256": "99aa1e97d00f7974e6dd3267680e39c7cd671b751c5f0a7b177c1d94aff67d43",
+      "width": 256,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 49216,
+        "sha256": "3e9e924c8600dd17e8db77526a640f35cd547334eb67b231c40c94088f4d335f",
+        "entry": "civsymbolscolor256.dds",
+        "offset": 70204876
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 4224,
+          "sha256": "f49128d31a0b7cf83f91702270002db4c7c1b1a9aeeffa5f723befc63dc96ec7",
+          "entry": "civsymbolscolor256-index.dds",
+          "offset": 146273184
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "closeminbuttons.dds": {
+      "url": "/ui-preview/textures/closeminbuttons.png",
+      "outputPath": "static/ui-preview/textures/closeminbuttons.png",
+      "sha256": "04a75dd8f09a1777a3ed082a6b7f10faa418b6643eaaca7451d2ba0539902d4e",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 11008,
+        "sha256": "7784f57e52e37f2210b7c10e7169626c0a16494d31e2b2595856367eb0738858",
+        "entry": "closeminbuttons.dds",
+        "offset": 116113776
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 1152,
+          "sha256": "71411deae9b44cfc035b7c6406d63edd812a72f2a8636d035897370cdc92bb85",
+          "entry": "closeminbuttons-index.dds",
+          "offset": 127069440
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "connect_h.dds": {
+      "url": "/ui-preview/textures/connect_h.png",
+      "outputPath": "static/ui-preview/textures/connect_h.png",
+      "sha256": "cec777d7495b0e344722b4958e42af439d3d58737e23bea9b349aadecbcc7752",
+      "width": 8,
+      "height": 16,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 808,
+        "sha256": "7abc401db2b4e04a6a4d605b644dabf52b1fd35a42cb46b46835770078f97b9e",
+        "entry": "connect_h.dds",
+        "offset": 40725480
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "connect_joncurve_bottomleft.dds": {
+      "url": "/ui-preview/textures/connect_joncurve_bottomleft.png",
+      "outputPath": "static/ui-preview/textures/connect_joncurve_bottomleft.png",
+      "sha256": "419ae7eb921b9e4c35767857ca150d77da6b8e2ad3d236513c8db3fe62cd5644",
+      "width": 19,
+      "height": 19,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 244,
+        "sha256": "4a5193d36737e9ba0cd517102c7695913c4f89ff7fe297fd66d5b8f2517d181b",
+        "entry": "connect_joncurve_bottomleft.dds",
+        "offset": 38377752
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 489,
+          "sha256": "e7ed2b7587c209ce4fd7dce623057f829fedf916743dfa3d92a3034915f80630",
+          "entry": "connect_joncurve_bottomleft-index.dds",
+          "offset": 121330500
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "connect_joncurve_bottomright.dds": {
+      "url": "/ui-preview/textures/connect_joncurve_bottomright.png",
+      "outputPath": "static/ui-preview/textures/connect_joncurve_bottomright.png",
+      "sha256": "bdc7ec5db10baf505b4129a40e22fc08825013a8f3a54308af40c98de4999251",
+      "width": 19,
+      "height": 19,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 244,
+        "sha256": "d4299ee75d6df1d206af1a620af203a6f78cf75c56722450611ed9476977c834",
+        "entry": "connect_joncurve_bottomright.dds",
+        "offset": 38377996
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 489,
+          "sha256": "c4ea17529ec8b1291f313a85694c104b6e1b1939329b787d80e965beb3c00a29",
+          "entry": "connect_joncurve_bottomright-index.dds",
+          "offset": 121330992
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "connect_joncurve_topleft.dds": {
+      "url": "/ui-preview/textures/connect_joncurve_topleft.png",
+      "outputPath": "static/ui-preview/textures/connect_joncurve_topleft.png",
+      "sha256": "9e7c15c552cdfe1d02eeaefa47e893f6393fbe55b0d1a110a739ea1fd0eca71b",
+      "width": 19,
+      "height": 19,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 248,
+        "sha256": "5d0fa56d1b2b636abe533158a0f1b37131bffe02d4e5e61906d41019d2fbe944",
+        "entry": "connect_joncurve_topleft.dds",
+        "offset": 38378240
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 489,
+          "sha256": "24446bcb4687151a99aaddd3694800d31ba3cb16eaa834aadb7eeabc610f49c4",
+          "entry": "connect_joncurve_topleft-index.dds",
+          "offset": 121331484
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "connect_joncurve_topright.dds": {
+      "url": "/ui-preview/textures/connect_joncurve_topright.png",
+      "outputPath": "static/ui-preview/textures/connect_joncurve_topright.png",
+      "sha256": "0cfb1ee6ae7f36272bd8e5bd97a872a2af354b2c3ff0fef3621e49f7a5a6267f",
+      "width": 19,
+      "height": 19,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 260,
+        "sha256": "38f7a70208960da5f51cad734f4ebbc498406cd127c1cb57982611d10a46e38c",
+        "entry": "connect_joncurve_topright.dds",
+        "offset": 38378488
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 489,
+          "sha256": "a81020b4ef72ab42669eb9f55d26413dff05f806879e0756b5169126a44b39c9",
+          "entry": "connect_joncurve_topright-index.dds",
+          "offset": 121331976
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "connect_v.dds": {
+      "url": "/ui-preview/textures/connect_v.png",
+      "outputPath": "static/ui-preview/textures/connect_v.png",
+      "sha256": "d7a0d2e9677bb83b6c18d1ecb67fddd20a3516131486173596a786e0a1cc37e3",
+      "width": 16,
+      "height": 8,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 808,
+        "sha256": "887f4d537edc7fc73a1b14637e846198e92bd0485cbb4d2332ea310f5e2ccfdc",
+        "entry": "connect_v.dds",
+        "offset": 40726288
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "corner16.dds": {
+      "url": "/ui-preview/textures/corner16.png",
+      "outputPath": "static/ui-preview/textures/corner16.png",
+      "sha256": "83207d16be2bdff64d4e32cb326e47fe44e18f43e267061fb875c558a70e9ce7",
+      "width": 16,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 2856,
+        "sha256": "2c8561e28e3579b6709d48b2a5e6c655c68c77dc7e32654e54a417f54be3215c",
+        "entry": "corner16.dds",
+        "offset": 40727096
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "divider4.dds": {
+      "url": "/ui-preview/textures/divider4.png",
+      "outputPath": "static/ui-preview/textures/divider4.png",
+      "sha256": "5ea45e01d9a9432468caf19c67ac8365b4c595c073f87ba38859cbf28c4ac9ae",
+      "width": 4,
+      "height": 4,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 212,
+        "sha256": "cfc95d9bb0198b4d0d6ecdded7a428293e7d27efba2fa8408129bee9e571f54a",
+        "entry": "divider4.dds",
+        "offset": 51811576
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "fancytrim1024.dds": {
+      "url": "/ui-preview/textures/fancytrim1024.png",
+      "outputPath": "static/ui-preview/textures/fancytrim1024.png",
+      "sha256": "56b99eed14522f555ae22cc5b306d45ec72d5d982b33fac832b736ec8504c665",
+      "width": 1024,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 100896,
+        "sha256": "50612f8a4041c917e512db42d7c8fd22ca4e4facd9587cd4497b6e8dbee53994",
+        "entry": "fancytrim1024.dds",
+        "offset": 10432632
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 32896,
+          "sha256": "13dd9e61b941f1db9b82e0457a57bf270cdaeef5a401cbce61939ad42287b7e0",
+          "entry": "fancytrim1024-index.dds",
+          "offset": 120549512
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "found_religion_background.dds": {
+      "url": "/ui-preview/textures/found_religion_background.png",
+      "outputPath": "static/ui-preview/textures/found_religion_background.png",
+      "sha256": "00d20d3f3f200521fd56f3fa92a80b9e2cbe24b3103c8b95d2e08a625c1f97b0",
+      "width": 968,
+      "height": 684,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 331184,
+        "sha256": "211459310c43be1ea280f6b84021e8a7cc1c1c9590590162395b1719bf4e01bd",
+        "entry": "found_religion_background.dds",
+        "offset": 10533528
+      },
+      "dependencies": [],
+      "format": "DXT1",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9blacktint8.dds": {
+      "url": "/ui-preview/textures/grid9blacktint8.png",
+      "outputPath": "static/ui-preview/textures/grid9blacktint8.png",
+      "sha256": "0d9cf9214addefde3baa242db067a4cb6f842b19c354c86924f3dbc82409de21",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21972,
+        "sha256": "44ff1002c0f2b44365130ee7c43bc0f1eca732a359ee0058c452d55ed749cdc6",
+        "entry": "grid9blacktint8.dds",
+        "offset": 41327856
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9darkblue8.dds": {
+      "url": "/ui-preview/textures/grid9darkblue8.png",
+      "outputPath": "static/ui-preview/textures/grid9darkblue8.png",
+      "sha256": "a0690eb463de0b64554d5fc33a283224c44330c529bac7983554feae4c03d9a9",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21972,
+        "sha256": "4cf019069ce8981e2a29144eb3f4929fed0409510ac7565d124a6c12340149ba",
+        "entry": "grid9darkblue8.dds",
+        "offset": 41678264
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9detailthree140.dds": {
+      "url": "/ui-preview/textures/grid9detailthree140.png",
+      "outputPath": "static/ui-preview/textures/grid9detailthree140.png",
+      "sha256": "441fc8dbaf74ee7bc286052d1c4464b3b314e526896b6d3aed46fedc6be73b24",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 349652,
+        "sha256": "f3314ffa944f1250ff6e279570b958425b6e933f75ed08b7cc71fbd2d02c9fb7",
+        "entry": "grid9detailthree140.dds",
+        "offset": 43274236
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9frame27square.dds": {
+      "url": "/ui-preview/textures/grid9frame27square.png",
+      "outputPath": "static/ui-preview/textures/grid9frame27square.png",
+      "sha256": "41597e46ab00513aff2dd29b3cd321db88aaa04355304e689f0eadb2c1929758",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21968,
+        "sha256": "58af8ea551d0eda735723125b85622cb2b324848cb20316af707e60197dd2e63",
+        "entry": "grid9frame27square.dds",
+        "offset": 43995508
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9framebuttons2.dds": {
+      "url": "/ui-preview/textures/grid9framebuttons2.png",
+      "outputPath": "static/ui-preview/textures/grid9framebuttons2.png",
+      "sha256": "de0497592beb076ffc1aff9612941d4cd20ff3b4942646fa15cd3befb4bcece8",
+      "width": 64,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 87504,
+        "sha256": "e7fea54d2b925a6ce8a3dd76a239bc225037f69ada810da6b6d3cec51d4e4062",
+        "entry": "grid9framebuttons2.dds",
+        "offset": 44176484
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9framegold8.dds": {
+      "url": "/ui-preview/textures/grid9framegold8.png",
+      "outputPath": "static/ui-preview/textures/grid9framegold8.png",
+      "sha256": "5cdac871bcce0afb76f5ed4806d335c0725ea7e0f22ab05668081a832806de74",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 21972,
+        "sha256": "50607861bdeed2deeb5c83e8d7243827ea5b6fd584de4dd3050dd692662ca1c8",
+        "entry": "grid9framegold8.dds",
+        "offset": 55345676
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9gold8.dds": {
+      "url": "/ui-preview/textures/grid9gold8.png",
+      "outputPath": "static/ui-preview/textures/grid9gold8.png",
+      "sha256": "3707cfe3f83bbba59eef50d482653c6d8a95add16c0a474011387c422fa20f29",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 21972,
+        "sha256": "ab46535ea462a1c8a4c0dfb06e0565206baef724f2918b0e4ba47e25d3af817f",
+        "entry": "grid9gold8.dds",
+        "offset": 55439528
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9green8.dds": {
+      "url": "/ui-preview/textures/grid9green8.png",
+      "outputPath": "static/ui-preview/textures/grid9green8.png",
+      "sha256": "32e0639b93e3e0077d2b41e1e3fb29e054ba81b65d0abbb258333a5fa01b0029",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 21972,
+        "sha256": "a65d34dacd7c6e892219393179c78810e6d0e8e321f12208aab7ee0d5897ec45",
+        "entry": "grid9green8.dds",
+        "offset": 55461500
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "grid9science8.dds": {
+      "url": "/ui-preview/textures/grid9science8.png",
+      "outputPath": "static/ui-preview/textures/grid9science8.png",
+      "sha256": "fc545c8d1f9fbc39e0cd2bd884a59382c2d08524c226a021b56c69c2595d2351",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21972,
+        "sha256": "d458e2f5da7b643c48517f6ec77a4d124576a1bdb94e6912c0600f0d6ecbe89c",
+        "entry": "grid9science8.dds",
+        "offset": 44406608
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "gridglass16.dds": {
+      "url": "/ui-preview/textures/gridglass16.png",
+      "outputPath": "static/ui-preview/textures/gridglass16.png",
+      "sha256": "e6c829315490729b297662fb3193dd8da5db4143b9f0d10672ed31b117272d11",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 87508,
+        "sha256": "f9606ccd4dcdd84b8d144fae0d6876fe13ad8d16191199790bd8bf67dff353ce",
+        "entry": "gridglass16.dds",
+        "offset": 44431564
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "gridglassgold16.dds": {
+      "url": "/ui-preview/textures/gridglassgold16.png",
+      "outputPath": "static/ui-preview/textures/gridglassgold16.png",
+      "sha256": "22f359912909e383cb555cb7b90fba95b60a37d66515f2aa8bdc50f1277f8eac",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 87508,
+        "sha256": "1ec8cf37a5460ca2eda219c5a1a3698ccca22c2b48f7f3f7750c7e932a13e147",
+        "entry": "gridglassgold16.dds",
+        "offset": 55793300
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "gridsquare8.dds": {
+      "url": "/ui-preview/textures/gridsquare8.png",
+      "outputPath": "static/ui-preview/textures/gridsquare8.png",
+      "sha256": "6d10e73a852e9a54222157c223fc97a65ef3d2e3c04e395faebcaff0e83d9155",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21972,
+        "sha256": "d09866f2c98084318a038656ff53ce9132beadf56eb429dba73439e2867e1b34",
+        "entry": "gridsquare8.dds",
+        "offset": 44519072
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "horizontaltrim.dds": {
+      "url": "/ui-preview/textures/horizontaltrim.png",
+      "outputPath": "static/ui-preview/textures/horizontaltrim.png",
+      "sha256": "a31b18a3511124291ae070d5022dd41b73f3ecfc1d190b342ee5e18ddf3ee09d",
+      "width": 32,
+      "height": 8,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 1488,
+        "sha256": "ad84a3377f21d19dafde45bd1b391680134ee3152b1fb7a088f1189aef85a5be",
+        "entry": "horizontaltrim.dds",
+        "offset": 44563016
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "iconframegold64.dds": {
+      "url": "/ui-preview/textures/iconframegold64.png",
+      "outputPath": "static/ui-preview/textures/iconframegold64.png",
+      "sha256": "3e8b3f409526199fc18d8781bd68c7ec475ff0af7283f87903e9e4105e1e9374",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 5120,
+        "sha256": "06d42ac651f1ce6400790f447631d04723c6123a620a523f64f6f0b086e9fd99",
+        "entry": "iconframegold64.dds",
+        "offset": 71240880
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 2176,
+          "sha256": "219593f020c9cfff2939f3a433c2806b72c94552144d3ff62018c3f4b81d0dfc",
+          "entry": "iconframegold64-index.dds",
+          "offset": 146433480
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "leaderportraits512.dds": {
+      "url": "/ui-preview/textures/leaderportraits512.png",
+      "outputPath": "static/ui-preview/textures/leaderportraits512.png",
+      "sha256": "b9478519f66bb093d3a8387168a3e12cc2b3af4a451d51374653c14eee02f8cb",
+      "width": 512,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 143616,
+        "sha256": "47ac61f047d2c05d51f84543f9e93ec8cf91e91dfb5595648284868c33f79f6e",
+        "entry": "leaderportraits512.dds",
+        "offset": 73750320
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 16512,
+          "sha256": "c81259f6bf17c6a9aa0f6543e2d12761eb3b56b37957961ed65d76addd25d228",
+          "entry": "leaderportraits512-index.dds",
+          "offset": 146569160
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationblack.dds": {
+      "url": "/ui-preview/textures/notificationblack.png",
+      "outputPath": "static/ui-preview/textures/notificationblack.png",
+      "sha256": "7ed2df62ab2bd510a64a5adbebb904019c6cefed00fd5fb17ec93f3fd0011a69",
+      "width": 80,
+      "height": 80,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 11776,
+        "sha256": "52a3f910a4edc1043b818e4f215a9bc7a228e1aebf5245861bfd005362099e45",
+        "entry": "notificationblack.dds",
+        "offset": 131622588
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 528,
+          "sha256": "85bb93cb0c2b440b2259f75eaa54f57623f625fcffaa52823cbd66e63394070f",
+          "entry": "notificationblack-index.dds",
+          "offset": 149797288
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationcitygrowth.dds": {
+      "url": "/ui-preview/textures/notificationcitygrowth.png",
+      "outputPath": "static/ui-preview/textures/notificationcitygrowth.png",
+      "sha256": "c80387c065e99e35a7c40fc9be06d1973fce923335da3686ce426f159abb05c1",
+      "width": 80,
+      "height": 80,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 12224,
+        "sha256": "f2fa9185730cfaf39fd9d142f3dc05bb607cac6c22ce3eeaa9fce3e670c566eb",
+        "entry": "notificationcitygrowth.dds",
+        "offset": 131678332
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 528,
+          "sha256": "660e48deb93d635200691fc6f92726fbdf6e90ddef16647efd6f015b0b584535",
+          "entry": "notificationcitygrowth-index.dds",
+          "offset": 149801576
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationcitygrowthglow.dds": {
+      "url": "/ui-preview/textures/notificationcitygrowthglow.png",
+      "outputPath": "static/ui-preview/textures/notificationcitygrowthglow.png",
+      "sha256": "3db53845101ece243dad61caf0800507b457b16ec6661d52dcac230d19c8dcf2",
+      "width": 80,
+      "height": 80,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 12672,
+        "sha256": "b7c2d7957cd748ff454997128cdceaef066a02b6e37c84aa9ed562a1bd0d9b95",
+        "entry": "notificationcitygrowthglow.dds",
+        "offset": 131690556
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 528,
+          "sha256": "b083c7925d678f1df1db461e547bcaa9206e193d70c8e2b565fd04810be06844",
+          "entry": "notificationcitygrowthglow-index.dds",
+          "offset": 149802104
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationframeglow2.dds": {
+      "url": "/ui-preview/textures/notificationframeglow2.png",
+      "outputPath": "static/ui-preview/textures/notificationframeglow2.png",
+      "sha256": "e72930a770b1bd196f44795a3ef2a1a40e5de7e64b8f6ea6e67662f5006b8eec",
+      "width": 80,
+      "height": 80,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 17408,
+        "sha256": "41acd68dfa872a0d3542975bd68af2eb338e28ecec2b6e0becf103f830c8702a",
+        "entry": "notificationframeglow2.dds",
+        "offset": 116771288
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 928,
+          "sha256": "8e0331954b029e746e8ff2586b477ecedb9252df5a4d5b0fa70126287529ae5f",
+          "entry": "notificationframeglow2-index.dds",
+          "offset": 127120572
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationgeneric45.dds": {
+      "url": "/ui-preview/textures/notificationgeneric45.png",
+      "outputPath": "static/ui-preview/textures/notificationgeneric45.png",
+      "sha256": "742eb186cf9c4c52939a5eb37dd032f70830b6fc56337f03c1e3b1b4925c8e78",
+      "width": 45,
+      "height": 45,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 8228,
+        "sha256": "dccafb55b9fb313cebdc5b3643a3ca04cc6a17e8baad492d5ec69ef4c544b578",
+        "entry": "notificationgeneric45.dds",
+        "offset": 116788696
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "notificationiconsframe.dds": {
+      "url": "/ui-preview/textures/notificationiconsframe.png",
+      "outputPath": "static/ui-preview/textures/notificationiconsframe.png",
+      "sha256": "ab569e800a896b945b9606ff69b46c3894530a38825afd83d24635f5b7d30099",
+      "width": 100,
+      "height": 100,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 26752,
+        "sha256": "9470db0e60a1fd2d44a8e91812813c7967bba5bf3f8bca08df22d5ac06bc44e8",
+        "entry": "notificationiconsframe.dds",
+        "offset": 117008580
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 1378,
+          "sha256": "0a299223789df360ce138d4717ec7ef54f4de93202a6c8b445c65d9563314f9b",
+          "entry": "notificationiconsframe-index.dds",
+          "offset": 127135900
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationiconsproduction.dds": {
+      "url": "/ui-preview/textures/notificationiconsproduction.png",
+      "outputPath": "static/ui-preview/textures/notificationiconsproduction.png",
+      "sha256": "5cc756eefa39f58f888fe65a5fe8d5faf8c46bb5640c5c8a7848734f420e3bf0",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 21376,
+        "sha256": "66f40ca335c537e387d742578968bb36f3de0e9bbb2da3b3229b21f3658e243f",
+        "entry": "notificationiconsproduction.dds",
+        "offset": 131990712
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 2176,
+          "sha256": "c998de9cee1c53ec3b0e669cc4c5cf8f3e672773ccd6a38e0db3dc31f09c305a",
+          "entry": "notificationiconsproduction-index.dds",
+          "offset": 149852196
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationiconsscience.dds": {
+      "url": "/ui-preview/textures/notificationiconsscience.png",
+      "outputPath": "static/ui-preview/textures/notificationiconsscience.png",
+      "sha256": "620a6baebfac89dcb0361f94e386fb802c358fc2ea9b733d04fb2850555160b1",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 21824,
+        "sha256": "7f69e50b577e83ce591fd3c619c7a9d506cc97db5ab314c0abe09f6d4b45512c",
+        "entry": "notificationiconsscience.dds",
+        "offset": 132012088
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 2176,
+          "sha256": "6713dfc13ff8f20e392ea47d106016aab660009f747cd61a4296a5c1eb236696",
+          "entry": "notificationiconsscience-index.dds",
+          "offset": 149854372
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationproductionglow2.dds": {
+      "url": "/ui-preview/textures/notificationproductionglow2.png",
+      "outputPath": "static/ui-preview/textures/notificationproductionglow2.png",
+      "sha256": "af0316a41e8fc276b1022802fb769fe709ee12fbe4d316cf2b23544f2fcb207d",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 21184,
+        "sha256": "5e346d5ce32278446ccf3c24711be3fd35d7442e91379473ce6ab8f14b6196cd",
+        "entry": "notificationproductionglow2.dds",
+        "offset": 132116032
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 2176,
+          "sha256": "8e2c3674fdaafa89e3ceacb2b971206583fda5a0722a8666559fc06a125b7d66",
+          "entry": "notificationproductionglow2-index.dds",
+          "offset": 149860308
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "notificationscienceglow2.dds": {
+      "url": "/ui-preview/textures/notificationscienceglow2.png",
+      "outputPath": "static/ui-preview/textures/notificationscienceglow2.png",
+      "sha256": "da370e500093344df186ca4abb211c8be29638c7eb7aaccc9317dad37f5be81f",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 25984,
+        "sha256": "fb7ceed3762de4057237fc445880edfbdbf27ffd9780577160bd5f2e22975508",
+        "entry": "notificationscienceglow2.dds",
+        "offset": 132220032
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 2176,
+          "sha256": "7eefe79b2f2866af1f58471af4e0f719b641fffed9676da4be7bd4a70e996201",
+          "entry": "notificationscienceglow2-index.dds",
+          "offset": 149869272
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "policybranch_aesthetics.dds": {
+      "url": "/ui-preview/textures/policybranch_aesthetics.png",
+      "outputPath": "static/ui-preview/textures/policybranch_aesthetics.png",
+      "sha256": "4caa62f269330f4ba625d03d69061143fd111d72159c7a96dbaa4d6527a10a8c",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 56192,
+        "sha256": "444933abfabd48db8ed7b0ec5958ff40fbf3105196e210c336f2af58d121c800",
+        "entry": "policybranch_aesthetics.dds",
+        "offset": 57017888
+      },
+      "dependencies": [],
+      "format": "DXT5",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "policybranch_exploration.dds": {
+      "url": "/ui-preview/textures/policybranch_exploration.png",
+      "outputPath": "static/ui-preview/textures/policybranch_exploration.png",
+      "sha256": "8bba59e0bc587b14d34e502740020c90cc774b2204a28891b498ae35fb511913",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 56192,
+        "sha256": "416080b80868662aeae7c2939f9e1f557b63714d9e2271b82f4a7061214d1cf0",
+        "entry": "policybranch_exploration.dds",
+        "offset": 57130272
+      },
+      "dependencies": [],
+      "format": "DXT5",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "policybranch_ideology.dds": {
+      "url": "/ui-preview/textures/policybranch_ideology.png",
+      "outputPath": "static/ui-preview/textures/policybranch_ideology.png",
+      "sha256": "45f7a0d72120c43f57176cb853a28943bd75be41a74b56098626c6aa1981d61d",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 28160,
+        "sha256": "3f86be735a23c0b5f38f3cc2ef36a94088cb6b81ea5eb0fa882a9b3f212a5852",
+        "entry": "policybranch_ideology.dds",
+        "offset": 57186464
+      },
+      "dependencies": [],
+      "format": "DXT1",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "productionpanelmeter128.dds": {
+      "url": "/ui-preview/textures/productionpanelmeter128.png",
+      "outputPath": "static/ui-preview/textures/productionpanelmeter128.png",
+      "sha256": "64ce7b7dc0017bda6ea16e5c08157a35ffbe32500adf3f13b4fee4e4dbb2bf03",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 21056,
+        "sha256": "6e46a67a32fa69368f8fa7430191f5e05f489c66d2136da488e17df0554e7581",
+        "entry": "productionpanelmeter128.dds",
+        "offset": 139430560
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 2176,
+          "sha256": "21366f99c2a53eba18148bc2d6805d8570ee0336796c7b58d0ec1d83398469db",
+          "entry": "productionpanelmeter128-index.dds",
+          "offset": 152633248
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "religion128.dds": {
+      "url": "/ui-preview/textures/religion128.png",
+      "outputPath": "static/ui-preview/textures/religion128.png",
+      "sha256": "80ee2e714b5bd2235f50bea9673d727822f718242bcddd9f28d88aa13a25fc5b",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 25664,
+        "sha256": "032ca86e78aa5bf4008cce24477ed561c5e3104ee4e86c292352c15787668250",
+        "entry": "religion128.dds",
+        "offset": 61621208
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 2176,
+          "sha256": "97ae1dfcc4fe3a6acaaa0d4511c63c53324280d16b4e98dca7fb251e8e17393d",
+          "entry": "religion128-index.dds",
+          "offset": 124218276
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "religioussymbolswhite64_expansion.dds": {
+      "url": "/ui-preview/textures/religioussymbolswhite64_expansion.png",
+      "outputPath": "static/ui-preview/textures/religioussymbolswhite64_expansion.png",
+      "sha256": "9ef4323a2f0f9a162c2ac38600f934646941f995d03db039dc8d096f5f46ed6c",
+      "width": 320,
+      "height": 192,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 33504,
+        "sha256": "49bc24672a29755d1658588cef3c7490284a0bcdd38d828065b5a321d85c8686",
+        "entry": "religioussymbolswhite64_expansion.dds",
+        "offset": 61924424
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 30848,
+          "sha256": "de85867153bd9b58e27e6fe216742f79b227af7782be3efe224d392852b130cb",
+          "entry": "religioussymbolswhite64_expansion-index.dds",
+          "offset": 124303108
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "religioussymbolswhite80_expansion.dds": {
+      "url": "/ui-preview/textures/religioussymbolswhite80_expansion.png",
+      "outputPath": "static/ui-preview/textures/religioussymbolswhite80_expansion.png",
+      "sha256": "a9dc8e6683b32374435bd7000221cb6ab6421f437573b76d39461478c0474654",
+      "width": 400,
+      "height": 240,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 43424,
+        "sha256": "5e9050c2fa10cf9228cc9dc6e86e953b72382880c72799343d5a5240df91d601",
+        "entry": "religioussymbolswhite80_expansion.dds",
+        "offset": 61957928
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 48128,
+          "sha256": "8c5fc021ea944897cdad803341cbf5ee6aa85afe57e975feefe595c1d4abc91b",
+          "entry": "religioussymbolswhite80_expansion-index.dds",
+          "offset": 124333956
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "scrollbarbackh.dds": {
+      "url": "/ui-preview/textures/scrollbarbackh.png",
+      "outputPath": "static/ui-preview/textures/scrollbarbackh.png",
+      "sha256": "4cfd8fe0962a16a689b0c6b30bd0c2df195dd774993201b01088c777511ee415",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 5588,
+        "sha256": "ed3e1288eab9c5f980ffc0486762ab1fa628fc1d484e44ee31cd24767d732df0",
+        "entry": "scrollbarbackh.dds",
+        "offset": 44614028
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "scrollbarh.dds": {
+      "url": "/ui-preview/textures/scrollbarh.png",
+      "outputPath": "static/ui-preview/textures/scrollbarh.png",
+      "sha256": "1b68ec1d54ee007a3700f378e1b6e7ffbfbfecc1c391bf3a2553456152ceb74a",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21968,
+        "sha256": "f98494454c33ade260ada2633b6f779a56b4e7e4a34d637077ea802fabf2ea75",
+        "entry": "scrollbarh.dds",
+        "offset": 44619616
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "scrollbarleft.dds": {
+      "url": "/ui-preview/textures/scrollbarleft.png",
+      "outputPath": "static/ui-preview/textures/scrollbarleft.png",
+      "sha256": "2c11cca00fc08cec1541be07b470160a4d16f14df8fb865da0f21c9181bca9b7",
+      "width": 18,
+      "height": 72,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 1904,
+        "sha256": "619a6762ff58c28dc50799e911d429a7073097ab3744fc1708124941eb99dc31",
+        "entry": "scrollbarleft.dds",
+        "offset": 39275344
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 452,
+          "sha256": "e510cba864ae978706a02a25d657cffbf01a2ae398c887713bee18f894140a29",
+          "entry": "scrollbarleft-index.dds",
+          "offset": 121472984
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "scrollbarright.dds": {
+      "url": "/ui-preview/textures/scrollbarright.png",
+      "outputPath": "static/ui-preview/textures/scrollbarright.png",
+      "sha256": "d9ef39866a0ee012ee311cbabb4299c1fc3fda06d1bd7a84374f9ae9959cadea",
+      "width": 18,
+      "height": 72,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 1904,
+        "sha256": "a18a25ce94a4d0134dec6413056e2d9e11dc78570e6bc46118bed8e5141975a9",
+        "entry": "scrollbarright.dds",
+        "offset": 39277248
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 452,
+          "sha256": "d786424d6043087b26efb16c68daace98cb5a5d58f6a9c8a5d178255a7ec049a",
+          "entry": "scrollbarright-index.dds",
+          "offset": 121473436
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "sideright.dds": {
+      "url": "/ui-preview/textures/sideright.png",
+      "outputPath": "static/ui-preview/textures/sideright.png",
+      "sha256": "1d27ba9bd4d04c6720a798d9b41480b9f75d7a6ce4f23765e410943958f0c0af",
+      "width": 16,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 2856,
+        "sha256": "05dfff14d52a9905a4677026be85f5fefbeaa7370936e15412a1beb152cdb159",
+        "entry": "sideright.dds",
+        "offset": 44729480
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "slider32.dds": {
+      "url": "/ui-preview/textures/slider32.png",
+      "outputPath": "static/ui-preview/textures/slider32.png",
+      "sha256": "269a4c6b42bd67e8c89398670c00ed6b79982da2f2c0276703108560e107eb0f",
+      "width": 32,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21968,
+        "sha256": "3a1140889d91056533f0630ddda748862a7bf345b4e6e9f077a68f6dbbc73d16",
+        "entry": "slider32.dds",
+        "offset": 44732336
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "sliderbackh.dds": {
+      "url": "/ui-preview/textures/sliderbackh.png",
+      "outputPath": "static/ui-preview/textures/sliderbackh.png",
+      "sha256": "8a2543ebf43477c0943620d1c8759a0bd27597d17068435f07d00b7c215cad6b",
+      "width": 128,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 21968,
+        "sha256": "775cb21834c65875c356a8650d1764302b603d8796b5d944992f5b3d5943ebf0",
+        "entry": "sliderbackh.dds",
+        "offset": 44754304
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpolicies512.dds": {
+      "url": "/ui-preview/textures/socialpolicies512.png",
+      "outputPath": "static/ui-preview/textures/socialpolicies512.png",
+      "sha256": "ee6e69ddf168e876bb0fa953c14b9ab17692c4366d52d62df7e4da3241e992c0",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 200064,
+        "sha256": "68ec0436d3252f5eb556fabb8be0f1db7753333678a237d331857c1388198cc7",
+        "entry": "socialpolicies512.dds",
+        "offset": 84999968
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 32896,
+          "sha256": "8284a000f2e3e435e157bcea0e7e3a219dd18778f61d1f0ff63c096784b79975",
+          "entry": "socialpolicies512-index.dds",
+          "offset": 147632228
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "socialpolicies64_exp2.dds": {
+      "url": "/ui-preview/textures/socialpolicies64_exp2.png",
+      "outputPath": "static/ui-preview/textures/socialpolicies64_exp2.png",
+      "sha256": "cab3dd3d7d6696ef0c410227592c041fbf18099fc17014189b64e41334abda76",
+      "width": 256,
+      "height": 192,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 39552,
+        "sha256": "4facde192e408388849d7800bf43dba9c10d7949eca59e2497557fd568e9bc85",
+        "entry": "socialpolicies64_exp2.dds",
+        "offset": 63616580
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 6272,
+          "sha256": "bc27b03c211392e0739ed4d62569a781278833320df41b35514ae0d349569037",
+          "entry": "socialpolicies64_exp2-index.dds",
+          "offset": 124475960
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "socialpolicies_patch64_exp2.dds": {
+      "url": "/ui-preview/textures/socialpolicies_patch64_exp2.png",
+      "outputPath": "static/ui-preview/textures/socialpolicies_patch64_exp2.png",
+      "sha256": "1b66d13f04879426f3970bb6321bb80ed83ef61478602e541054c60f051394dc",
+      "width": 128,
+      "height": 64,
+      "source": {
+        "kind": "loose",
+        "path": "Assets/DLC/Expansion2/UI/Art/Icons/SocialPolicies_Patch64_Exp2.dds",
+        "layer": "Expansion2",
+        "size": 32896,
+        "sha256": "c74d13aa8e1248e6a54346246d0b3a0b6732712236525cc39b67d85a3d9fc518"
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciesachieved512.dds": {
+      "url": "/ui-preview/textures/socialpoliciesachieved512.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciesachieved512.png",
+      "sha256": "096732ffb51b02c3d4875d006478ad673bd9f9a08ded56dfcf889fb8fae47967",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 199808,
+        "sha256": "b3381be798afb6ad042f98598fd2098f6c6d8fb7d93803e42445ccb6dd18b43c",
+        "entry": "socialpoliciesachieved512.dds",
+        "offset": 85200032
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 32896,
+          "sha256": "c347c9737a2c06f11de23613ab925ed1d364153f37b4771436cfb25a4e3e4a3d",
+          "entry": "socialpoliciesachieved512-index.dds",
+          "offset": 147665124
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "socialpoliciesbranchblackmask.dds": {
+      "url": "/ui-preview/textures/socialpoliciesbranchblackmask.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciesbranchblackmask.png",
+      "sha256": "9681d4510a7ac1bd087d3b414496d6e632e0e55bbbf09e36187bcb03585e2b8b",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Upgrade1Textures.fpk",
+        "layer": "Shared",
+        "size": 56192,
+        "sha256": "914bae3a293c86bfc9e4d4e3fdf29177cc3206c49e960de548eb6a85d056f42a",
+        "entry": "socialpoliciesbranchblackmask.dds",
+        "offset": 11554984
+      },
+      "dependencies": [],
+      "format": "DXT5",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciescommerce.dds": {
+      "url": "/ui-preview/textures/socialpoliciescommerce.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciescommerce.png",
+      "sha256": "9a03f88459960da6840654552a41ff497c50aee3bfc407480a0481a27a6cf41d",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 28160,
+        "sha256": "4cebc129ae30466952a35ebb8a32b859c0173bcd9b7545c27e35eb13153300b8",
+        "entry": "socialpoliciescommerce.dds",
+        "offset": 85428000
+      },
+      "dependencies": [],
+      "format": "DXT1",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpolicieshonor.dds": {
+      "url": "/ui-preview/textures/socialpolicieshonor.png",
+      "outputPath": "static/ui-preview/textures/socialpolicieshonor.png",
+      "sha256": "9f7cf28c5846774e5a1ce04d7bc09d9d6ae5fb00d94fd5a85825ef8fe6c30723",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 28160,
+        "sha256": "d2bdc5cfeae30b8997b926ec57d3dd5d2384285d32b54d75afc792a660d58e6b",
+        "entry": "socialpolicieshonor.dds",
+        "offset": 85484320
+      },
+      "dependencies": [],
+      "format": "DXT1",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciesliberty.dds": {
+      "url": "/ui-preview/textures/socialpoliciesliberty.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciesliberty.png",
+      "sha256": "009ed6e02c3c877f8fc7678abf6323fac564ce2abed9986995d9fabe31ae0a17",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 56192,
+        "sha256": "1883762654bdb0a5731f0683859345fa076d8861eed25856e5a57fc0c631e872",
+        "entry": "socialpoliciesliberty.dds",
+        "offset": 85512480
+      },
+      "dependencies": [],
+      "format": "DXT5",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciespatronage.dds": {
+      "url": "/ui-preview/textures/socialpoliciespatronage.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciespatronage.png",
+      "sha256": "41f650e404eb4aecd790201e8ec76fed5a94ac88d32cff382d8fc3a7a3403da1",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 28160,
+        "sha256": "b36a4aafa7063d1cbae50e67d670d4aba2fa14ec2a8fb551ebde1f164ade4884",
+        "entry": "socialpoliciespatronage.dds",
+        "offset": 85596832
+      },
+      "dependencies": [],
+      "format": "DXT1",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciespiety.dds": {
+      "url": "/ui-preview/textures/socialpoliciespiety.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciespiety.png",
+      "sha256": "3ffefe9c1ba2495c102f134bf8abb1567f238fdc4370cfb3dfc2b5a908eeb8ab",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 28160,
+        "sha256": "ba01b59c9ad5da2b68e8a029b5f9c2e1870cc80e04ee2b9c22a8b09bba69ec0f",
+        "entry": "socialpoliciespiety.dds",
+        "offset": 85624992
+      },
+      "dependencies": [],
+      "format": "DXT1",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciesrationalism.dds": {
+      "url": "/ui-preview/textures/socialpoliciesrationalism.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciesrationalism.png",
+      "sha256": "80a90e069dd5cf1b0f46393b1d5c8bb7f0288ba0d526d48515bca6a303ed3455",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 56192,
+        "sha256": "61c6a029a39f299a22e064020b5880ce5b60b6b44c74aa4a2c634591e8541633",
+        "entry": "socialpoliciesrationalism.dds",
+        "offset": 85653152
+      },
+      "dependencies": [],
+      "format": "DXT5",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciestradition.dds": {
+      "url": "/ui-preview/textures/socialpoliciestradition.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciestradition.png",
+      "sha256": "a53cfe441f94fbed93609012f1ace335980cb367dbe7d3156c683a48c88102aa",
+      "width": 192,
+      "height": 292,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 28160,
+        "sha256": "2dc00990a3e5964606d7fdeda74091d9b2a3221fdc480435432f4f6013f0afd8",
+        "entry": "socialpoliciestradition.dds",
+        "offset": 85709344
+      },
+      "dependencies": [],
+      "format": "DXT1",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "socialpoliciestrim.dds": {
+      "url": "/ui-preview/textures/socialpoliciestrim.png",
+      "outputPath": "static/ui-preview/textures/socialpoliciestrim.png",
+      "sha256": "896aca412f49713e161ef4e409cff3ff0dc3dd05590d873cebb3ebbba722b24a",
+      "width": 190,
+      "height": 290,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 28576,
+        "sha256": "fed16a942aae90d1f13841b0a0ae6a994db84e0996e01f5b4836e0b979bc7f06",
+        "entry": "socialpoliciestrim.dds",
+        "offset": 64219204
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 27678,
+          "sha256": "ce37b9b0bd3ac7aabc1949289f133ed544a547892c932ac047ea750965202ff5",
+          "entry": "socialpoliciestrim-index.dds",
+          "offset": 124586936
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "sv_unitcitizen.dds": {
+      "url": "/ui-preview/textures/sv_unitcitizen.png",
+      "outputPath": "static/ui-preview/textures/sv_unitcitizen.png",
+      "sha256": "334473513bf46d705747452117086e56d814e49598ce8013c07e926e4bd70484",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/StrategicViewTextures.fpk",
+        "layer": "base",
+        "size": 87536,
+        "sha256": "196500922a74f58173710d6d1b7d0d85426c6909c19cb5f9ae6a9d2bbf2022d9",
+        "entry": "sv_unitcitizen.dds",
+        "offset": 8484776
+      },
+      "dependencies": [],
+      "format": "DXT5",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "sv_unitmilitary.dds": {
+      "url": "/ui-preview/textures/sv_unitmilitary.png",
+      "outputPath": "static/ui-preview/textures/sv_unitmilitary.png",
+      "sha256": "c5fac6ca4c4794b98789a0842df8a0a064336139cd3123fd28ef982afa8df630",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/StrategicViewTextures.fpk",
+        "layer": "base",
+        "size": 87536,
+        "sha256": "38a1ab3fb34644cba7e84bc83df3656ec9d5bd77dc0a9a93087c63b383d3c3bc",
+        "entry": "sv_unitmilitary.dds",
+        "offset": 8747384
+      },
+      "dependencies": [],
+      "format": "DXT5",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "techbranches.dds": {
+      "url": "/ui-preview/textures/techbranches.png",
+      "outputPath": "static/ui-preview/textures/techbranches.png",
+      "sha256": "e56cbd919e59a77767a9ab90bb08895ada469b889f59ebc2b2a0882c293e0e04",
+      "width": 105,
+      "height": 105,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 2224,
+        "sha256": "1dfa01504c6af1f42551c456946c8674d6c941f5661025d009e57c683aae7fae",
+        "entry": "techbranches.dds",
+        "offset": 39281040
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 22178,
+          "sha256": "b89e152b76a43621bd0d4f20096702497f2ae4aaa1630a41b729d7dc9204f531",
+          "entry": "techbranches-index.dds",
+          "offset": 121474340
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "techbranchh.dds": {
+      "url": "/ui-preview/textures/techbranchh.png",
+      "outputPath": "static/ui-preview/textures/techbranchh.png",
+      "sha256": "87f1f64e64d1149ce3587b53ba18760c8573460d8e0598b47fb23bb806c248ef",
+      "width": 16,
+      "height": 21,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 172,
+        "sha256": "0759a2461993b02584b37a426637bd0be0049c210000e545c720a3c9d267c070",
+        "entry": "techbranchh.dds",
+        "offset": 39283264
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 464,
+          "sha256": "9ad599c84008207bab93ba823b3269102c41cf020e45c9b64497b277307bd4a9",
+          "entry": "techbranchh-index.dds",
+          "offset": 121496520
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "techbranchv.dds": {
+      "url": "/ui-preview/textures/techbranchv.png",
+      "outputPath": "static/ui-preview/textures/techbranchv.png",
+      "sha256": "99710c602fef43072882df49bfcb72773a0f6716960ab47e0c2c75d9e5fb6e87",
+      "width": 21,
+      "height": 16,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 152,
+        "sha256": "8e2a103f8632e8c0f4f077dce8c77089b47f586ed22f6b74a3547134c89ef15b",
+        "entry": "techbranchv.dds",
+        "offset": 39283436
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 464,
+          "sha256": "e004b476cf5ea5878fd1e55dc18a01dff4374f4e621fe309979fa8519162e402",
+          "entry": "techbranchv-index.dds",
+          "offset": 121496984
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC001",
+      "alphaMode": "straight"
+    },
+    "techtreemeterback.dds": {
+      "url": "/ui-preview/textures/techtreemeterback.png",
+      "outputPath": "static/ui-preview/textures/techtreemeterback.png",
+      "sha256": "ef35f43791f4513c572f8f54e787d06657f5c8ac5243f7e3ec3b2daeaefb7fb0",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 27120,
+        "sha256": "416b27aeface2b086fde37f6848bf14cabb792a91680f29966a33f98ecca2033",
+        "entry": "techtreemeterback.dds",
+        "offset": 49475616
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/UITextures.fpk",
+          "layer": "base",
+          "size": 8320,
+          "sha256": "c5ecb3e32076cf7266ef56889079eff74e6f278670131d98dd3b6d8c48ed25e8",
+          "entry": "techtreemeterback-index.dds",
+          "offset": 145244572
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC002",
+      "alphaMode": "straight"
+    },
+    "techtreemeterframe.dds": {
+      "url": "/ui-preview/textures/techtreemeterframe.png",
+      "outputPath": "static/ui-preview/textures/techtreemeterframe.png",
+      "sha256": "c56bedd5b226be27efb17472badd5ecb4d9b9748a1c1c82bd7bc58d96440d140",
+      "width": 128,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 54400,
+        "sha256": "08c7bd55f5a659bec3055aa160a2eb287a269426eaf7a7d48fd9c353c25129ca",
+        "entry": "techtreemeterframe.dds",
+        "offset": 39411588
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 2176,
+          "sha256": "9d1cc248a9c0be2bde255f001103a9dcfc8c0943774baf98456cf069f4ffb2e3",
+          "entry": "techtreemeterframe-index.dds",
+          "offset": 121505076
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "top1024icontrim.dds": {
+      "url": "/ui-preview/textures/top1024icontrim.png",
+      "outputPath": "static/ui-preview/textures/top1024icontrim.png",
+      "sha256": "1b36d5119bf6d2400d8d9550b430af8f804a891f6abc5d459b248ea75e9aa7f6",
+      "width": 420,
+      "height": 128,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 157376,
+        "sha256": "f1597cb3e7513b2f17b01ec5dae88bddbab3a255392fed5d7be9166a41e58db4",
+        "entry": "top1024icontrim.dds",
+        "offset": 39465988
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 6848,
+          "sha256": "a70816890b28784b1a1735b399af9c72493508fd27bc68934f0dd34b2683bce6",
+          "entry": "top1024icontrim-index.dds",
+          "offset": 121507252
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
+    "verticaltrim.dds": {
+      "url": "/ui-preview/textures/verticaltrim.png",
+      "outputPath": "static/ui-preview/textures/verticaltrim.png",
+      "sha256": "5f77057047eeb533f83ce7a92dacb4f2daa4ce5bfdd6e75f80c6ecfd7d691754",
+      "width": 8,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 1488,
+        "sha256": "0b00cb11105644f1407cf4efaa3a6356491b8646ba8a706da58aafe256454c43",
+        "entry": "verticaltrim.dds",
+        "offset": 44777764
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "windowgrid27.dds": {
+      "url": "/ui-preview/textures/windowgrid27.png",
+      "outputPath": "static/ui-preview/textures/windowgrid27.png",
+      "sha256": "8294c62811ebe66756310250c2fbabc8212714a17efe136b74b1e38e441e2597",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 5588,
+        "sha256": "76a7728cfb161d5fe7fe85bea83a80f0e42c5a04a24d657a16463107d9323a3f",
+        "entry": "windowgrid27.dds",
+        "offset": 44779252
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "windowgrid27black.dds": {
+      "url": "/ui-preview/textures/windowgrid27black.png",
+      "outputPath": "static/ui-preview/textures/windowgrid27black.png",
+      "sha256": "46211385e26a11a3d4c89657a8982588622e32226b89ebcb1c2dcbefa6ee6fa1",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 5588,
+        "sha256": "85a307fe59ed78549e42e740a399e86134cebab675ed7438827af103c3d61556",
+        "entry": "windowgrid27black.dds",
+        "offset": 44784840
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "windowgrid27gold.dds": {
+      "url": "/ui-preview/textures/windowgrid27gold.png",
+      "outputPath": "static/ui-preview/textures/windowgrid27gold.png",
+      "sha256": "c023d8c4fea08eb74f8272d226e8373d2f6eaceeb35f52052909e783b4edc727",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/UITextures.fpk",
+        "layer": "base",
+        "size": 5588,
+        "sha256": "5bc9a32af309f441fc5954e1a159f0cda0d77873d340a97a7dbff3d9eb1f6b65",
+        "entry": "windowgrid27gold.dds",
+        "offset": 56174132
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "windowhlgrid27.dds": {
+      "url": "/ui-preview/textures/windowhlgrid27.png",
+      "outputPath": "static/ui-preview/textures/windowhlgrid27.png",
+      "sha256": "d197fe47d64c1baf154c0c276f36cd82a2e29415ed44bb40b3e256c840b1cfe7",
+      "width": 32,
+      "height": 32,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 5588,
+        "sha256": "959bfa78b53b270f1bae4748bac2aac8568c7847120fad141eb232ffd9164d55",
+        "entry": "windowhlgrid27.dds",
+        "offset": 44790428
+      },
+      "dependencies": [],
+      "format": "raw32",
+      "firaxisType": "COLOR",
+      "alphaMode": "straight"
+    },
+    "wonderpopuptop300.dds": {
+      "url": "/ui-preview/textures/wonderpopuptop300.png",
+      "outputPath": "static/ui-preview/textures/wonderpopuptop300.png",
+      "sha256": "68d7c8625852837415952747faf1f982868e022c6fde2a7862ca4c5a8e12f045",
+      "width": 300,
+      "height": 120,
+      "source": {
+        "kind": "fpk",
+        "path": "Resource/DX9/Expansion2UITextures.fpk",
+        "layer": "Expansion2",
+        "size": 104960,
+        "sha256": "e87d27615eefc8814d4b8634d9fee0633c69a68ecb0635d91c00d7ec5154c48d",
+        "entry": "wonderpopuptop300.dds",
+        "offset": 40353320
+      },
+      "dependencies": [
+        {
+          "kind": "fpk",
+          "path": "Resource/DX9/Expansion2UITextures.fpk",
+          "layer": "Expansion2",
+          "size": 4628,
+          "sha256": "5efa3aa1c48afe15499510c5e994cf38c32cf478677047bc7b784246404f0226",
+          "entry": "wonderpopuptop300-index.dds",
+          "offset": 121898940
+        }
+      ],
+      "format": "raw32",
+      "firaxisType": "BC004",
+      "alphaMode": "straight"
+    },
     "leaderportraits64_expansion.dds": {
       "url": "/ui-preview/textures/leaderportraits64_expansion.png",
       "outputPath": "static/ui-preview/textures/leaderportraits64_expansion.png",
@@ -17039,6 +20097,10 @@
       "sha256": "13607c8427bea649663ced5a216593c5e251981ef7e5b5c1f925fd982311048c",
       "size": 128219376
     },
+    "Resource/DX9/StrategicViewTextures.fpk": {
+      "sha256": "5b46a9239553187d68e3909774eed838d5ce80cd21ad1925e489b3866d74047d",
+      "size": 11055992
+    },
     "Resource/DX9/UITextures.fpk": {
       "sha256": "4d80faba3cd32ae6584444d6bddfda5ba479671a48bafbd7d259a94b2ab17a82",
       "size": 162125240
@@ -17050,7 +20112,7 @@
   },
   "generator": {
     "path": "scripts/extract-ui-preview-assets.py",
-    "sha256": "98324eeb1cf565965ded34fd09bdbaae913efbb866549986de76b3e68a5bb345"
+    "sha256": "3e768383910366ad1fd96831172eae848e35d9cdbc4fdfc9b50e28093eec23a4"
   },
   "references": [
     {

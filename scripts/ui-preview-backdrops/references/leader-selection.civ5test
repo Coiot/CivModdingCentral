@@ -1,0 +1,16 @@
+wait 400
+click /FrontEnd/MainMenu/SinglePlayerButton
+wait 30
+click /FrontEnd/MainMenu/SinglePlayerScreen/GameSetupButton
+wait 30
+expect-visible /FrontEnd/MainMenu/SinglePlayerScreen/GameSetupScreen/AdvancedButton
+click /FrontEnd/MainMenu/SinglePlayerScreen/GameSetupScreen/AdvancedButton
+wait 100
+move 1100,540
+screenshot closed
+tree 5
+click /FrontEnd/MainMenu/SinglePlayerScreen/GameSetupScreen/AdvancedSetup/CivPulldown
+wait 60
+screenshot opened
+wait 2
+end

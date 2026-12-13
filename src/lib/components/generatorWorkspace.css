@@ -1,0 +1,363 @@
+.wizard-page.reference-page {
+	--ref: var(--surface-generator-accent);
+	--ref-panel: #1d1a21;
+	--ref-head: #2b2334;
+	--ref-line: #403747;
+	--ref-edge: #594565;
+	--ref-field: #121115;
+	--ref-wash: #3e2d52;
+	--ref-muted: #ccc4d4;
+	--accent: var(--ref);
+}
+.reference-page.wizard-page .ref-board {
+	grid-template-columns: minmax(0, 1fr);
+}
+.wizard-page .ref-content {
+	display: grid;
+	gap: 1.3rem;
+	grid-template-columns: minmax(0, 1fr);
+}
+.wizard-page .generator-tabs.ref-tool {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.4rem;
+	padding: 0.45rem;
+}
+.wizard-page .generator-tabs.ref-tool a {
+	display: grid;
+	text-align: left;
+	justify-content: start;
+	align-content: center;
+	grid-template-columns: minmax(0, 1fr);
+	font-size: 1.07rem;
+	gap: 0.3rem;
+	padding: 0.85rem 1rem;
+	border-radius: 0.85rem;
+}
+.wizard-page .generator-tabs small {
+	color: var(--ref-muted);
+	font-weight: 450;
+	font-size: 0.86rem;
+}
+.wizard-page .generator-tabs svg {
+	display: none;
+}
+.wizard-page .generator-tabs.ref-tool a[aria-current] {
+	border-color: var(--ref);
+	color: var(--ref);
+	background: linear-gradient(110deg, var(--ref-wash), var(--ref-head));
+}
+.wizard-page .generator-tabs.ref-tool a:hover {
+	background-color: var(--ref-head);
+	text-decoration: none;
+}
+.wizard-page .project-bar {
+	background: linear-gradient(110deg, var(--ref-head), var(--ref-panel));
+	border-radius: 1.1rem 1.1rem 0 0;
+	border-bottom: 1px solid var(--ref-line);
+	padding: 0.8rem 1.3rem;
+}
+.wizard-page .project-bar h2 {
+	font-size: 1.3rem;
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.wizard-page .project-bar h2 span {
+	margin-left: 0.26rem;
+}
+.wizard-page .workbench details[open] > summary::before {
+	content: "−";
+}
+.wizard-page .project-bar h2 span,
+.wizard-page .project-bar small {
+	color: var(--ref-muted);
+	font-weight: 450;
+}
+.wizard-page .project-options {
+	position: relative;
+	z-index: 3;
+}
+.wizard-page .project-options summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.9rem;
+	padding: 0.55rem 0.25rem;
+	white-space: nowrap;
+}
+.wizard-page .project-options summary:before {
+	display: none;
+}
+.wizard-page .project-options > div {
+	position: absolute;
+	top: calc(100% + 0.65rem);
+	right: 0;
+	display: grid;
+	min-width: 14rem;
+	padding: 0.4rem;
+	background: var(--ref-head);
+	border: 1px solid var(--ref-edge);
+	box-shadow: 0 8px 18px #0008;
+	border-radius: 0.7rem;
+}
+.wizard-page .project-options button {
+	justify-content: start;
+	padding: 0.65rem;
+}
+.wizard-page .workbench {
+	min-width: 0;
+}
+.wizard-page .workspace-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.15rem;
+	padding: 1.3rem;
+}
+.wizard-page :is(.workbench, .ref-dialog) :is(.primary, button.primary, a.primary) {
+	background: var(--ref);
+	color: var(--ref-field);
+	padding: 0.65rem 1rem;
+	text-decoration: none;
+}
+.wizard-page .workbench .primary:hover {
+	background: #e4cdff;
+	color: var(--ref-field);
+}
+.wizard-page .workbench summary {
+	cursor: pointer;
+	font-weight: 700;
+}
+.wizard-page .workspace-body p,
+.wizard-page dialog p {
+	color: var(--ref-muted);
+	line-height: 1.5;
+	font-size: 0.94rem;
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.wizard-page dialog p {
+	margin: 1rem 0;
+}
+.wizard-page .gen-stack {
+	display: grid;
+	gap: 0.95rem;
+	align-content: start;
+	grid-template-columns: minmax(0, 1fr);
+}
+.wizard-page .gen-cols {
+	display: grid;
+	gap: 1.3rem;
+	align-items: start;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wizard-page .gen-fields {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	align-items: start;
+}
+.wizard-page .field {
+	display: grid;
+	gap: 0.4rem;
+	min-width: 0;
+	font-size: 0.94rem;
+	font-weight: 650;
+}
+.wizard-page .field small,
+.wizard-page .gen-note {
+	color: var(--ref-muted);
+	font-size: 0.87rem;
+	font-weight: 450;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+.wizard-page .field code,
+.wizard-page .workbench .identifier {
+	color: var(--ref);
+	font-size: 0.83rem;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+.wizard-page .workbench :is(.field, .gen-section, .gen-stack) :is(input, textarea, select):where(:not([type="checkbox"], [type="range"], [type="color"])) {
+	width: 100%;
+	background-color: var(--ref-field);
+	border: 1px solid var(--ref-edge);
+	border-radius: 0.6rem;
+	padding: 0.68rem 0.8rem;
+	font-size: 0.95rem;
+	line-height: 1.4;
+	font-weight: 450;
+	color: var(--ink);
+}
+.wizard-page .workbench .field select {
+	padding-inline-end: 2rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.wizard-page .workbench .field textarea {
+	min-height: 10rem;
+	font-family: var(--ref-mono);
+	line-height: 1.6;
+	resize: vertical;
+}
+.wizard-page .workbench .field [aria-invalid="true"] {
+	border-color: #f4a998;
+}
+.wizard-page .workbench :is(.primary, .ref-btn, .ref-link, .ref-copy) {
+	cursor: pointer;
+}
+.wizard-page .workbench :is(.ref-btn, .ref-link)[aria-current],
+.wizard-page .workbench .ref-btn[aria-pressed="true"] {
+	background: var(--ref-wash);
+	border-color: var(--ref);
+	color: var(--ref);
+}
+.wizard-page .workbench .schema-link {
+	font-size: 0.87rem;
+	color: #afdaff;
+	font-weight: 650;
+}
+.wizard-page .gen-section {
+	min-width: 0;
+	scroll-margin: 1rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.85rem;
+	align-content: start;
+	border-top: 1px solid var(--ref-line);
+	padding-top: 1rem;
+}
+.wizard-page .workbench :is(input, textarea, select, [tabindex]) {
+	scroll-margin: 1.5rem;
+}
+.wizard-page .check-label {
+	display: inline-flex;
+	gap: 0.5rem;
+	align-items: center;
+	font-size: 0.94rem;
+	cursor: pointer;
+}
+.wizard-page .check-label input {
+	accent-color: var(--ref);
+	margin: 0;
+	inline-size: 1.02rem;
+	block-size: 1.02rem;
+}
+.wizard-page .workbench .form-error {
+	font-size: 0.88rem;
+	color: #ffc2ac;
+}
+.wizard-page .workbench .ref-row h3 {
+	font-size: 1.2rem;
+}
+.wizard-page .workbench .subpanel {
+	padding: 1rem;
+	min-width: 0;
+	border: 1px solid var(--ref-line);
+	background: #0002;
+	border-radius: 0.9rem;
+}
+@media (max-width: 1050px) {
+	.wizard-page .generator-tabs.ref-tool {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.wizard-page .gen-cols {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 760px) {
+	.wizard-page.show-detail .generator-tabs.ref-tool {
+		display: none;
+	}
+	.wizard-page .generator-tabs.ref-tool {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.wizard-page .project-options > div {
+		max-width: calc(100vw - 4rem);
+		min-width: min(13rem, calc(100vw - 4rem));
+	}
+	.wizard-page .project-bar > .ref-line:last-child {
+		width: 100%;
+		justify-content: space-between;
+	}
+	.wizard-page .generator-tabs.ref-tool a {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.wizard-page .generator-tabs svg {
+		display: block;
+		grid-column: 2;
+		grid-row: 1/3;
+	}
+	.wizard-page .workspace-body,
+	.wizard-page .project-bar {
+		padding: 0.9rem;
+	}
+	.wizard-page .workspace-body {
+		gap: 0.85rem;
+	}
+	.wizard-page .ref-content {
+		gap: 0.6rem;
+	}
+	.wizard-page .ref-board .ref-mobile {
+		justify-self: start;
+		margin: 0;
+	}
+	.wizard-page .workbench .subpanel {
+		padding: 0.75rem;
+	}
+	.wizard-page .workbench :is(.field, .gen-stack) :is(input, select, textarea) {
+		font-size: 1rem;
+	}
+}
+
+.wizard-page .generator-guide {
+	padding: clamp(.9rem, 2vw, 1.3rem);
+}
+.generator-guide h2 {
+	margin: 0;
+	font-size: 1.3rem;
+}
+.generator-guide p {
+	max-width: 95ch;
+	color: var(--ref-muted);
+	line-height: 1.5;
+	margin: .4rem 0 1rem;
+}
+.generator-guide .guide-lists {
+	display: grid;
+	gap: .9rem;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.guide-lists > div {
+	padding: .9rem 1rem;
+	border: 1px solid var(--ref-edge);
+	background: color-mix(in srgb, var(--ref-head) 60%, var(--ref-panel));
+	border-radius: .85rem;
+}
+.wizard-page .generator-guide .guide-lists h3 {
+	margin: 0;
+	font: 800 .87rem/1.4 var(--font-body);
+	text-transform: uppercase;
+	letter-spacing: .08em;
+	color: var(--surface-generator-highlight-strong);
+}
+.guide-lists ul {
+	display: grid;
+	gap: .42rem;
+	margin: .5rem 0 0;
+	padding-left: 1.1rem;
+	line-height: 1.42;
+	overflow-wrap: anywhere;
+}
+.guide-lists li::marker {
+	color: var(--ref);
+}
+.wizard-page .generator-guide a.ref-link {
+	margin-top: .35rem;
+	padding: .15rem 0;
+}
+@media (max-width: 760px) {
+	.generator-guide .guide-lists {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

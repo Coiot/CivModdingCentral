@@ -1,0 +1,317 @@
+html:has(.religion-dialog) { scrollbar-gutter: stable; }
+html:has(.religion-dialog[open]) { overflow: hidden; }
+
+.religions {
+	--line: var(--surface-support-border);
+	--green: var(--surface-support-highlight);
+	--soft: color-mix(in srgb, var(--green) 12%, var(--control-bg));
+	--strong: color-mix(in srgb, var(--green) 55%, var(--line));
+	--button-hover-bg: var(--soft);
+	--button-hover-border: var(--strong);
+	display: grid;
+	grid-template-columns: minmax(0,1fr);
+	gap: 1.2rem;
+	color: var(--ink);
+
+	& :where(h1,h2,p,dl,dd) { margin: 0; }
+	& :where(button,select) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: .4rem;
+		border: 1px solid var(--line);
+		background: var(--control-bg);
+		padding: .55rem .78rem;
+		border-radius: .55rem;
+		color: var(--ink);
+		cursor: pointer;
+		font: 700 .88rem/1.25 var(--font-body);
+		min-height: 2.55rem;
+		min-width: 0;
+	}
+	& button:disabled { opacity: .42; cursor: default; }
+	& button:not(:disabled):hover { transform: none; }
+	& :is(button,select,input):focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+	& button:is([aria-pressed=true],.filter-toggle[aria-expanded=true]) {
+		color: var(--green);
+		border-color: var(--strong);
+		background: var(--soft);
+	}
+	& small { font: 500 .82rem/1.35 var(--font-body); color: var(--muted-ink); }
+	& code { font: .82rem/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+	& mark { color: var(--surface-support-highlight-strong); background: color-mix(in srgb,var(--green) 21%, transparent); border-radius: .16em; }
+	& svg { flex: none; }
+	& .page-head, & .collection, & .control-row, & .modes, & .pack-nav, & .jumps, & .counts, & .pack-buttons,
+	& .detail-head, & .actions, & .detail-tabs, & footer, & .steps { display: flex; gap: .5rem; align-items: center; }
+	& .page-head { justify-content: space-between; flex-wrap: wrap; gap: .85rem; }
+	& .collection button { background-color: transparent; }
+
+	& .toolbar {
+		position: sticky;
+		top: 0;
+		z-index: 7;
+		padding: .82rem;
+		background: linear-gradient(115deg, var(--surface-support-panel), var(--panel-bg)), var(--bg-grad-a);
+		border: 1px solid var(--line);
+		box-shadow: 0 4px 14px #0003;
+		border-radius: .9rem;
+	}
+	& .lookup { position: relative; flex: 1; min-width: 0; }
+	& .lookup input {
+		border: 1px solid var(--line);
+		border-radius: .6rem;
+		min-width: 0;
+		width: 100%;
+		appearance: none;
+		font: inherit;
+		padding: .65rem 2.6rem;
+		color: var(--ink);
+		background: var(--input-bg);
+	}
+	& .lookup input::-webkit-search-cancel-button { display: none; }
+	& .lookup > :is(svg,kbd,button) { position: absolute; top: 50%; translate: 0 -50%; color: var(--muted-ink); }
+	& .lookup > svg { left: .8rem; pointer-events: none; }
+	& .lookup > kbd { right: .7rem; pointer-events: none; border-radius: .35rem; padding: .06rem .42rem; border: 1px solid var(--line); }
+	& .lookup > button { right: .15rem; background: transparent; border: none; font-size: 1.25rem; width: 2.3rem; min-height: 2.3rem; }
+	& #religion-options {
+		position: absolute;
+		top: calc(100% + .35rem);
+		inset-inline: 0;
+		z-index: 3;
+		background: var(--bg-grad-a);
+		padding: .35rem;
+		border: 1px solid var(--line);
+		border-radius: .7rem;
+		max-height: 40dvh;
+		overflow: auto;
+		overscroll-behavior: contain;
+		box-shadow: 0 12px 30px #0008;
+	}
+	& #religion-options button { background: transparent; border-color: transparent; text-align: left; justify-content: flex-start; width: 100%; padding: .42rem; }
+	& #religion-options [aria-selected=true] { background: var(--soft); }
+	& #religion-options .symbol { width: 2.6rem; }
+	& #religion-options small { display: block; }
+	& #religion-options code { margin-left: auto; color: var(--green); }
+	& .filters { padding: .8rem 0 .1rem; }
+	& .pack-buttons { flex-wrap: wrap; gap: .32rem; }
+	& .pack-buttons button { font-size: .82rem; padding: .42rem .6rem; min-height: 2.1rem; }
+	& .filters label { display: flex; align-items: center; gap: .4rem; margin-bottom: .75rem; font-size: .88rem; cursor: pointer; width: fit-content; }
+	& .filters input { accent-color: var(--green); width: 1rem; height: 1rem; }
+	& .pack-nav { padding-top: .65rem; }
+	& .counts { margin-right: auto; font-size: .88rem; font-weight: 700; }
+	& .pack-nav :is(button,select) { min-height: 2.18rem; padding: .38rem .6rem; font-size: .82rem; }
+	& .pack-nav .clear, & .related, & .helper { color: var(--green); background: transparent; border-color: transparent; }
+	& .jumps select { color: var(--green); max-width: 21rem; text-overflow: ellipsis; }
+	& .square { width: 2.2rem; padding: .15rem; font: 600 1.25rem/1 var(--font-body); }
+	& .pack-nav .square { font-size: 1.2rem; }
+	& .pack-panel, & .religion-card { scroll-margin-top: calc(var(--bar-height) + .75rem); }
+	& .pack-panel { margin-top: 1rem; }
+	& .pack-panel h2 button {
+		--button-hover-bg: transparent;
+		--button-hover-border: transparent;
+		text-align: left;
+		justify-content: flex-start;
+		width: 100%;
+		font: 700 1.35rem/1.25 var(--font-heading);
+		gap: .75rem;
+		background: transparent;
+		border: none;
+		padding: .45rem 0;
+	}
+	& .pack-panel h2 button:hover { color: var(--green); box-shadow: none; }
+	& .pack-panel h2 small { padding: .18rem .48rem; border-radius: .5rem; background: var(--control-bg); white-space: nowrap; font-weight: 700; }
+	& .pack-panel .extra { color: var(--green); background: var(--soft); }
+	& .indicator { margin-left: auto; font: 600 1.5rem/1 var(--font-body); color: var(--muted-ink); padding-inline: .4rem; }
+	& .empty { display: grid; justify-items: center; gap: .75rem; padding: 2.5rem 1rem; text-align: center; }
+	& .empty h2 { font-size: 1.25rem; }
+	& .empty p { color: var(--muted-ink); }
+	& .religion-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill,minmax(min(100%,19.5rem),1fr));
+		gap: .75rem;
+		margin-top: .44rem;
+	}
+	& .religion-card {
+		--tile: 4.6rem;
+		position: relative;
+		display: grid;
+		grid-template-columns: var(--tile) minmax(0,1fr) 2.1rem;
+		grid-template-rows: auto auto;
+		gap: .16rem .7rem;
+		align-content: start;
+		padding: .82rem;
+		border: 1px solid var(--line);
+		border-radius: .85rem;
+		background: linear-gradient(125deg, var(--surface-support-panel),var(--panel-bg) 85%);
+		min-width: 0;
+	}
+	& .religion-card:is(:hover,:focus-within,:target) { border-color: var(--strong); }
+	& .open-entry {
+		--button-hover-bg: transparent;
+		display: grid;
+		grid-column: 1/-1;
+		grid-row: 1/3;
+		grid-template-columns: subgrid;
+		grid-template-rows: subgrid;
+		gap: inherit;
+		text-align: left;
+		background: transparent;
+		padding: 0;
+		border: none;
+	}
+	& .open-entry::after { content: ""; position: absolute; inset: 0; border-radius: .85rem; }
+	& .open-entry:hover { box-shadow: none; }
+	& .entry-name { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; font: 700 1.1rem/1.25 var(--font-heading); }
+	& .tile {
+		grid-row: 1/-1;
+		grid-column: 1;
+		display: grid;
+		place-items: center;
+		width: var(--tile);
+		aspect-ratio: 1;
+		border-radius: .8rem;
+		border: 1px solid var(--line);
+		background: linear-gradient(145deg,var(--soft), var(--surface-support-panel));
+	}
+	& .symbol {
+		display: block;
+		flex: none;
+		width: 92%;
+		aspect-ratio: 1;
+		background: var(--surface-support-highlight-strong);
+		mask: var(--sheet) var(--position) / var(--size) no-repeat;
+	}
+	& .identifier, & .star, & .copy-link, & .close-entry {
+		position: relative;
+		border: 1px solid transparent;
+		background: transparent;
+		color: var(--muted-ink);
+		padding: .3rem;
+		min-height: 2.1rem;
+	}
+	& .star, & .close-entry { width: 2.1rem; flex: none; }
+	& button.star[aria-pressed=true] { background: transparent; border-color: transparent; }
+	& .religion-card .star { grid-column: 3; grid-row: 1; }
+	& .identifier {
+		grid-column: 2/-1;
+		grid-row: 2;
+		justify-content: flex-start;
+		gap: .5rem;
+		color: var(--surface-support-highlight-strong);
+		text-align: left;
+		width: fit-content;
+		max-width: 100%;
+		border-radius: .4rem;
+		padding-inline: .2rem;
+		margin-left: -.2rem;
+	}
+	& .identifier svg { color: var(--muted-ink); }
+	& .reason, & .summary { grid-column: 1/-1; margin-top: .48rem; overflow-wrap: anywhere; font-size: .87rem; color: var(--muted-ink); }
+	& .reason strong { color: var(--green); margin-right: .25rem; }
+	& .summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+	& .religion-grid.list { grid-template-columns: minmax(0,1fr); gap: .36rem; }
+	& .list .religion-card { --tile: 3.3rem; grid-template-columns: 1fr 1.15fr 1fr 2.2rem; grid-template-rows: auto; padding: .44rem .75rem; align-items: center; border-radius: .65rem; }
+	& .list .open-entry { grid-column: 1; grid-row: 1; grid-template-columns: var(--tile) minmax(0,1fr); }
+	& .list .identifier { grid-column: 2; grid-row: 1; }
+	& .list .star { grid-column: 4; }
+	& .list .pack-name { grid-column: 3; grid-row: 1; font-size: .84rem; color: var(--muted-ink); }
+	& .list .entry-name { font-size: 1rem; }
+	& .list :is(.summary,.reason) { margin: 0 0 .38rem calc(var(--tile) + .7rem); border: 0; padding: 0; }
+
+	& .religion-dialog {
+		--tile: 4.9rem;
+		margin: auto;
+		padding: 0;
+		width: min(42rem,calc(100vw - 2rem));
+		max-height: min(46rem,88dvh);
+		background: linear-gradient(120deg,var(--surface-support-panel),var(--panel-bg)),var(--bg-grad-a);
+		border: 1px solid var(--strong);
+		border-radius: .95rem;
+		color: var(--ink);
+		box-shadow: 0 16px 64px #0009;
+	}
+	& .religion-dialog[open] { display: flex; flex-direction: column; }
+	& .religion-dialog::backdrop { background: rgb(0 0 0 / .68); }
+	& .detail-head { padding: 1.1rem 1rem .88rem 1.2rem; gap: .85rem; }
+	& .detail-head .tile { flex: none; }
+	& .detail-title { flex: 1; overflow-wrap: anywhere; }
+	& .detail-title h2 { font: 700 1.47rem/1.2 var(--font-heading); margin-top: .24rem; }
+	& .actions { gap: .25rem; }
+	& .actions button { min-height: 2.4rem; }
+	& .copy-link { padding-inline: .5rem; }
+	& .close-entry { font-size: 1.45rem; font-weight: 500; }
+	& .detail-tabs { padding: 0 1.2rem .85rem; border-bottom: 1px solid var(--line); }
+	& .detail-tabs button { min-height: 2.3rem; }
+	& .dialog-body { padding: .4rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+	& dl > div { display: grid; grid-template-columns: minmax(8rem,1fr) minmax(0,2.4fr); gap: .5rem; padding: .63rem 0; align-items: baseline; }
+	& dl > div + div { border-top: 1px solid var(--line); }
+	& dt { color: var(--muted-ink); font-size: .88rem; }
+	& dd { font-size: .92rem; overflow-wrap: anywhere; }
+	& dd small { display: block; margin-top: .28rem; }
+	& dd .identifier { display: flex; min-height: 2rem; }
+	& dd code { font-size: .91rem; }
+	& .redirect dt { color: var(--green); font-weight: 700; }
+	& .related { padding: .2rem 0; min-height: 1.9rem; }
+	& .pedia { white-space: pre-line; line-height: 1.58; padding: .6rem 0; }
+	& footer { justify-content: space-between; padding: .75rem 1.1rem; border-top: 1px solid var(--line); }
+	& .helper { padding-inline: .3rem; }
+	& .steps { flex: none; font-size: .88rem; font-variant-numeric: tabular-nums; color: var(--muted-ink); }
+
+	@media (max-width: 900px) {
+		& .modes span, & .filter-toggle span, & .lookup kbd, & #religion-options code { display: none; }
+		& .control-row, & .modes, & .jumps, & .pack-nav, & .counts { gap: .32rem; }
+		& .control-row button { min-height: 2.65rem; min-width: 2.65rem; padding: .42rem; }
+		& .lookup input { padding-right: .7rem; }
+		& .lookup input:not(:placeholder-shown) { padding-right: 2rem; }
+		& .jumps { flex: 1; min-width: 0; }
+		& .jumps select { flex: 1; max-width: none; }
+		& .list .religion-card { grid-template-columns: 1fr 1fr 2.2rem; }
+		& .list .pack-name { display: none; }
+		& .list .star { grid-column: 3; }
+	}
+	@media (max-width: 680px) {
+		& .toolbar { padding: .55rem; }
+		& .control-row:has(input:focus) :is(.modes,.filter-toggle) { display: none; }
+		& .lookup input { text-overflow: ellipsis; }
+		& .lookup input:not(:placeholder-shown) { padding-right: 2.6rem; }
+		& .pack-nav { flex-wrap: wrap; padding-top: .45rem; }
+		& .counts { flex: 1; font-size: .8rem; flex-wrap: wrap; }
+		& .jumps { order: 3; flex-basis: 100%; }
+		& .pack-nav :is(button,select), & .pack-buttons button { min-height: 2.38rem; }
+		& .pack-nav .square, & .star, & .close-entry { width: 2.4rem; min-height: 2.4rem; }
+		& .pack-nav .clear { padding: .2rem; }
+		& .filters { max-height: 32dvh; overflow-y: auto; }
+		& .pack-panel h2 button { font-size: 1.09rem; gap: .42rem; }
+		& .pack-panel h2 small { font-size: .74rem; }
+		& .religion-card { --tile: 4.15rem; padding: .65rem; grid-template-columns: var(--tile) minmax(0,1fr) 2.4rem; }
+		& .list .religion-card { --tile: 3rem; grid-template-columns: var(--tile) minmax(0,1fr) 2.4rem; grid-template-rows: auto auto; padding: .35rem .5rem; row-gap: 0; }
+		& .list .open-entry { grid-column: 1/3; grid-row: 1/3; }
+		& .list .star { grid-row: 1; }
+		& .list .identifier { grid-column: 2/-1; }
+		& .list .identifier { grid-row: 2; padding-block: .1rem; min-height: 1.9rem; }
+		& .list .identifier code { font-size: .76rem; }
+		& .religion-dialog {
+			--tile: 3.5rem;
+			inset: 0;
+			width: 100%;
+			max-width: 100%;
+			height: 100dvh;
+			max-height: 100dvh;
+			border: none;
+			border-radius: 0;
+		}
+		& .detail-head { gap: .5rem; padding: max(1rem,env(safe-area-inset-top)) .6rem .85rem .9rem; }
+		& .detail-title h2 { font-size: 1.1rem; }
+		& .detail-title small { font-size: .78rem; }
+		& .actions { gap: 0; }
+		& .copy-link span { display: none; }
+		& .detail-tabs { padding: 0 .75rem .7rem; gap: .3rem; }
+		& .detail-tabs button { flex: auto; min-height: 2.6rem; font-size: .83rem; padding-inline: .3rem; }
+		& .dialog-body { flex: 1; padding: .5rem 1rem; }
+		& dl > div { grid-template-columns: minmax(0,1fr); gap: .22rem; }
+		& dd .identifier { min-height: 2.35rem; }
+		& footer { flex-wrap: wrap; justify-content: center; padding: .55rem .8rem max(.75rem,env(safe-area-inset-bottom)); }
+		& .steps { justify-content: space-between; width: 100%; }
+		& .steps button { width: 3rem; }
+	}
+}

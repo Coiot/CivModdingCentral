@@ -5572,8 +5572,8 @@
 			"displaySignature": "City:GetNumBuilding(BuildingTypes:eBuildingType)",
 			"summary": "Returns the current count of a specific building type in a city.",
 			"notes": [
-				"Use this to test whether a city already has a building before granting yields, promotions, or dummy-building side effects.",
-				"For most standard buildings the answer is 0 or 1, but dummy-building patterns can intentionally stack counts above one.",
+				"Check whether the city already has the building before granting yields, promotions, or effects from a dummy building.",
+				"Most buildings return 0 or 1. A city can have several copies of a dummy building.",
 				"If you only need a yes or no answer, City:IsHasBuilding is usually simpler to read."
 			],
 			"example": {
@@ -5583,13 +5583,13 @@
 			},
 			"gotchas": [
 				"The parameter is a BuildingType row ID, not a BuildingClass.",
-				"Dummy-building systems may legitimately return values greater than one.",
-				"If you care about stacked real-building counts specifically, City:GetNumRealBuilding is usually the clearer read."
+				"A dummy building can return a count greater than one.",
+				"Use City:GetNumRealBuilding to count only real copies of the building."
 			],
 			"relatedSchemaNotes": [
 				{
 					"table": "Buildings",
-					"note": "Look here first for per-building yield, specialist, and prerequisite data."
+					"note": "Check each building’s yields, specialists, and prerequisites here."
 				},
 				{
 					"table": "BuildingClasses",
@@ -6113,7 +6113,7 @@
 				"The return value is lightweight and easy to combine with Players[...] lookups or team checks."
 			],
 			"example": {
-				"summary": "Resolve the owner of a city object before applying a city-scoped effect.",
+				"summary": "Find the owner before applying an effect to the city.",
 				"code": "local pCity = UI.GetHeadSelectedCity()\nif pCity then\n\tlocal iOwner = pCity:GetOwner()\n\tif iOwner ~= -1 then\n\t\tprint(\"City owner:\", Players[iOwner]:GetName())\n\tend\nend",
 				"language": "lua"
 			},
@@ -7049,12 +7049,12 @@
 			"displaySignature": "City:GetReligiousMajority()",
 			"summary": "Returns the religion with the most followers in the city.",
 			"notes": [
-				"Use this when a city-level effect should track whichever religion currently has the most followers there.",
-				"This is a follower-count result, so it is a natural fit for majority-religion dummy buildings or conversion-sensitive city bonuses.",
+				"Use this when a city bonus depends on which religion has the most followers there.",
+				"Check the follower count before adding a dummy building or changing a bonus when a city converts.",
 				"If you need to branch on pantheons, remember they all share the same religion ID."
 			],
 			"example": {
-				"summary": "Refresh a city-only bonus when Buddhism has the most followers.",
+				"summary": "Refresh the city bonus when Buddhism has the most followers.",
 				"code": "local iReligion = city:GetReligiousMajority()\nlocal iRequiredReligion = GameInfoTypes.RELIGION_BUDDHISM\ncity:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_PILGRIM_HOSTEL, iReligion == iRequiredReligion and 1 or 0)",
 				"language": "lua"
 			},
@@ -7070,7 +7070,7 @@
 				},
 				{
 					"label": "Religion / Belief Condition Check",
-					"note": "Pattern companion for city-level religion gates, dummy buildings, and belief-aware rewards."
+					"note": "Check the city’s religion and beliefs before granting rewards or adding dummy buildings."
 				},
 				{
 					"label": "Religion Support",
@@ -14441,10 +14441,10 @@
 			"notes": [
 				"In UI code this is usually the local human player, and the usual next step is Players[Game.GetActivePlayer()].",
 				"This is a stable helper for frontend and in-game UI code that needs a player handle without already carrying one around.",
-				"It is also a common bridge into player-scoped methods like notifications, production lookups, and diplomacy UI."
+				"Use the player object to send notifications, check production, or open the diplomacy UI."
 			],
 			"example": {
-				"summary": "Resolve the active player object before calling other player-scoped helpers.",
+				"summary": "Get the active player object before calling other methods on it.",
 				"code": "local iPlayer = Game.GetActivePlayer()\nlocal pPlayer = Players[iPlayer]\nif pPlayer then\n\tprint(\"Active player ID:\", iPlayer)\nend",
 				"language": "lua"
 			},
@@ -14460,7 +14460,7 @@
 				},
 				{
 					"entryId": "game-event-playerdoturn-72",
-					"note": "Do not confuse active-player UI context with the per-player turn hook."
+					"note": "The UI has one active player. The turn hook runs for each player."
 				}
 			]
 		},
@@ -15314,13 +15314,13 @@
 			},
 			"gotchas": [
 				"The turn number is not the same thing as the displayed world year.",
-				"Do not confuse a turn counter with active-player UI context; many players can still be processed during the same turn."
+				"Several players can act during one turn. The turn counter alone cannot identify the active player."
 			],
 			"relatedSchemaNotes": [],
 			"seeAlso": [
 				{
 					"entryId": "game-event-playerdoturn-72",
-					"note": "Natural recurring hook for turn-indexed gameplay effects."
+					"note": "Use this hook for effects that depend on the turn number."
 				}
 			]
 		},
@@ -24021,9 +24021,9 @@
 			"displaySignature": "Player:CanTrain(UnitTypes:eUnit, bool:bContinue, bool:bTestVisible, bool:bIgnoreCost, bool:bIgnoreUniqueUnitStatus)",
 			"summary": "Checks whether a player is currently allowed to train a unit type under the present game state.",
 			"notes": [
-				"Use this before exposing custom production shortcuts or auto-queue logic that assumes the player can legally build a unit.",
-				"This is a player-wide validation, so it is a good fit for civ-wide rules, policy locks, and resource gate logic.",
-				"If you need city-specific availability checks, pair it with city production logic instead of relying on this call alone."
+				"Check whether the player can train the unit before adding production shortcuts or automatically queuing it.",
+				"This check covers the entire civilization. Use it for policy or resource requirements that apply to every city.",
+				"Check local production rules separately if availability varies by city."
 			],
 			"example": {
 				"summary": "Guard a UI action before trying to queue a unit for the active player.",
@@ -24031,7 +24031,7 @@
 				"language": "lua"
 			},
 			"gotchas": [
-				"The boolean flags materially change the answer, so do not cargo-cult a single flag set into every caller.",
+				"The flags can change the result. Choose them for the question each caller needs to answer.",
 				"A true result here does not mean a specific city can produce the unit this turn; city context may still block it."
 			],
 			"relatedSchemaNotes": [
@@ -24041,7 +24041,7 @@
 				},
 				{
 					"table": "UnitClasses",
-					"note": "Check class-level replacement relationships when a civ swaps one unit row for another."
+					"note": "Check the unit class when a civilization replaces a standard unit."
 				}
 			],
 			"seeAlso": [
@@ -25246,8 +25246,8 @@
 			"summary": "Returns an iterator over every city the player currently owns.",
 			"notes": [
 				"Use this when you need one or more city objects and already have the player.",
-				"The iterator yields City objects directly, so it is a common bridge into city-scoped logic without resolving city IDs first.",
-				"This is one of the most common patterns for per-city maintenance, dummy-building refreshes, and empire-wide checks."
+				"The iterator returns City objects, so you can work with each city directly without looking up its ID.",
+				"Use this to update each city, refresh dummy buildings, or check a condition across the empire."
 			],
 			"example": {
 				"summary": "Loop through every city a player owns and print its name.",
@@ -26879,12 +26879,12 @@
 			"displaySignature": "Player:GetCapitalCity()",
 			"summary": "Returns the player's current capital city object, or nil if the player no longer controls one.",
 			"notes": [
-				"Use this when a script needs a stable anchor city for notifications, wonder side effects, or empire-wide calculations that should start at the capital.",
+				"Use the capital as the starting point for notifications, wonder effects, or calculations across the empire.",
 				"This returns a City object directly, so it is often a cleaner first hop than resolving city IDs and then walking the player city list.",
 				"Pair it with nil checks because capitals can be lost, razed, or not yet founded in some scenario states."
 			],
 			"example": {
-				"summary": "Resolve the active player's capital before applying a capital-scoped effect.",
+				"summary": "Find the active player’s capital before applying an effect there.",
 				"code": "local iPlayer = Game.GetActivePlayer()\nlocal pPlayer = Players[iPlayer]\nlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\nif pCapital then\n\tprint(\"Capital city:\", pCapital:GetName())\n\tprint(\"Capital coordinates:\", pCapital:GetX(), pCapital:GetY())\nend",
 				"language": "lua"
 			},
@@ -26897,7 +26897,7 @@
 				},
 				{
 					"entryId": "player-addnotification-5",
-					"note": "Often paired with capital coordinates when sending map-tied notifications."
+					"note": "Use the capital’s coordinates to place a notification on the map."
 				}
 			]
 		},
@@ -42413,7 +42413,7 @@
 			"summary": "Returns an iterator over every unit the player currently owns.",
 			"notes": [
 				"Use this when you need one or more unit objects and already have the player.",
-				"The iterator yields Unit objects directly, so it is a common starting point for promotion refreshes, per-unit scans, and unique unit checks.",
+				"The iterator returns Unit objects. Use them to refresh promotions or check each unit for a unique ability.",
 				"This is especially useful when you want to inspect units by type without first collecting unit IDs."
 			],
 			"example": {
@@ -44354,7 +44354,7 @@
 			"summary": "Returns the owning player ID for a plot, or -1 when the plot is unowned.",
 			"notes": [
 				"Use this when territory ownership matters more than plot visibility or city assignment.",
-				"This is a useful bridge from map coordinates back into player-scoped logic after resolving a plot from an event hook.",
+				"Use this after finding a plot from an event’s coordinates to identify the player who owns it.",
 				"The return value is lightweight and easy to combine with Players[...] lookups or territory comparison checks."
 			],
 			"example": {
@@ -50503,16 +50503,16 @@
 			"displaySignature": "Team:IsHasTech(TechTypes:eTech)",
 			"summary": "Checks whether a team currently owns a specific technology.",
 			"notes": [
-				"Use this for empire-wide tech gates where team ownership matters more than one specific player handle.",
+				"Use this when a technology requirement applies to everyone on the team.",
 				"This is the right layer for rules that should apply to every member of a team once the tech is unlocked.",
-				"It pairs naturally with tech-triggered event hooks and schema lookups into the Technologies table."
+				"Pair this with events that fire when a team gains a technology and look up the corresponding Technologies row."
 			],
 			"example": {
-				"summary": "Check whether the active player's team has Writing before allowing a tech-gated effect.",
+				"summary": "Check whether the active player’s team has Writing before granting the effect.",
 				"code": "local iPlayer = Game.GetActivePlayer()\nlocal pPlayer = Players[iPlayer]\nlocal pTeam = pPlayer and Teams[pPlayer:GetTeam()]\nlocal iTech = GameInfoTypes.TECH_WRITING\nif pTeam and pTeam:IsHasTech(iTech) then\n\tprint(\"The active player's team already has Writing\")\nend",
 				"language": "lua"
 			},
-			"gotchas": ["This is a team-level check, not a player-level one.", "The parameter is a technology enum row ID, so missing custom tech rows should be validated before the call."],
+			"gotchas": ["This checks the technology for the whole team.", "The parameter is a technology enum row ID, so missing custom tech rows should be validated before the call."],
 			"relatedSchemaNotes": [
 				{
 					"table": "Technologies",
@@ -52320,7 +52320,7 @@
 			"displaySignature": "Unit:CanAirliftAt(Plot:pkPlot, int:x, int:y)",
 			"summary": "Tests whether a unit can airlift to the target location right now.",
 			"notes": [
-				"Use this as a validation before issuing scripted relocation behavior that depends on airport-style movement.",
+				"Check whether the unit can airlift before moving it by script.",
 				"The plot object and x or y coordinates together give you both the destination context and the map position the game will validate.",
 				"This is best used as a yes or no gate before you attempt any UI or mission follow-up."
 			],
@@ -52331,13 +52331,13 @@
 			},
 			"gotchas": [
 				"Airlift legality depends on both source and destination state, not just whether the coordinates are reachable on the map.",
-				"A false result does not explain which airport or unit-state rule blocked the move."
+				"A false result does not tell you which airport restriction or unit condition blocked the move."
 			],
 			"relatedSchemaNotes": [],
 			"seeAlso": [
 				{
 					"entryId": "game-getactiveplayer-44",
-					"note": "Useful when the airlift check is being driven from active-player UI code."
+					"note": "Use this for airlift checks in the active player’s UI."
 				}
 			]
 		},
@@ -59987,7 +59987,7 @@
 			"summary": "Pushes a mission command onto a unit's mission queue.",
 			"notes": [
 				"Use this when a script should issue a real unit mission instead of directly mutating state and hoping the UI catches up later.",
-				"The mission type controls how iData1 and iData2 are interpreted, so callers should keep mission-specific argument construction explicit.",
+				"The mission type determines the meaning of iData1 and iData2. Set both arguments explicitly for each mission.",
 				"This method is a strong fit for generated Lua helpers that need to append or replace standard unit orders."
 			],
 			"example": {
@@ -61178,11 +61178,11 @@
 			"parameterCount": 2,
 			"schemaTables": [],
 			"displaySignature": "GameEvents.CanDeclareWar(TeamTypes:eFromTeam, TeamTypes:eToTeam)",
-			"summary": "Team-level veto hook for whether one team can declare war on another team.",
+			"summary": "Decide whether one team may declare war on another.",
 			"notes": [
 				"Use this when diplomacy restrictions should apply before war is declared, not after the fact.",
-				"Because the hook works on team IDs, it is suitable for broad scenario rules and alliance-based restrictions.",
-				"This is a clean place to stop early-game wars, permanent peace rules, or scripted diplomacy locks."
+				"The hook uses team IDs, so it works well for scenario rules and restrictions based on alliances.",
+				"Use this to prevent wars early in the game, enforce permanent peace, or apply scripted restrictions on diplomacy."
 			],
 			"example": {
 				"summary": "Block declarations of war before a chosen turn threshold.",
@@ -61194,7 +61194,7 @@
 			"seeAlso": [
 				{
 					"entryId": "game-getgameturn-80",
-					"note": "Simple timing helper for scenario-style war locks."
+					"note": "Control when a scenario allows declarations of war."
 				},
 				{
 					"entryId": "team-ishastech-110",
@@ -61303,7 +61303,7 @@
 			"parameterCount": 3,
 			"schemaTables": ["UnitPromotions"],
 			"displaySignature": "GameEvents.CanHavePromotion(PlayerTypes:ePlayer, int:iUnit, PromotionTypes:ePromotion)",
-			"summary": "Unit-level veto hook for deciding whether a specific unit can receive a promotion.",
+			"summary": "Decide whether a unit can receive a particular promotion.",
 			"notes": [
 				"Use this to enforce custom promotion rules that depend on scenario logic, civ design, or special unit states.",
 				"The hook runs before the promotion is accepted, so it is a clean place to reject invalid promotion paths.",
@@ -61369,7 +61369,7 @@
 			"parameterCount": 4,
 			"schemaTables": ["UnitClasses", "Units"],
 			"displaySignature": "GameEvents.CanHaveUpgrade(PlayerTypes:ePlayer, int:iUnit, UnitClassTypes:eUnitClass, UnitTypes:eUnit)",
-			"summary": "Unit-level veto hook for whether a specific unit may upgrade into a target unit type and class.",
+			"summary": "Decide whether a unit may upgrade to a specific unit type and class.",
 			"notes": [
 				"Use this to enforce custom upgrade restrictions that depend on civ rules, scenarios, or temporary gameplay states.",
 				"The hook provides both the unit class and the target unit row, which makes it useful for unique unit replacement logic.",
@@ -61822,7 +61822,7 @@
 				},
 				{
 					"entryId": "game-makecircumnavigated-215",
-					"note": "Method trigger for the same world-state milestone."
+					"note": "Method that triggers the same change in the game."
 				}
 			]
 		},
@@ -61885,7 +61885,7 @@
 			"displaySignature": "GameEvents.CityBoughtPlot(PlayerTypes:ePlayer, int:iCity, int:iPlotX, int:iPlotY, bool:bGold, bool:bFaithOrCulture)",
 			"summary": "Hook fired after a city acquires a plot through gold, faith, or culture purchase logic.",
 			"notes": [
-				"Use this for city-level border-growth side effects, purchase tracking, or rewards that only care that a plot was bought.",
+				"Use this to track plot purchases, reward a purchase, or update the city when its borders grow.",
 				"The booleans help distinguish purchase pathways without requiring the hook to infer intent from the city state afterward.",
 				"If the purchase used gold, be careful about trusting the returned plot coordinates."
 			],
@@ -61896,8 +61896,8 @@
 			},
 			"gotchas": [
 				"The city parameter is a city ID, not a City object.",
-				"Because of a game bug, gold-bought plots can report the city tile coordinates instead of the purchased plot coordinates.",
-				"bFaithOrCulture only tells you the purchase came through the non-gold path; additional mod rules may still be needed to distinguish the exact source."
+				"A game bug can return the city’s coordinates for a plot bought with gold. Check the coordinates before changing the plot.",
+				"bFaithOrCulture tells you that the plot was acquired without gold. You may need additional checks to identify the exact source."
 			],
 			"relatedSchemaNotes": [],
 			"seeAlso": [
@@ -62115,11 +62115,11 @@
 			"parameterCount": 3,
 			"schemaTables": ["Buildings"],
 			"displaySignature": "GameEvents.CityCanConstruct(PlayerTypes:ePlayer, int:iCity, BuildingTypes:eBuilding)",
-			"summary": "City-level hook for permitting or vetoing whether one specific city can construct a building type.",
+			"summary": "Allow or prevent construction of a building in a particular city.",
 			"notes": [
-				"Use this when the rule depends on city-local state such as terrain, local dummy buildings, conquest status, or nearby resources.",
+				"Check local conditions such as terrain, dummy buildings, conquest status, or nearby resources.",
 				"The city parameter is a city ID, so callers usually resolve the city through the owning player's city collection before inspecting it.",
-				"This hook is more precise than the player-level construct hook when only some cities should be affected."
+				"Choose this hook when the rule affects only some of a player’s cities."
 			],
 			"example": {
 				"summary": "Hide a building unless the target city already has a prerequisite dummy building.",
@@ -62128,7 +62128,7 @@
 			},
 			"gotchas": [
 				"Community notes suggest a false return removes the building from the production list rather than showing it disabled with an explanation.",
-				"The building parameter is a BuildingType ID, so building-class replacement logic still needs to be handled explicitly."
+				"The building parameter is a BuildingType ID. Handle replacements within a building class explicitly."
 			],
 			"relatedSchemaNotes": [
 				{
@@ -62137,13 +62137,13 @@
 				},
 				{
 					"table": "BuildingClasses",
-					"note": "Use class rows to reason about unique-building substitutions."
+					"note": "Check which unique buildings replace the standard building for a class."
 				}
 			],
 			"seeAlso": [
 				{
 					"entryId": "game-event-playercanconstruct-62",
-					"note": "Use the player-level hook for empire-wide construct rules."
+					"note": "Use the player hook for rules that apply to every city in the empire."
 				},
 				{
 					"entryId": "city-getnumbuilding-178",
@@ -62151,7 +62151,7 @@
 				},
 				{
 					"label": "Requirements Gate Pattern",
-					"note": "Pattern companion for city-scoped construction gates and explicit yes-or-no requirement stacks."
+					"note": "See how to combine several requirements before allowing a city to start construction."
 				}
 			]
 		},
@@ -62444,7 +62444,7 @@
 			"seeAlso": [
 				{
 					"entryId": "player-acquirecity-1",
-					"note": "Method city transfer path related to conquest and post-capture ownership changes."
+					"note": "Check how ownership changes when a city is captured."
 				},
 				{
 					"entryId": "city-isoccupied-309",
@@ -62518,7 +62518,7 @@
 				},
 				{
 					"entryId": "game-event-citycanconstruct-22",
-					"note": "Earlier veto hook for the same city-level building pipeline."
+					"note": "Check whether the city may construct the building before production begins."
 				}
 			]
 		},
@@ -62584,7 +62584,7 @@
 				},
 				{
 					"label": "Religion Founded / Conversion Hooks",
-					"note": "Recipe companion for separating one-time founding reactions from repeatable city-conversion payloads."
+					"note": "Compare rewards granted once at founding with effects that can repeat each time a city converts."
 				},
 				{
 					"label": "Religion Support",
@@ -62643,7 +62643,7 @@
 			"displaySignature": "GameEvents.CityCreated(PlayerTypes:ePlayer, int:iCity, ProjectTypes:eProject, bool:bGold, bool:bFaithOrCulture)",
 			"summary": "Despite the name, this hook fires after a city completes a project row.",
 			"notes": [
-				"Use this for post-project rewards or notifications that should happen after the project is actually finished.",
+				"Grant rewards or notify the player when the project is complete.",
 				"Resolve the city through the owning player and city ID before reading local city state.",
 				"If you want actual city founding logic, use PlayerCityFounded instead."
 			],
@@ -62652,7 +62652,7 @@
 				"code": "GameEvents.CityCreated.Add(function(iPlayer, iCity, eProject, bGold, bFaithOrCulture)\n\tlocal pPlayer = Players[iPlayer]\n\tlocal pCity = pPlayer and pPlayer:GetCityByID(iCity)\n\tif pCity then\n\t\tprint(\"Project completed in\", pCity:GetName(), eProject, bGold, bFaithOrCulture)\n\tend\nend)",
 				"language": "lua"
 			},
-			"gotchas": ["This is not a city-founding hook even though the name suggests it.", "The project parameter is a ProjectTypes row ID, not a Project object."],
+			"gotchas": ["Despite its name, this hook fires when a project is completed.", "The project parameter is a ProjectTypes row ID, not a Project object."],
 			"relatedSchemaNotes": [
 				{
 					"table": "Projects",
@@ -62662,7 +62662,7 @@
 			"seeAlso": [
 				{
 					"entryId": "player-initcity-613",
-					"note": "Method city creation path before the post-create hook runs."
+					"note": "Method that creates the city before the event fires."
 				},
 				{
 					"entryId": "city-getgameturnfounded-144",
@@ -62716,7 +62716,7 @@
 			"seeAlso": [
 				{
 					"entryId": "city-isbuildingsellable-286",
-					"note": "Pre-sale validation for the same building row."
+					"note": "Check whether the building may be sold."
 				},
 				{
 					"entryId": "city-getsellbuildingrefund-241",
@@ -62830,7 +62830,7 @@
 				},
 				{
 					"entryId": "game-event-playercantrain-70",
-					"note": "Player-wide train veto hook for the same unit access pipeline."
+					"note": "Check whether the player may train this unit type."
 				}
 			]
 		},
@@ -62943,11 +62943,11 @@
 			"seeAlso": [
 				{
 					"entryId": "game-getgameturn-80",
-					"note": "Useful for once-per-turn bookkeeping at the start of the core update cycle."
+					"note": "Update records once each turn at the start of the core update."
 				},
 				{
 					"entryId": "game-event-gamecoreupdateend-38",
-					"note": "Paired post-update hook after the same core tick finishes."
+					"note": "Paired hook that runs when the same update finishes."
 				}
 			]
 		},
@@ -62967,11 +62967,11 @@
 			"seeAlso": [
 				{
 					"entryId": "game-updatescore-261",
-					"note": "Common follow-up when the end of the core tick should refresh score-related state."
+					"note": "Use this when scores need to refresh after the game updates."
 				},
 				{
 					"entryId": "game-event-gamecoreupdatebegin-37",
-					"note": "Paired pre-update hook for the same core tick."
+					"note": "Paired hook that runs before the same update begins."
 				}
 			]
 		},
@@ -63000,7 +63000,7 @@
 			"seeAlso": [
 				{
 					"entryId": "player-setreplaydatavalue-777",
-					"note": "Write custom per-turn replay values while the replay snapshot is being gathered."
+					"note": "Record custom values for the current turn as the game gathers replay data."
 				},
 				{
 					"entryId": "player-getreplaydata-491",
@@ -63277,7 +63277,7 @@
 			"seeAlso": [
 				{
 					"entryId": "player-dogoody-96",
-					"note": "Upstream goody-resolution method when tracing how the reward was selected."
+					"note": "Trace how the game selected the reward from the ruins."
 				},
 				{
 					"entryId": "team-sethastech-136",
@@ -63312,8 +63312,8 @@
 			"displaySignature": "GameEvents.GreatPersonExpended(PlayerTypes:ePlayer, UnitTypes:eUnit)",
 			"summary": "Hook fired when a great person unit is consumed for its special action.",
 			"notes": [
-				"Use this for cooldowns, reward followups, or analytics tied to great-person consumption.",
-				"The payload gives the owning player and the unit row, which is enough for most type-based branching.",
+				"Track cooldowns, grant additional rewards, or collect statistics when a Great Person is spent.",
+				"Use the owner and unit row to decide what happens for each type of Great Person.",
 				"Pair this with UnitPrekill if you also need the specific unit instance or map location during removal."
 			],
 			"example": {
@@ -63323,7 +63323,7 @@
 			},
 			"gotchas": [
 				"The unit parameter is a UnitTypes row ID, not a live Unit object or unit ID.",
-				"This hook does not provide location data, so location-specific effects need another hook such as UnitPrekill."
+				"This hook gives no location. Use another hook such as UnitPrekill if the effect depends on the tile."
 			],
 			"relatedSchemaNotes": [
 				{
@@ -63342,7 +63342,7 @@
 				},
 				{
 					"label": "Great Person Expended Reaction",
-					"note": "Recipe companion for post-expended rewards, cooldowns, and scripted aftermath tied to specific GP rows."
+					"note": "See how to set cooldowns or grant rewards when a specific Great Person is spent."
 				}
 			]
 		},
@@ -63498,16 +63498,16 @@
 			"displaySignature": "GameEvents.MinorAlliesChanged(PlayerTypes:eCS, PlayerTypes:ePlayer, bool:bGainedLost, int:iOldValue, int:iNewValue)",
 			"summary": "Hook fired when a major civ gains or loses ally status with a city-state.",
 			"notes": [
-				"Use this for ally-threshold rewards, influence tracking, or diplomatic logic that only cares about the ally transition.",
+				"Track influence or grant rewards when a player gains or loses an alliance.",
 				"The callback gives both the city-state player ID and the major player involved in the relationship change.",
 				"The old and new values let you inspect how the relationship total shifted around the ally threshold."
 			],
 			"example": {
-				"summary": "Apply a major-civ bonus after an ally-state change with a city-state.",
+				"summary": "Apply a bonus to a major civilization when its alliance with a city-state changes.",
 				"code": "GameEvents.MinorAlliesChanged.Add(function(eCS, ePlayer, bGainedLost, iOldValue, iNewValue)\n\tlocal pPlayer = Players[ePlayer]\n\tlocal pCapital = pPlayer and pPlayer:GetCapitalCity()\n\tif pCapital then\n\t\tpCapital:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_ALLY_NETWORK, pPlayer:GetNumMinorCivsAllied() > 0 and 1 or 0)\n\tend\nend)",
 				"language": "lua"
 			},
-			"gotchas": ["The first player ID is the city-state, not the major civ.", "This is the ally-threshold hook, so it does not cover every friendship change by itself."],
+			"gotchas": ["The first player ID is the city-state, not the major civ.", "This hook tracks changes in alliances. Use the friendship hook for changes in friend status."],
 			"relatedSchemaNotes": [],
 			"seeAlso": [
 				{
@@ -63571,12 +63571,12 @@
 			"displaySignature": "GameEvents.MinorFriendsChanged(PlayerTypes:eCS, PlayerTypes:ePlayer, bool:bGainedLost, int:iOldValue, int:iNewValue)",
 			"summary": "Hook fired when a major civ gains or loses friend status with a city-state.",
 			"notes": [
-				"Use this for friendship-threshold rewards, diplomacy UI updates, or city-state tracking that should react at the friend breakpoint.",
+				"Update rewards, the diplomacy UI, or city-state records when a player gains or loses friend status.",
 				"The callback gives both sides of the relationship plus the old and new influence values.",
-				"This is the friend-threshold companion to MinorAlliesChanged when you want earlier city-state relationship transitions."
+				"Use this alongside MinorAlliesChanged to track friendship before an alliance forms."
 			],
 			"example": {
-				"summary": "Refresh a major-civ bonus after a friendship-state change with a city-state.",
+				"summary": "Update a major civilization’s bonus when its friendship with a city-state changes.",
 				"code": "GameEvents.MinorFriendsChanged.Add(function(eCS, ePlayer, bGainedLost, iOldValue, iNewValue)\n\tlocal pPlayer = Players[ePlayer]\n\tif pPlayer then\n\t\tfor pCity in pPlayer:Cities() do\n\t\t\tpCity:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_PATRONAGE_TRADE, pPlayer:GetNumMinorCivsFriends() >= 3 and 1 or 0)\n\t\tend\n\tend\nend)",
 				"language": "lua"
 			},
@@ -63655,11 +63655,11 @@
 			"seeAlso": [
 				{
 					"entryId": "player-gethappinessfromnaturalwonders-270",
-					"note": "Natural-wonder discovery often feeds directly into wonder-based happiness logic."
+					"note": "Discovering a natural wonder can affect happiness."
 				},
 				{
 					"entryId": "player-getnaturalwonderyieldmodifier-370",
-					"note": "Useful when discovery should branch on the player's natural-wonder yield modifiers."
+					"note": "Check the player’s yield modifiers for natural wonders when one is discovered."
 				}
 			]
 		},
@@ -63724,7 +63724,7 @@
 				},
 				{
 					"entryId": "unit-cannukeat-49",
-					"note": "Pre-fire validation for the strike path that leads into this hook."
+					"note": "Validation step before the event fires."
 				}
 			]
 		},
@@ -63859,11 +63859,11 @@
 			"seeAlso": [
 				{
 					"entryId": "unit-canparadrop-50",
-					"note": "General paradrop legality gate before target-specific checks run."
+					"note": "General eligibility check before the game evaluates the destination."
 				},
 				{
 					"entryId": "unit-canparadropat-51",
-					"note": "Target-specific paradrop check for the same move."
+					"note": "Check whether the chosen destination is valid for this move."
 				}
 			]
 		},
@@ -63955,7 +63955,7 @@
 				},
 				{
 					"entryId": "game-event-playercanadoptpolicybranch-61",
-					"note": "Earlier event-layer veto hook for whether the branch may be opened."
+					"note": "Check whether the player may open the branch before the event fires."
 				}
 			]
 		},
@@ -64063,9 +64063,9 @@
 			"parameterCount": 2,
 			"schemaTables": ["Buildings"],
 			"displaySignature": "GameEvents.PlayerCanConstruct(PlayerTypes:ePlayer, BuildingTypes:eBuilding)",
-			"summary": "Player-level hook for permitting or vetoing access to a building type across the player's empire.",
+			"summary": "Allow or prevent construction of a building across a player’s empire.",
 			"notes": [
-				"Use this for civ-wide or empire-wide building rules that should apply before a specific city gets involved.",
+				"Use this for rules that apply to every city in a civilization.",
 				"This is a good place for policy, ideology, religion, or scenario checks that do not depend on one city's local state.",
 				"Return quickly for players outside your mod's target rules to keep the production pipeline predictable."
 			],
@@ -64075,7 +64075,7 @@
 				"language": "lua"
 			},
 			"gotchas": [
-				"This hook does not tell you which city is evaluating the building, so city-local restrictions belong elsewhere.",
+				"This hook does not identify the city, so check local restrictions separately.",
 				"The building parameter is a BuildingType row ID, not a BuildingClass."
 			],
 			"relatedSchemaNotes": [
@@ -64091,7 +64091,7 @@
 			"seeAlso": [
 				{
 					"entryId": "game-event-citycanconstruct-22",
-					"note": "Use the city-level hook when the restriction depends on one city's state."
+					"note": "Use the city hook when a rule depends on conditions in a particular city."
 				},
 				{
 					"entryId": "city-getnumbuilding-178",
@@ -64394,9 +64394,9 @@
 			"parameterCount": 2,
 			"schemaTables": ["Units"],
 			"displaySignature": "GameEvents.PlayerCanTrain(PlayerTypes:ePlayer, UnitTypes:eUnit)",
-			"summary": "Player-level hook for vetoing or permitting access to a unit type before production proceeds.",
+			"summary": "Allow or prevent a player from training a unit type before production starts.",
 			"notes": [
-				"Use this to inject extra civ-wide train rules without rewriting every city production surface yourself.",
+				"Add training rules that apply to every city the player owns.",
 				"Keep handlers narrow and return quickly for players you do not intend to modify.",
 				"This hook is best for broad player state checks such as traits, eras, game options, or scenario rules."
 			],
@@ -64496,14 +64496,14 @@
 			"parameterCount": 1,
 			"schemaTables": [],
 			"displaySignature": "GameEvents.PlayerDoTurn(PlayerTypes:ePlayer)",
-			"summary": "Per-player turn hook that fires during the turn cycle rather than only for the active human UI context.",
+			"summary": "Fires during each player’s turn, including turns taken by the AI.",
 			"notes": [
-				"This is a strong default hook for per-player upkeep, counters, deferred maintenance, and scenario bookkeeping.",
+				"Track upkeep, counters, pending tasks, and scenario progress separately for each player.",
 				"Modder experimentation on the wiki reports that it fires at the start of turn rather than after player actions resolve.",
 				"Use the passed player ID directly instead of assuming the active player matches the turn currently being processed."
 			],
 			"example": {
-				"summary": "Run a once-per-turn maintenance check for every alive player.",
+				"summary": "Run a maintenance check once each turn for every player still in the game.",
 				"code": "GameEvents.PlayerDoTurn.Add(function(iPlayer)\n\tlocal pPlayer = Players[iPlayer]\n\tif pPlayer and pPlayer:IsAlive() then\n\t\tprint(\"Processing scripted upkeep for player\", iPlayer)\n\tend\nend)",
 				"language": "lua"
 			},
@@ -64544,11 +64544,11 @@
 			"seeAlso": [
 				{
 					"entryId": "player-ai-updatefoundvalues-8",
-					"note": "CPU helper often involved in settler and expansion evaluation around the same unit update phase."
+					"note": "The AI often uses this helper to evaluate settlers and expansion during unit updates."
 				},
 				{
 					"entryId": "game-event-playerdoturn-72",
-					"note": "Broader per-player turn hook when logic should run outside the narrower CPU unit update phase."
+					"note": "Use this for each player’s turn when the effect belongs outside the AI unit update."
 				}
 			]
 		},
@@ -64605,7 +64605,7 @@
 				},
 				{
 					"entryId": "game-event-canrebaseto-13",
-					"note": "Earlier event-layer veto hook for the same rebase destination check."
+					"note": "Earlier hook that can reject the same destination."
 				}
 			]
 		},
@@ -64750,7 +64750,7 @@
 			"displaySignature": "GameEvents.ReligionFounded(PlayerTypes:ePlayer, int:iCity, ReligionTypes:eReligion, BeliefTypes:eBelief, BeliefTypes:eBelief, BeliefTypes:eBelief, BeliefTypes:eBelief, BeliefTypes:eBelief)",
 			"summary": "Hook fired when a player founds a religion and its initial belief package is locked in.",
 			"notes": [
-				"Use this for founder rewards, religion-specific setup, or one-time belief-dependent state initialization.",
+				"Grant founder rewards, configure a religion, or record a one-time effect based on the chosen beliefs.",
 				"The city parameter is the holy city ID for the founding player, so resolve it through the player if you need the City object.",
 				"The hook includes the founded religion plus the belief selections chosen during the founding flow."
 			],
@@ -64761,7 +64761,7 @@
 			},
 			"gotchas": [
 				"The city parameter is a city ID, not a City object.",
-				"Belief slots can include unused or context-dependent values, so do not assume every belief parameter is meaningful in every founding case."
+				"Some belief slots may be unused. Check which values apply when founding each religion."
 			],
 			"relatedSchemaNotes": [
 				{
@@ -64784,11 +64784,11 @@
 				},
 				{
 					"label": "Religion Founded / Conversion Hooks",
-					"note": "Recipe companion for founder rewards, holy-city setup, and belief-aware founding logic."
+					"note": "See how to grant founder rewards, set up the holy city, and check beliefs when a religion is founded."
 				},
 				{
 					"label": "Religion Support",
-					"note": "Use the support reference when a religion lifecycle hook needs quick religion-name, text-key, or support lookup help."
+					"note": "Look up religion names, text keys, or support information for a religion event."
 				}
 			]
 		},
@@ -64837,7 +64837,7 @@
 				},
 				{
 					"entryId": "game-event-minorallieschanged-52",
-					"note": "Sibling hook when you also care about the broader ally-state transition details."
+					"note": "Check this hook for more details about a change in alliance status."
 				}
 			]
 		},
@@ -65012,7 +65012,7 @@
 			"displaySignature": "GameEvents.TeamSetHasTech(TeamTypes:eTeam, TechTypes:eTech, bool:bValue)",
 			"summary": "Hook fired when a team gains or loses ownership of a technology.",
 			"notes": [
-				"Use this for tech-triggered rewards, notifications, or cleanup that should happen the moment a team tech state changes.",
+				"Grant rewards, send notifications, or clear old effects as soon as the team’s technology changes.",
 				"The hook provides the new boolean state directly, so the same callback can handle both acquisition and removal flows.",
 				"This is a strong fit for mods that unlock systems or grants when specific technologies come online."
 			],
@@ -65146,7 +65146,7 @@
 				},
 				{
 					"entryId": "game-event-candeclarewar-2",
-					"note": "One common downstream diplomacy gate when the UI event is war-related."
+					"note": "Check the diplomacy rules when the UI event concerns war."
 				}
 			]
 		},
@@ -65183,11 +65183,11 @@
 			"seeAlso": [
 				{
 					"entryId": "unit-executespecialexploremove-88",
-					"note": "Method special-explore order that consumes the target produced around this hook."
+					"note": "Order that uses the exploration target selected during this event."
 				},
 				{
 					"entryId": "game-event-playerpreaiunitupdate-73",
-					"note": "Often paired with CPU movement logic during the same per-player update cycle."
+					"note": "Often used with AI movement logic during the same player’s update."
 				}
 			]
 		},
@@ -65236,7 +65236,7 @@
 				},
 				{
 					"entryId": "team-getkilledbyteam-50",
-					"note": "Team-level aggregate kill tracking related to the same combat outcome."
+					"note": "Track the total for the team after the same combat result."
 				}
 			]
 		},
@@ -65319,7 +65319,7 @@
 			"gotchas": [
 				"On the second callback the dying unit has already been cleared out, so resolving it by unit ID will usually fail.",
 				"eByPlayer is unreliable here and is commonly -1.",
-				"Melee killers may already have moved onto the tile by the time you inspect the plot, so test location-sensitive logic carefully."
+				"The attacker may already occupy the tile when you inspect it. Test effects that depend on the location carefully."
 			],
 			"relatedSchemaNotes": [
 				{
@@ -65334,11 +65334,11 @@
 				},
 				{
 					"entryId": "game-event-unitkilledincombat-85",
-					"note": "Combat-specific sibling hook for kills caused by battle resolution."
+					"note": "Related hook for events resolved in combat."
 				},
 				{
 					"label": "Map Viewer",
-					"note": "Helpful when testing location-sensitive death logic against terrain, features, starting regions, or plotted tile changes."
+					"note": "Check the terrain, features, starting region, or tile changes when an effect depends on where a unit was lost."
 				}
 			]
 		},

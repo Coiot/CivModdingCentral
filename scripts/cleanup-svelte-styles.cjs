@@ -6,7 +6,7 @@ const USE_HEAD_SOURCE = process.argv.includes("--from-head");
 
 const COMPONENT_FILES = [
 	"src/App.svelte",
-	"src/lib/components/Civ5ModZiper.svelte",
+	"src/lib/components/Civ5ModPackager.svelte",
 	"src/lib/components/CivIconMaker.svelte",
 	"src/lib/components/CommunityLinks.svelte",
 	"src/lib/components/DdsConverter.svelte",

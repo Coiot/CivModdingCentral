@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-	galleryCategories, galleryGroup, galleryHref, galleryResults, gameArtGalleryResource,
+	assetHref, galleryCategories, galleryGroup, galleryHref, galleryResults, gameArtGalleryResource,
 	indexGalleryEntry, readGalleryLocation, relatedArtwork,
 } from "../src/lib/data/gameArtGallery.js";
 import { siteResourceGroups } from "../src/lib/data/guidedPlannerData.js";
@@ -45,8 +45,20 @@ test("each gallery category and group has a distinct, reversible link", async ()
 			assert.deepEqual(readGalleryLocation(url.search, entries), { category, group, search: "", selected: null });
 		}
 	}
-	assert.ok(urls.has("/game-art-gallery?category=alpha-masks&group=civilization-emblems"));
+	assert.ok(urls.has("/game-art-gallery?category=alpha-masks&group=civilization-alphas"));
 	assert.ok(urls.has("/game-art-gallery"));
+});
+
+test("civilization alpha links and search keep previously shared galleries working", async () => {
+	const entries = JSON.parse(await readFile(new URL("../static/gallery-assets/manifest.json", import.meta.url))).map(indexGalleryEntry);
+	const link = "?category=alpha-masks&group=civilization-emblems&item=CIV_ALPHA_ATLAS%5B0%5D";
+	const { group, category, selected } = readGalleryLocation(link, entries);
+	assert.equal(group, "Civilization alphas");
+	assert.equal(selected.name, "America");
+	assert.equal(assetHref(selected), "/game-art-gallery" + link.replace("emblems", "alphas"));
+	for (const search of ["alphas", "emblems"]) {
+		assert.ok(galleryResults(entries, { category, group, search }).includes(selected));
+	}
 });
 
 test("gallery previews preserve search text and manifest IDs and tolerate stale links", () => {

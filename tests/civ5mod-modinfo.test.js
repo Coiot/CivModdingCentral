@@ -59,3 +59,20 @@ test("package preflight rejects ambiguous manifests and warns about non-release 
 	assert.match(review.warning, /\(3\)/);
 	assert.equal(inspectPackagePaths(["Mod.modinfo", "Art/Building.dds"]).warning, "");
 });
+
+test("padded MD5 blocks match native digests at block boundaries and on views", () => {
+	for (const n of [0, 1, 55, 56, 63, 64, 65, 119, 120, 127, 128, 129, 65535, 65536]) {
+		const data = Uint8Array.from({length:n+7}, (_,i) => i & 255).subarray(7);
+		assert.equal(md5HexBytes(data), createHash("md5").update(data).digest("hex").toUpperCase(), String(n));
+	}
+});
+
+test("updating a single quoted MD5 leaves exactly one valid attribute", () => {
+	const entries = new Map([
+		["A.sql", { bytes: new Uint8Array(5) }],
+		["A.modinfo", { bytes: new TextEncoder().encode("<Files><File md5 = '0000'>A.sql</File></Files>") }],
+	]);
+	synchronizeModinfoMd5Entries(entries);
+	assert.equal(new TextDecoder().decode(entries.get("A.modinfo").bytes).match(/md5/g).length,1);
+	assert.deepEqual(validateModinfoMd5Entries(entries), []);
+});

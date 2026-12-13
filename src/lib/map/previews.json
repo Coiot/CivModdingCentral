@@ -1,0 +1,401 @@
+{
+  "cols": 8,
+  "rows": 10,
+  "entries": {
+    "afri-asia-aust": {
+      "index": 0,
+      "width": 128,
+      "height": 80
+    },
+    "africa-large": {
+      "index": 1,
+      "width": 65,
+      "height": 74
+    },
+    "afri-south-euro": {
+      "index": 2,
+      "width": 80,
+      "height": 80
+    },
+    "americas": {
+      "index": 3,
+      "width": 67,
+      "height": 80
+    },
+    "apennine": {
+      "index": 4,
+      "width": 60,
+      "height": 58
+    },
+    "asia": {
+      "index": 5,
+      "width": 104,
+      "height": 64
+    },
+    "british-isles": {
+      "index": 6,
+      "width": 62,
+      "height": 80
+    },
+    "caribbean": {
+      "index": 7,
+      "width": 100,
+      "height": 70
+    },
+    "cordiform": {
+      "index": 8,
+      "width": 80,
+      "height": 52
+    },
+    "earth-mk3": {
+      "index": 9,
+      "width": 180,
+      "height": 94
+    },
+    "east-asia": {
+      "index": 10,
+      "width": 80,
+      "height": 80
+    },
+    "euro-large": {
+      "index": 11,
+      "width": 79,
+      "height": 73
+    },
+    "euro-large-new": {
+      "index": 12,
+      "width": 86,
+      "height": 76
+    },
+    "greatest-earth": {
+      "index": 13,
+      "width": 104,
+      "height": 64
+    },
+    "indian-ocean": {
+      "index": 14,
+      "width": 97,
+      "height": 72
+    },
+    "mediterranean": {
+      "index": 15,
+      "width": 104,
+      "height": 64
+    },
+    "mesopotamia": {
+      "index": 16,
+      "width": 80,
+      "height": 50
+    },
+    "north-atlantic": {
+      "index": 17,
+      "width": 106,
+      "height": 58
+    },
+    "north-east-asia": {
+      "index": 18,
+      "width": 64,
+      "height": 56
+    },
+    "north-west-europe": {
+      "index": 19,
+      "width": 57,
+      "height": 68
+    },
+    "orient": {
+      "index": 20,
+      "width": 128,
+      "height": 80
+    },
+    "south-pacific": {
+      "index": 21,
+      "width": 100,
+      "height": 96
+    },
+    "yagem": {
+      "index": 22,
+      "width": 180,
+      "height": 94
+    },
+    "yahem": {
+      "index": 23,
+      "width": 128,
+      "height": 80
+    },
+    "cbrx": {
+      "index": 24,
+      "width": 180,
+      "height": 94
+    },
+    "endgame-final-unitless-resources": {
+      "index": 25,
+      "width": 104,
+      "height": 64
+    },
+    "mini-cbrx": {
+      "index": 26,
+      "width": 56,
+      "height": 36
+    },
+    "lung-south-asia-1": {
+      "index": 27,
+      "width": 128,
+      "height": 127
+    },
+    "monsoon": {
+      "index": 28,
+      "width": 180,
+      "height": 94
+    },
+    "gerstein-goons-north-american-pacific-coast-map": {
+      "index": 29,
+      "width": 32,
+      "height": 129
+    },
+    "crossroads-of-eurasia": {
+      "index": 30,
+      "width": 126,
+      "height": 94
+    },
+    "cbrx-large-denmark-tonga": {
+      "index": 31,
+      "width": 128,
+      "height": 67
+    },
+    "adriatic": {
+      "index": 32,
+      "width": 128,
+      "height": 80
+    },
+    "aegean": {
+      "index": 33,
+      "width": 62,
+      "height": 52
+    },
+    "afri-giant": {
+      "index": 34,
+      "width": 140,
+      "height": 140
+    },
+    "americas-giant": {
+      "index": 35,
+      "width": 128,
+      "height": 155
+    },
+    "asia-small": {
+      "index": 36,
+      "width": 56,
+      "height": 48
+    },
+    "asia-steppe-giant": {
+      "index": 37,
+      "width": 180,
+      "height": 94
+    },
+    "atlantic-giant": {
+      "index": 38,
+      "width": 180,
+      "height": 94
+    },
+    "australasia-giant": {
+      "index": 39,
+      "width": 140,
+      "height": 135
+    },
+    "australia": {
+      "index": 40,
+      "width": 71,
+      "height": 80
+    },
+    "caribbean-huge": {
+      "index": 41,
+      "width": 128,
+      "height": 80
+    },
+    "caucasus": {
+      "index": 42,
+      "width": 180,
+      "height": 94
+    },
+    "central-africa-large": {
+      "index": 43,
+      "width": 102,
+      "height": 60
+    },
+    "central-asia": {
+      "index": 44,
+      "width": 128,
+      "height": 80
+    },
+    "denmark": {
+      "index": 45,
+      "width": 52,
+      "height": 66
+    },
+    "euro-eastern": {
+      "index": 46,
+      "width": 103,
+      "height": 80
+    },
+    "euro-giant": {
+      "index": 47,
+      "width": 166,
+      "height": 118
+    },
+    "germany-huge": {
+      "index": 48,
+      "width": 128,
+      "height": 80
+    },
+    "iberia": {
+      "index": 49,
+      "width": 72,
+      "height": 80
+    },
+    "india": {
+      "index": 50,
+      "width": 92,
+      "height": 80
+    },
+    "india-giant": {
+      "index": 51,
+      "width": 110,
+      "height": 130
+    },
+    "indonesia": {
+      "index": 52,
+      "width": 128,
+      "height": 80
+    },
+    "japan-huge": {
+      "index": 53,
+      "width": 180,
+      "height": 94
+    },
+    "levant": {
+      "index": 54,
+      "width": 64,
+      "height": 80
+    },
+    "mediterranean-huge": {
+      "index": 55,
+      "width": 128,
+      "height": 72
+    },
+    "mesopotamia-giant": {
+      "index": 56,
+      "width": 180,
+      "height": 94
+    },
+    "netherlands": {
+      "index": 57,
+      "width": 75,
+      "height": 50
+    },
+    "nile-valley": {
+      "index": 58,
+      "width": 81,
+      "height": 80
+    },
+    "north-america-giant": {
+      "index": 59,
+      "width": 140,
+      "height": 110
+    },
+    "north-america-huge": {
+      "index": 60,
+      "width": 128,
+      "height": 80
+    },
+    "north-sea-europe": {
+      "index": 61,
+      "width": 127,
+      "height": 80
+    },
+    "north-sea-giant": {
+      "index": 62,
+      "width": 180,
+      "height": 94
+    },
+    "pacific": {
+      "index": 63,
+      "width": 115,
+      "height": 80
+    },
+    "patagonia": {
+      "index": 64,
+      "width": 128,
+      "height": 102
+    },
+    "russia-large": {
+      "index": 65,
+      "width": 108,
+      "height": 68
+    },
+    "scotland-ireland-huge": {
+      "index": 66,
+      "width": 127,
+      "height": 80
+    },
+    "sea-of-japan": {
+      "index": 67,
+      "width": 128,
+      "height": 80
+    },
+    "south-america-central-giant": {
+      "index": 68,
+      "width": 130,
+      "height": 140
+    },
+    "south-america-central-huge": {
+      "index": 69,
+      "width": 100,
+      "height": 105
+    },
+    "south-america-giant": {
+      "index": 70,
+      "width": 120,
+      "height": 145
+    },
+    "south-america-large": {
+      "index": 71,
+      "width": 85,
+      "height": 90
+    },
+    "south-asia-huge": {
+      "index": 72,
+      "width": 128,
+      "height": 80
+    },
+    "southern-africa": {
+      "index": 73,
+      "width": 166,
+      "height": 118
+    },
+    "south-pacific-giant": {
+      "index": 74,
+      "width": 180,
+      "height": 94
+    },
+    "texcoco": {
+      "index": 75,
+      "width": 57,
+      "height": 77
+    },
+    "vietnam": {
+      "index": 76,
+      "width": 39,
+      "height": 80
+    },
+    "wales": {
+      "index": 77,
+      "width": 76,
+      "height": 102
+    },
+    "west-africa": {
+      "index": 78,
+      "width": 101,
+      "height": 80
+    }
+  }
+}

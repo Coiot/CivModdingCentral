@@ -1,0 +1,48 @@
+/* Use the Support palette in both shells, including the desktop publisher. */
+.publish.mod-doctor-page {
+	--md-accent: var(--surface-support-highlight, oklch(0.9 0.15 127.28));
+	--md-line: #49503d;
+	--md-tint: color-mix(in srgb,var(--md-accent) 10%,transparent);
+	--md-field: #141613;
+	--pub-accent: var(--md-accent);
+	--pub-panel: #20221c;
+	--pub-border: var(--md-line);
+	--pub-input: var(--md-field);
+	--pub-muted: #c1c6ba;
+	--control-accent: var(--md-accent);
+	--button-hover-bg: color-mix(in srgb,var(--md-accent) 15%,var(--md-field));
+	--button-hover-border: var(--md-accent);
+	margin-bottom:1rem;
+	overflow-wrap: anywhere;
+}
+.publish.mod-doctor-page .pub-card {
+	background: linear-gradient(115deg,#22241e,#1d201b);
+}
+.mod-doctor-page .inputs {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.mod-doctor-page .pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+.mod-doctor-page .utility {margin-block:-.4rem;font-size:.85rem}
+.mod-doctor-page progress {width:100%;height:.42rem}
+.mod-doctor-page .tone,.mod-doctor-page .quiet {color:var(--md-accent)}
+.mod-doctor-page .resolved {color:var(--pub-ok)}
+.mod-doctor-page .Error,.mod-doctor-page .error,.mod-doctor-page .danger {color:var(--pub-error)}
+.mod-doctor-page .Warning,.mod-doctor-page .warning {color:var(--pub-warn)}
+.mod-doctor-page .Note {color:#b8cdf9}
+.mod-doctor-page .level,.mod-doctor-page button {display:inline-flex;gap:.4rem;align-items:center;font-weight:650}
+.mod-doctor-page svg {flex:none}
+.mod-doctor-page button {background:#2c3027;justify-content:center}
+.mod-doctor-page button.quiet {background:transparent;border-color:transparent;font-size:.84rem;padding:.32rem .4rem}
+.mod-doctor-page button[aria-pressed=true] {background:var(--md-tint);border-color:var(--md-accent)}
+.mod-doctor-page .modes {gap:.15rem;background:var(--md-field);padding:.18rem;border:1px solid var(--md-line);border-radius:.7rem}
+.mod-doctor-page .modes button {border-color:transparent;background:transparent;padding:.5rem 1rem}
+.mod-doctor-page .modes button[aria-pressed=true] {color:var(--md-accent);background:var(--md-tint);border-color:var(--md-accent)}
+.mod-doctor-page button.primary {color:#161d0d;background:var(--md-accent);--button-hover-bg:var(--md-accent)}
+.mod-doctor-page .stepper {font-size:.82rem;font-variant-numeric:tabular-nums}
+.mod-doctor-page .stepper button {padding:.28rem .55rem;min-width:2rem;min-height:2rem}
+.mod-doctor-page .stepper button[aria-label] {font-size:1.25rem;line-height:1}
+.mod-doctor-page .log-guide {font-size:.9rem;color:var(--pub-muted)}
+.mod-doctor-page .log-guide .pub-stack {padding:.35rem .5rem}
+.mod-doctor-page .report-area {scroll-margin-top:1rem}
+.mod-doctor-page .notice {position:fixed;z-index:60;left:50%;bottom:1.25rem;transform:translateX(-50%);width:max-content;max-width:94vw;padding:.6rem 1rem;color:var(--md-accent);background:#1d231a;border:1px solid var(--md-line);border-radius:.7rem;box-shadow:0 4px 18px #0006;pointer-events:none}
+@media(max-width:860px) {
+	.mod-doctor-page .pair {grid-template-columns:minmax(0,1fr)}
+}

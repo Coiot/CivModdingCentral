@@ -1,20 +1,34 @@
 <script>
+	import { MAX_IMAGE_PIXELS } from "../utils/ddsInput.js";
+
+	let { grid = null, onGrid, linkedGrid = "conversion", fileName = $bindable("IconAtlas_Placeholder.png") } = $props();
+
 	const CELL_SIZE = 256;
 	const CIRCLE_SIZE = 174;
-	const MAX_COLUMNS = 10;
-	const MAX_ROWS = 20;
+	const maxColumns = $derived(grid ? 64 : 10);
+	const maxRows = $derived(grid ? 64 : 20);
 
 	let columnsInput = $state("2");
 	let rowsInput = $state("2");
-	let fileNameInput = $state("IconAtlas_Placeholder.png");
 	let previewCanvas;
 	let status = $state("");
 
-	const columns = $derived(clampInteger(columnsInput, 1, MAX_COLUMNS, 2));
-	const rows = $derived(clampInteger(rowsInput, 1, MAX_ROWS, 2));
+	const columns = $derived(clampInteger(grid?.cols ?? columnsInput, 1, maxColumns, 2));
+	const rows = $derived(clampInteger(grid?.rows ?? rowsInput, 1, maxRows, 2));
 	const atlasWidth = $derived(columns * CELL_SIZE);
 	const atlasHeight = $derived(rows * CELL_SIZE);
 	const cellCount = $derived(columns * rows);
+	const tooLarge = $derived(atlasWidth * atlasHeight > MAX_IMAGE_PIXELS);
+
+	function setGrid(axis, input) {
+		if (!input.value) return;
+		const limit = axis === "rows" ? maxRows : maxColumns;
+		const value = clampInteger(input.value, 1, limit, 1);
+		input.value = String(value);
+		if (axis === "rows") rowsInput = value;
+		else columnsInput = value;
+		onGrid?.({ cols: columns, rows, [axis]: value });
+	}
 
 	function clampInteger(value, min, max, fallback) {
 		const parsed = Number.parseInt(String(value || ""), 10);
@@ -25,22 +39,24 @@
 	}
 
 	function normalizedDownloadName() {
-		const raw = String(fileNameInput || "").trim() || "IconAtlas_Placeholder.png";
+		const raw = String(fileName || "").trim() || "IconAtlas_Placeholder.png";
 		return /\.png$/i.test(raw) ? raw : `${raw}.png`;
 	}
 
-	function drawAtlas(canvas) {
+	function drawAtlas(canvas, preview = false) {
 		if (!canvas) {
 			return;
 		}
-		canvas.width = atlasWidth;
-		canvas.height = atlasHeight;
+		// The live template can be small even for a large export grid.
+		const scale = preview ? Math.min(1, 768 / Math.max(atlasWidth, atlasHeight)) : 1;
+		canvas.width = Math.round(atlasWidth * scale);
+		canvas.height = Math.round(atlasHeight * scale);
 		const ctx = canvas.getContext("2d");
 		if (!ctx) {
 			return;
 		}
 
-		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		ctx.scale(scale, scale);
 		ctx.fillStyle = "#ff0000";
 
 		const radius = CIRCLE_SIZE / 2;
@@ -56,7 +72,7 @@
 	}
 
 	function downloadAtlas() {
-		if (typeof document === "undefined") {
+		if (tooLarge || typeof document === "undefined") {
 			return;
 		}
 		const canvas = document.createElement("canvas");
@@ -79,15 +95,20 @@
 	$effect(() => {
 		columns;
 		rows;
-		drawAtlas(previewCanvas);
+		status = "";
+		drawAtlas(previewCanvas, true);
 	});
 </script>
 
-<section class="icon-atlas-generator" aria-label="Icon art atlas placeholder generator">
+<section class="icon-atlas-generator" class:embedded={!!grid} aria-label="Icon art atlas placeholder generator">
 	<div class="icon-atlas-generator-head">
 		<div>
-			<h3>Dynamic Icon Atlas Generator</h3>
-			<p>Create a transparent PNG atlas grid to help you accurately place your icon set.</p>
+			{#if grid}
+				<p>Each cell is 256 × 256 px. Changes here also update the {linkedGrid} grid.</p>
+			{:else}
+				<h3>Dynamic Icon Atlas Generator</h3>
+				<p>Create a transparent PNG atlas grid to help you accurately place your icon set.</p>
+			{/if}
 		</div>
 		<div class="icon-atlas-generator-meta">
 			<span>{atlasWidth}x{atlasHeight}px</span>
@@ -99,17 +120,17 @@
 		<div class="icon-atlas-generator-controls">
 			<label>
 				Columns
-				<input type="number" min="1" max={MAX_COLUMNS} step="1" bind:value={columnsInput} />
+				<input type="number" min="1" max={maxColumns} step="1" value={columns} oninput={e => setGrid("cols", e.currentTarget)} onblur={e => e.currentTarget.value = columns} />
 			</label>
 			<label>
 				Rows
-				<input type="number" min="1" max={MAX_ROWS} step="1" bind:value={rowsInput} />
+				<input type="number" min="1" max={maxRows} step="1" value={rows} oninput={e => setGrid("rows", e.currentTarget)} onblur={e => e.currentTarget.value = rows} />
 			</label>
 			<label class="icon-atlas-generator-file">
 				Filename
-				<input type="text" spellcheck="false" bind:value={fileNameInput} />
+				<input type="text" spellcheck="false" bind:value={fileName} />
 			</label>
-			<button type="button" class="icon-atlas-generator-button" onclick={downloadAtlas}>Download PNG Atlas</button>
+			<button type="button" class="icon-atlas-generator-button" disabled={tooLarge} onclick={downloadAtlas}>Download PNG Atlas</button>
 		</div>
 
 		<div class="icon-atlas-generator-preview" aria-label="Atlas preview">
@@ -117,8 +138,10 @@
 		</div>
 	</div>
 
-	{#if status}
-		<p class="icon-atlas-generator-status">{status}</p>
+	{#if tooLarge}
+		<p role="status" class="icon-atlas-generator-status">Reduce the grid to 512 cells or fewer to stay within the converter’s image limit.</p>
+	{:else if status}
+		<p role="status" class="icon-atlas-generator-status">{status}</p>
 	{/if}
 </section>
 
@@ -258,6 +281,28 @@
 
 	.icon-atlas-generator-status {
 		font-size: 0.88rem;
+	}
+
+	.embedded {
+		container-type: inline-size;
+		box-shadow: none;
+		font-size: .83rem;
+		padding: .75rem;
+		gap: .65rem;
+	}
+
+	.embedded .icon-atlas-generator-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	.embedded .icon-atlas-generator-head { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+	.embedded .icon-atlas-generator-meta { justify-content: start; }
+	.embedded .icon-atlas-generator-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+	.embedded :is(.icon-atlas-generator-file, button) { grid-column: 1 / -1; }
+	.embedded input { min-width: 0; padding: .45rem; }
+	.embedded button { margin: 0; font-size: .85rem; padding: .6rem; }
+	.embedded button:disabled { cursor: default; opacity: .6; }
+	.embedded .icon-atlas-generator-preview { min-block-size: 8rem; }
+	.embedded canvas { max-block-size: 11rem; }
+	@container (max-width: 425px) {
+		.embedded .icon-atlas-generator-grid { grid-template-columns: minmax(0, 1fr); }
 	}
 
 	@media (max-width: 720px) {

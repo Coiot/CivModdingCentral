@@ -116,6 +116,15 @@ test('nine-slice clamps opposing borders for tiny destinations and preserves non
 	assert.equal(nineSliceRects({ x: 0, y: 0, width: 0, height: 2 }, { x: 0, y: 0, width: 2, height: 2 }).length, 0);
 });
 
+test('strategic masks mix player colors while full-color images keep their own palette', () => {
+	const mask = new Uint8ClampedArray([255, 0, 0, 192, 0, 255, 0, 255, 128, 127, 0, 154, 0, 0, 0, 0]);
+	const colors = ['#0000ff', '#ffffff'];
+	assert.deepEqual([...tintPixels(mask, undefined, colors)], [0, 0, 255, 192, 255, 255, 255, 255, 127, 127, 255, 154, 0, 0, 0, 0]);
+	assert.deepEqual([...mask.slice(0, 4)], [255, 0, 0, 192]);
+	const art = new Uint8ClampedArray([255, 0, 0, 255, 35, 114, 170, 204]);
+	assert.deepEqual(tintPixels(art, undefined, colors), art);
+});
+
 test('RGB tint preserves image coverage and leaves alpha modulation to the draw', () => {
 	const pixels = new Uint8ClampedArray([200, 100, 50, 128, 30, 60, 90, 0]);
 	assert.deepEqual([...tintPixels(pixels, [0.5, 0.25, 1, 0.4])], [100, 25, 50, 128, 15, 15, 90, 0]);
@@ -293,6 +302,23 @@ test('dynamic upload cache is LRU bounded and evicts tint references without clo
 	assets.dispose(); assert.equal(closes, 2);
 });
 
+test('a large backdrop cannot cancel a pending image on another preview card', async () => {
+	const pending = deferred();
+	const assets = await loadAssets({}, {
+		maxDynamicPixels: 150,
+		loadImage: url => url === 'slow' ? pending.promise : Promise.resolve({ width: 10, height: 10 }),
+	});
+	const slow = assets.loadDynamic('slow');
+	await assets.loadDynamic('backdrop');
+	await assets.loadDynamic('atlas');
+	assert.equal(assets.images.size, 1);
+	const icon = { width: 2, height: 2 };
+	pending.resolve(icon);
+	assert.equal(await slow, icon);
+	assert.equal(assets.images.size, 2);
+	assets.dispose();
+});
+
 test('dynamic cache also limits decoded pixels and aborts evicted pending loads', async () => {
 	const pixelBound = await loadAssets({}, { maxDynamicPixels: 150, loadImage: async () => ({ width: 10, height: 10 }) });
 	await pixelBound.loadDynamic('a'); await pixelBound.loadDynamic('b');
@@ -405,4 +431,16 @@ test('extracted metrics are accepted without browser-font APIs', async () => {
 	assert.equal(result.width, actual.glyphs[65].advance + actual.glyphs[66].advance);
 	assert.equal(result.height, actual.effectiveAscent + actual.leading);
 	assert.equal(result.glyphs[0].texture, actual.pages[0].texture);
+});
+
+test('live preview can skip unknown icons without suppressing missing fonts or textures', async () => {
+	const { canvas, calls } = mockCanvas();
+	const assets = loaded();
+	const text = { type: 'text', font: 'TwCenMT18', text: 'A[ICON_BAD]B', x: 0, y: 0, width: 80, height: 20 };
+	await assert.rejects(renderScene(canvas, scene([text]), assets), /ICON_BAD/);
+	const options = { allowMissingIcons: true };
+	await renderScene(canvas, scene([text]), assets, {}, options);
+	assert.ok(calls.some(([name]) => name === 'drawImage'));
+	await assert.rejects(renderScene(canvas, scene([text, { ...imageCommand, texture: 'missing.dds' }]), assets, {}, options), /Missing texture/);
+	await assert.rejects(renderScene(canvas, scene([{ ...text, font: 'missing' }]), assets, {}, options), /missing-font/);
 });

@@ -6,7 +6,7 @@ import test from "node:test";
 const base = process.env.TECH_TREE_BASE_URL;
 const require = createRequire(import.meta.url);
 const tech = "TECH_JFD_CODE_OF_LAWS";
-const viewer = "/tech-tree-viewer?source=test";
+const viewer = "/tech-tree-viewer?source=test&layout=grid";
 
 test("Tech Tree Viewer", { skip: !base && "set TECH_TREE_BASE_URL to a running dev server" }, async (t) => {
 	const { chromium } = require(process.env.TECH_TREE_PLAYWRIGHT_PATH || "playwright");
@@ -49,12 +49,12 @@ test("Tech Tree Viewer", { skip: !base && "set TECH_TREE_BASE_URL to a running d
 		await page.waitForFunction((id) => window.techScrolls.at(-1) === id, tech);
 		const prereq = page.locator("#" + tech + " a.mini-pill").first();
 		const href = new URL(await prereq.evaluate((a) => a.href));
-		assert.equal(href.search, "?source=test&dataset=cbrx");
+		assert.equal(href.search, "?source=test&layout=grid&dataset=cbrx");
 		await prereq.click();
 		await page.waitForFunction((hash) => window.techScrolls.at(-1) === hash.slice(1), href.hash);
 		await page.getByRole("button", { name: "Base Game", exact: true }).click();
 		await pressed(page, "Base Game");
-		assert.equal(new URL(page.url()).search, "?source=test");
+		assert.equal(new URL(page.url()).search, "?source=test&layout=grid");
 		assert.equal(new URL(page.url()).hash, href.hash);
 		await page.goBack();
 		await pressed(page, "CBRX");
@@ -158,6 +158,7 @@ test("Tech Tree Viewer", { skip: !base && "set TECH_TREE_BASE_URL to a running d
 		await panel.waitFor({ state: "hidden" });
 
 		await page.getByRole("button", { name: "Enlightenment Era", exact: true }).click();
+		await page.getByRole("button", { name: "Filters", exact: true }).click();
 		await cargo.click();
 		assert.match(await panel.textContent(), /Cargo Ship/);
 		await page.getByRole("button", { name: "All", exact: true }).click();

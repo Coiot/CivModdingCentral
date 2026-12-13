@@ -1,15 +1,17 @@
 <script>
+	import { SvelteSet } from "svelte/reactivity";
 	import { segmentPediaInlineText } from "../data/pediaInlineIcons.js";
 
 	let { text = "", templateRefs = [], as = "span", className = "" } = $props();
 
 	const segments = $derived(segmentPediaInlineText(text, templateRefs));
+	const failedIcons = new SvelteSet();
 </script>
 
 <svelte:element this={as} class={className}>
 	{#each segments as segment, index (`${segment.type}-${index}-${segment.text}`)}
 		{#if segment.type === "icon"}
-			{#if segment.icon?.imageUrl}
+			{#if segment.icon?.imageUrl && !failedIcons.has(segment.icon.imageUrl)}
 				<img
 					class="pedia-inline-icon"
 					src={segment.icon.imageUrls?.[0] || segment.icon.imageUrl}
@@ -26,7 +28,7 @@
 							event.currentTarget.src = imageUrls[nextIndex];
 							return;
 						}
-						event.currentTarget.hidden = true;
+						failedIcons.add(segment.icon.imageUrl);
 					}}
 				/>
 			{:else}

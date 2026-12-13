@@ -363,6 +363,7 @@ export function normalizeSeoPath(value) {
 	}
 
 	const path = withoutQuery.replace(/\/+$/, "") || "/";
+	if (path === "/civ5mod-ziper") return "/civ5mod-packager";
 	return path === "/guided-planner-preview" ? "/guided-planner" : path;
 }
 

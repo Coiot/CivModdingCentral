@@ -13,22 +13,22 @@ export const ROUTE_SEO = {
 	},
 	"/dds-converter": {
 		title: "DDS Converter for Civilization V Textures | Civ Modding Central",
-		description: "Convert PNG files into Civilization V-ready DDS outputs for UI textures, icon atlases, strategic view sheets, unit textures, and terrain textures.",
+		description: "Convert PNG files to DDS for Civilization V interface textures, icon atlases, Strategic View sheets, units, and terrain.",
 		keywords: "Civilization V DDS converter, Civ 5 DDS tool, DXT3, DXT5, strategic view, icon atlas",
 		pageType: "WebApplication",
 		applicationCategory: "DesignApplication",
 	},
 	"/modinfo-builder": {
 		title: ".modinfo Builder for Civilization V Mods | Civ Modding Central",
-		description: "Create and edit Civilization V .modinfo files with auto-filled MD5 generation, file lists, actions, entry points, dependencies, and XML output.",
+		description: "Create and edit Civilization V .modinfo files with automatic MD5 generation, file lists, actions, entry points, dependencies, and XML output.",
 		keywords: "Civilization V modinfo builder, Civ 5 modinfo tool, md5 generator, mod packaging",
 		pageType: "WebApplication",
 		applicationCategory: "DeveloperApplication",
 	},
-	"/civ5mod-ziper": {
-		title: ".civ5mod 7z Builder for Civilization V Mods | Civ Modding Central",
+	"/civ5mod-packager": {
+		title: ".civ5mod Packager for Civilization V Mods | Civ Modding Central",
 		description: "Build true .civ5mod archives in the browser for Civilization V mods, including .modinfo hash normalization and legacy 7z compatibility.",
-		keywords: "Civilization V civ5mod builder, Civ 5 7z packer, mod archive maker, civ5mod ziper",
+		keywords: "Civilization V civ5mod builder, Civ 5 7z packer, mod archive maker, civ5mod Packager",
 		pageType: "WebApplication",
 		applicationCategory: "DeveloperApplication",
 	},
@@ -101,7 +101,7 @@ export const ROUTE_SEO = {
 	},
 	"/civ-icon-maker": {
 		title: "Civ V Icon Maker and Alpha Atlas Tool | Civ Modding Central",
-		description: "Create Civilization V style icon renders with layered lighting, color controls, drag positioning, and export-ready alpha atlas styling.",
+		description: "Create icons for Civilization V with layered lighting, color controls, and drag positioning. Export icons and alpha masks for your atlas.",
 		keywords: "Civilization V icon maker, Civ 5 alpha atlas, civ icon tool",
 		pageType: "WebApplication",
 		applicationCategory: "DesignApplication",
@@ -128,7 +128,7 @@ export const ROUTE_SEO = {
 	"/workshop-uploader": {
 		title: "CMC Workshop Uploader for Civilization V Steam Workshop | Civ Modding Central",
 		description:
-			"Download the standalone CMC Workshop Uploader desktop app for Civilization V Steam Workshop publishing and updates, with built-in .modinfo and .civ5mod helpers across Windows, macOS, and Linux.",
+			"Publish and update Civilization V mods on Steam Workshop from Windows, macOS, or Linux. Includes the .modinfo Builder, Mod Doctor, and .civ5mod Packager.",
 		keywords: "CMC Workshop Uploader, Civilization V workshop uploader, Civ 5 Steam Workshop desktop app, Windows, macOS, Linux",
 		pageType: "SoftwareApplication",
 		applicationCategory: "DeveloperApplication",

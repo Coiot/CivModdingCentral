@@ -22,7 +22,7 @@ Civ Modding Central provides guided planning, template generators, a pattern lib
 - dds converter: https://civmoddingcentral.dev/dds-converter
 - mod doctor: https://civmoddingcentral.dev/mod-doctor
 - modinfo builder: https://civmoddingcentral.dev/modinfo-builder
-- civ5mod ziper: https://civmoddingcentral.dev/civ5mod-ziper
+- civ5mod Packager: https://civmoddingcentral.dev/civ5mod-packager
 - workshop uploader: https://civmoddingcentral.dev/workshop-uploader
 - community links: https://civmoddingcentral.dev/community-links
 

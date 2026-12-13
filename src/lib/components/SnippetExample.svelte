@@ -1,486 +1,352 @@
-<svelte:options runes={true} />
-
 <script>
-	import { onDestroy } from "svelte";
-	import { normalizeSnippetLanguage } from "../data/generatorPageData.js";
+	import { onMount } from "svelte";
+	import Icon from "./ReferenceIcon.svelte";
+	import Copy from "./ReferenceCopy.svelte";
+	import Match from "./ReferenceMatch.svelte";
+	import { localList, storeList } from "../utils/referenceNavigation.svelte.js";
+	import { referenceSlug } from "../utils/siteLinks.js";
+	import { describeFiles, fileSelection, languageLabels } from "../utils/patternLibrary.js";
+	import { codeLines, codeReferences, exampleIdentifiers } from "../utils/snippetCode.js";
 
-	let { example, activeLanguage = "all", showSummary = true, variant = "default" } = $props();
-
-	let copiedKey = $state("");
-	let resetTimeout;
-	let selectedFileKey = $state("");
-	let selectedVariantKey = $state("");
-
-	const isRecipeVariant = $derived(variant === "recipe");
-	const isWizardVariant = $derived(variant === "wizard");
-
-	function normalizeFiles(source, fallbackTitle = "snippet") {
-		const seenKeys = new Map();
-		return (source?.length ? source : []).filter(Boolean).map((file, index) => {
-			const baseKey = file.key || file.path || file.label || `${fallbackTitle}-${index}`;
-			const duplicateCount = seenKeys.get(baseKey) || 0;
-			seenKeys.set(baseKey, duplicateCount + 1);
-
-			return {
-				key: duplicateCount ? `${baseKey}::${duplicateCount}` : baseKey,
-				label: file.label || file.path || `Snippet ${index + 1}`,
-				path: file.path || "",
-				language: normalizeSnippetLanguage(file.language || "text"),
-				code: file.code || "",
-				note: file.note || "",
-			};
+	let { example, variant, nav, entry, points = [], variants = [], hit, query = "", replaceAdvice = "", rowsOnly = false } = $props();
+	const isRecipeVariant = $derived(variant === "recipe"),
+		isWizardVariant = $derived(variant === "wizard");
+	const preference = "cmc:code-viewer";
+	const settings = localList(preference);
+	let numbers = $state(settings.includes("numbers")),
+		wrap = $state(!settings.includes("nowrap"));
+	let dialog = $state(),
+		expanded = $state(false);
+	let api = $state.raw({ methods: [], gameEvents: [] });
+	onMount(() => {
+		import("../data/civ-lua-api.json").then((data) => (api = data.default)).catch(() => {});
+	});
+	$effect(() => storeList(preference, [numbers ? "numbers" : "plain", wrap ? "wrap" : "nowrap"]));
+	const files = $derived(describeFiles(example.files, variants));
+	const keys = $derived(new Set(isRecipeVariant ? exampleIdentifiers(files) : []));
+	const links = $derived(codeReferences(api, points));
+	const selection = $derived(fileSelection(files, nav.params, hit));
+	const file = $derived(selection.file);
+	const rowText = $derived(
+		rowsOnly && file?.language === "xml"
+			? file.code
+					.split("\n")
+					.filter((line) => line.trimStart().startsWith("<Row "))
+					.join("\n")
+			: "",
+	);
+	const lines = $derived(file ? codeLines(file.code, file.language, links, keys) : []);
+	const matched = $derived(query ? file?.code.split("\n").findIndex((line) => line.toLowerCase().includes(query.toLowerCase())) : -1);
+	function url(item) {
+		return nav.href({ ...entry, file: item.id, variant: item.choice || selection.variant, section: null });
+	}
+	function visit(e) {
+		nav.visit(e, { previousPage: nav.previous, record: entry.pattern });
+	}
+	function expand() {
+		if (expanded) dialog.close();
+		else {
+			expanded = true;
+			dialog.showModal();
+		}
+	}
+	function selectLine(node) {
+		$effect(() => {
+			const line = matched;
+			if (line >= 0 && node.clientHeight) node.scrollTop = Math.max(0, node.children[line].offsetTop - 32);
 		});
 	}
-
-	function filterByLanguage(files) {
-		return activeLanguage === "all" ? files : files.filter((file) => normalizeSnippetLanguage(file.language) === activeLanguage);
-	}
-
-	function fileIdentity(file) {
-		return `${file.path || file.label || ""}::${normalizeSnippetLanguage(file.language)}`;
-	}
-
-	function variantTargetMeta(files) {
-		const identities = [...new Set(files.map(fileIdentity))];
-		if (identities.length === 1 && files[0]?.path) {
-			return `Use in ${files[0].path}`;
-		}
-		if (files.length === 1) {
-			return `${files[0]?.language || "text"} file`;
-		}
-		return `${files.length} files`;
-	}
-
-	const normalizedFiles = $derived(normalizeFiles(example?.files?.length ? example.files : example ? [example] : [], example?.title || "snippet"));
-	const filteredFiles = $derived(filterByLanguage(normalizedFiles));
-	const explicitVariants = $derived(
-		(example?.variants?.length ? example.variants : [])
-			.map((entry, index) => {
-				const files = normalizeFiles(entry?.files?.length ? entry.files : entry ? [entry] : [], entry?.title || entry?.label || `${example?.title || "snippet"}-${index}`);
-				const visibleFiles = filterByLanguage(files);
-				return {
-					key: entry?.key || entry?.id || entry?.title || entry?.label || `variant-${index}`,
-					label: entry?.label || entry?.title || `Example ${index + 1}`,
-					note: entry?.note || entry?.summary || "",
-					meta: variantTargetMeta(visibleFiles),
-					files: visibleFiles,
-				};
-			})
-			.filter((entry) => entry.files.length > 0),
-	);
-	const inferredVariants = $derived(
-		!explicitVariants.length && isRecipeVariant && filteredFiles.length > 1 && new Set(filteredFiles.map(fileIdentity)).size === 1
-			? filteredFiles.map((file, index) => ({
-					key: `variant-${file.key}`,
-					label: `Example ${index + 1}`,
-					note: file.note || "",
-					meta: `Use in ${file.path || file.label || "target file"}`,
-					files: [file],
-				}))
-			: [],
-	);
-	const exampleVariants = $derived(explicitVariants.length ? explicitVariants : inferredVariants);
-	const hasExampleVariants = $derived(exampleVariants.length > 0);
-	const hasVisibleSnippets = $derived(Boolean(filteredFiles.length || exampleVariants.length));
-	const displayFiles = $derived((hasExampleVariants ? exampleVariants.find((entry) => entry.key === selectedVariantKey) || exampleVariants[0] : null)?.files || filteredFiles);
-	const hasFileTabs = $derived(displayFiles.length > 1);
-	const selectedVariant = $derived((hasExampleVariants ? exampleVariants.find((entry) => entry.key === selectedVariantKey) || exampleVariants[0] : null) || null);
-	const selectedFile = $derived(displayFiles.find((file) => file.key === selectedFileKey) || displayFiles[0]);
-	const selectedFileNote = $derived(selectedFile?.note && selectedFile.note !== selectedVariant?.note ? selectedFile.note : "");
-
-	async function copySnippet(file) {
-		if (!file?.code || typeof navigator === "undefined" || !navigator.clipboard) {
-			return;
-		}
-
-		try {
-			await navigator.clipboard.writeText(file.code);
-			copiedKey = file.key;
-			clearTimeout(resetTimeout);
-			resetTimeout = window.setTimeout(() => {
-				copiedKey = "";
-			}, 1600);
-		} catch {
-			// Ignore copy failures silently for now.
-		}
-	}
-
-	onDestroy(() => {
-		clearTimeout(resetTimeout);
-	});
 </script>
 
-<div class="snippet-example">
-	{#if showSummary && example?.summary}
-		<p class="snippet-summary">{example.summary}</p>
+{#snippet toolbar()}
+	<div class="code-tools">
+		<div class="code-name">
+			<span class="ref-label">{languageLabels[file.language]}</span><strong title={file.path}>{file.filename}</strong>
+		</div>
+		<div class="code-actions">
+			<button class="ref-btn" aria-pressed={numbers} onclick={() => (numbers = !numbers)} title="Line numbers">Lines</button>
+			<button class="ref-btn" aria-pressed={wrap} onclick={() => (wrap = !wrap)} title="Wrap long lines">Wrap</button>
+			<button
+				class="ref-icon"
+				aria-label={expanded ? "Collapse code" : "Expand code"}
+				title={expanded ? "Collapse code" : "Expand code"}
+				onclick={expand}><Icon name={expanded ? "shrink" : "expand"} /></button
+			>
+			{#if rowText}
+				<Copy label="Copy rows" showLabel value={rowText} />
+				<Copy label="Copy XML" showLabel value={file.code} />
+			{/if}
+		</div>
+	</div>
+{/snippet}
+{#snippet listing(full)}
+	{#key file.id + file.path + (selection.variant ?? "")}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (The scrollable code needs keyboard focus.) -->
+		<pre
+			class:wrap
+			class:numbers
+			role="region"
+			aria-label={file.filename}
+			tabindex="0"
+			data-scroll={full ? "expanded-code" : "code"}
+			use:selectLine>{#each lines as parts, i}<code class:hit={i === matched} data-line={i + 1}
+					>{#each parts as token}{#if token.href}<a href={token.href} title={"Open reference for " + token.text}
+								><Match text={token.text} {query} /></a
+							>{:else}<span class={token.kind}><Match text={token.text} {query} /></span>{/if}{/each}{"\n"}</code
+				>{/each}</pre>
+	{/key}
+{/snippet}
+<section class="snippet" id="example-code" tabindex="-1" aria-label={isRecipeVariant ? "Recipe example" : "Generated code"}>
+	{#if variants.length}
+		<div class="variant-picker">
+			<strong>Choose one approach</strong>
+			<div class="ref-line">
+				{#each variants as label}
+					{@const choice = referenceSlug(label)}
+					<a
+						class="ref-btn"
+						aria-current={selection.variant === choice ? "true" : undefined}
+						href={url(files.find((f) => f.choice === choice))}
+						onclick={visit}>{label}</a
+					>
+				{/each}
+			</div>
+		</div>
 	{/if}
-
-	{#if !hasVisibleSnippets}
-		<p class="snippet-empty">No {activeLanguage === "all" ? "" : activeLanguage.toUpperCase()} snippet is available for this example.</p>
-	{:else}
-		{#if hasExampleVariants}
-			<div class={`snippet-tabs-shell stack ${isRecipeVariant ? "is-recipe" : ""} ${isWizardVariant ? "is-wizard" : ""}`}>
-				<div class="snippet-tabs-copy">
-					<span class="section-label">Example Variants</span>
-					<p class="snippet-tabs-description">
-						{isRecipeVariant
-							? "These are alternative variants for the same type of example. Use the file switcher below only if that variant includes multiple files."
-							: "These are alternative implementations of the same example. Pick the variant that matches what you want to build."}
-					</p>
-				</div>
-
-				<div class="snippet-tabs snippet-tabs--variants" role="tablist" aria-label="Example variants">
-					{#each exampleVariants as entry (entry.key)}
-						<button
-							type="button"
-							role="tab"
-							aria-selected={selectedVariant?.key === entry.key}
-							class={`snippet-tab ${isRecipeVariant ? "is-recipe" : ""} ${isWizardVariant ? "is-wizard" : ""}`}
-							class:is-active={selectedVariant?.key === entry.key}
-							onclick={() => (selectedVariantKey = entry.key)}
-						>
-							<span class="snippet-tab-title">{entry.label}</span>
-							<span class="snippet-tab-meta">{entry.meta}</span>
-						</button>
-					{/each}
-				</div>
-			</div>
-		{/if}
-
-		{#if selectedVariant?.note}
-			<p class="snippet-variant-note">{selectedVariant.note}</p>
-		{/if}
-
-		{#if hasFileTabs}
-			<div class={`snippet-tabs-shell stack ${isRecipeVariant ? "is-recipe" : ""} ${isWizardVariant ? "is-wizard" : ""}`}>
-				<div class="snippet-tabs-copy">
-					<span class="snippet-tabs-kicker uppercase">{isRecipeVariant ? "Recipe Files" : isWizardVariant ? "Generated Files" : "Included Files"}</span>
-					<p class="snippet-tabs-description">
-						{isRecipeVariant
-							? "Switch between the files this recipe uses together."
-							: isWizardVariant
-								? "Switch between the files this generator preview is currently producing."
-								: "Switch between the files included in this example."}
-					</p>
-				</div>
-
-				<div class="snippet-tabs" role="tablist" aria-label="Snippet files">
-					{#each displayFiles as file (file.key)}
-						<button
-							type="button"
-							role="tab"
-							aria-selected={selectedFile?.key === file.key}
-							class={`snippet-tab ${selectedFile?.key === file.key ? "is-active" : ""} ${isRecipeVariant ? "is-recipe" : ""} ${isWizardVariant ? "is-wizard" : ""}`}
-							onclick={() => (selectedFileKey = file.key)}
-						>
-							<span class="snippet-tab-title">{file.label}</span>
-							<span class="snippet-tab-meta">{file.language} file</span>
-						</button>
-					{/each}
-				</div>
-			</div>
-		{/if}
-
-		{#if selectedFile}
-			<div class="snippet-file-list">
-				<article class="snippet-file-card">
-					{#if !isRecipeVariant || !hasFileTabs}
-						<div class="snippet-file-head inline">
-							<div class="snippet-file-meta">
-								<span class="snippet-file-label">{selectedFile.label}</span>
-							</div>
-						</div>
-					{/if}
-
-					{#if selectedFileNote}
-						<p class="snippet-file-note">{selectedFileNote}</p>
-					{/if}
-
-					<div class="snippet-code-shell relative">
-						<div class="snippet-file-actions inline half">
-							<span class="snippet-file-language uppercase">{selectedFile.language}</span>
-							<button type="button" class="snippet-copy-button" onclick={() => copySnippet(selectedFile)}>
-								{copiedKey === selectedFile.key ? "Copied" : "Copy"}
-							</button>
-						</div>
-
-						<pre class="snippet-code-block"><code>{selectedFile.code}</code></pre>
-					</div>
-				</article>
-			</div>
-		{/if}
+	{#if isRecipeVariant && replaceAdvice}
+		<p class="replacement-guide" id="replace">
+			<strong>What to replace</strong>
+			<Match text={replaceAdvice} {query} />
+		</p>
 	{/if}
-</div>
+	{#if file}
+		{#if selection.visible.length > 1}
+			<nav class="file-tabs" aria-label="Files">
+				<span class="snippet-tabs-kicker uppercase">{isRecipeVariant ? "Recipe Files" : isWizardVariant ? "Generated Files" : "Included Files"}</span>
+				{#each selection.visible as item}
+					<a class="ref-btn" aria-current={file === item ? "page" : undefined} href={url(item)} title={item.path} onclick={visit}>
+						{#if isRecipeVariant}
+							<span class="ref-label" aria-hidden="true">{item.language === "text" ? "TXT" : languageLabels[item.language]}</span>
+						{/if}
+						{item.tab}
+					</a>
+				{/each}
+			</nav>
+		{/if}
+		{#if file.note}<p class="file-note"><Match text={file.note} {query} /></p>{/if}
+		<div class="code-frame">{@render toolbar()}{@render listing(false)}</div>
+		<dialog class="ref-dialog expanded-code" bind:this={dialog} aria-label="Expanded code" onclose={() => (expanded = false)}>
+			{#if expanded}{@render toolbar()}{@render listing(true)}{/if}
+		</dialog>
+	{/if}
+</section>
 
 <style>
-	.snippet-example,
-	.snippet-file-list,
-	.snippet-file-card {
+	.snippet:focus {
+		outline: none;
+	}
+	.snippet {
 		min-width: 0;
+		scroll-margin-top: 1rem;
 		display: grid;
-		gap: 0.9rem;
-	}
-
-	.snippet-tabs-copy p {
-		color: var(--muted-ink);
-		font-size: 0.82rem;
-		line-height: 1.45;
-		margin: 0;
-	}
-
-	.snippet-summary,
-	.snippet-file-note,
-	.snippet-file-meta span,
-	.snippet-empty {
-		color: var(--muted-ink);
-		line-height: 1.55;
-		margin: 0;
-	}
-
-	.snippet-tabs-copy {
-		display: grid;
-		gap: 0.22rem;
-	}
-
-	.snippet-tab.is-recipe .snippet-tab-meta,
-	.snippet-tabs-shell.is-recipe .snippet-tabs-kicker {
-		color: #fff1bc;
-	}
-
-	.snippet-tab.is-wizard .snippet-tab-meta,
-	.snippet-tabs-shell.is-wizard .snippet-tabs-kicker {
-		color: #f0e2ff;
-	}
-
-	.snippet-tabs-kicker {
-		color: color-mix(in oklch, white 78%, var(--ink));
-		font-size: 0.9rem;
-		font-weight: 700;
-		letter-spacing: 0.14em;
-	}
-
-	.snippet-tabs {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-		gap: 0.55rem;
-	}
-
-	.snippet-tab-title {
-		color: color-mix(in oklch, white 82%, var(--ink));
-		font-size: 0.84rem;
-		font-weight: 700;
-		line-height: 1.3;
-		overflow-wrap: anywhere;
-	}
-
-	.snippet-tab-title,
-	.snippet-tab-meta {
-		display: block;
-	}
-
-	.snippet-tab.is-recipe .snippet-tab-title {
-		color: color-mix(in srgb, white 82%, var(--ink));
-	}
-
-	.snippet-tab.is-recipe.is-active .snippet-tab-title,
-	.snippet-tab.is-recipe:hover .snippet-tab-title,
-	.snippet-tab.is-recipe.is-active .snippet-tab-meta,
-	.snippet-tab.is-recipe:hover .snippet-tab-meta {
-		color: #fff1bc;
-	}
-
-	.snippet-tab.is-wizard.is-active .snippet-tab-title,
-	.snippet-tab.is-wizard:hover .snippet-tab-title,
-	.snippet-tab.is-wizard.is-active .snippet-tab-meta,
-	.snippet-tab.is-wizard:hover .snippet-tab-meta {
-		color: #f0e2ff;
-	}
-
-	.snippet-tab-meta {
-		color: var(--muted-ink);
-		font-size: 0.68rem;
-		font-weight: 700;
-		letter-spacing: 0.12em;
-	}
-
-	.snippet-file-card {
-		background: transparent;
-		border: none;
-		border-radius: 0;
-		padding-inline: 0;
-		padding-block-start: 0.55rem;
-		padding-block-end: 0.2rem;
-	}
-
-	.snippet-file-head {
-		justify-content: space-between;
-		align-items: start;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.65rem;
+		outline: none;
 	}
-
-	.snippet-file-meta {
-		display: grid;
-		gap: 0.2rem;
+	.snippet p {
+		margin: 0;
+		line-height: 1.45;
+		color: var(--ref-muted);
+		font-size: 0.92rem;
 	}
-
-	.snippet-file-label {
-		color: color-mix(in oklch, white 84%, var(--ink));
-		font-size: 0.9rem;
-		font-weight: 700;
-	}
-
-	.snippet-code-shell {
-		max-width: 100%;
+	.snippet .variant-picker,
+	.snippet .file-tabs,
+	.code-tools,
+	.code-name,
+	.code-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		flex-wrap: wrap;
 		min-width: 0;
 	}
-
-	.snippet-file-actions {
-		position: absolute;
-		z-index: 1;
-		inset-block-start: 0.8rem;
-		inset-inline-end: 0.8rem;
-	}
-
-	.snippet-file-language {
-		color: var(--muted-ink);
-		background: color-mix(in oklch, var(--panel-bg) 78%, var(--control-bg));
-		border: 1px solid color-mix(in oklch, var(--accent) 10%, var(--panel-border));
-	}
-
-	.snippet-file-language,
-	.snippet-copy-button {
-		font-size: 0.7rem;
-		font-weight: 700;
-		letter-spacing: 0.12em;
-		border-radius: 999px;
-		padding-block: 0.45rem;
-		padding-inline: 0.55rem;
-		text-box: trim-both cap alphabetic;
-	}
-
-	.snippet-copy-button {
-		color: var(--ink);
-		background: color-mix(in oklch, var(--panel-bg) 82%, var(--control-bg));
-		border: 1px solid color-mix(in oklch, var(--accent) 12%, var(--panel-border));
-		cursor: pointer;
-	}
-
-	.snippet-copy-button:hover {
-		background: color-mix(in oklch, var(--accent) 12%, var(--control-bg));
-		border-color: color-mix(in oklch, var(--accent) 28%, var(--panel-border));
-	}
-
-	.snippet-code-block {
-		inline-size: 100%;
-		min-inline-size: 0;
-		min-block-size: 0;
-		max-inline-size: 100%;
-		display: block;
-		color: color-mix(in oklch, white 88%, var(--ink));
-		white-space: pre;
-		font-size: 0.84rem;
-		line-height: 1.55;
-		background: color-mix(in oklch, black 24%, var(--panel-bg));
-		border: 1px solid color-mix(in oklch, var(--accent) 8%, var(--panel-border));
-		border-radius: 0.85rem;
-		box-shadow: 0 2px 6px #111;
-		padding-block: 1.5rem;
-		padding-inline: 1.15rem;
-		margin: 0;
-		overflow-x: auto;
-		overflow-y: hidden;
-		overscroll-behavior-inline: contain;
-	}
-
-	.snippet-code-block code {
-		inline-size: max-content;
-		min-inline-size: 100%;
-		display: block;
-		font-family: "Iosevka Web", "SFMono-Regular", Consolas, monospace;
-	}
-
-	.snippet-tab {
-		display: grid;
-		justify-items: start;
-		gap: 0.2rem;
-		color: var(--muted-ink);
-		font-size: 0.8rem;
-		font-weight: 600;
-		text-align: left;
-		background: color-mix(in oklch, var(--panel-bg) 80%, var(--control-bg));
-		border: 1px solid color-mix(in oklch, var(--accent) 18%, var(--panel-border));
-		border-radius: 0.95rem;
-		box-shadow: 0 4px 6px #111;
-		padding-block: 0.65rem;
-		padding-inline: 0.8rem;
-		transition:
-			transform 140ms ease,
-			border-color 140ms ease,
-			background-color 140ms ease,
-			box-shadow 140ms ease,
-			color 140ms ease;
-		cursor: pointer;
-	}
-
-	.snippet-tab.is-active,
-	.snippet-tab:hover {
-		color: color-mix(in oklch, white 84%, var(--ink));
-		background: color-mix(in oklch, var(--accent) 14%, var(--control-bg)) !important;
-		border-color: color-mix(in oklch, var(--accent) 42%, var(--panel-border)) !important;
-		transform: translateY(-1px);
-	}
-
-	.snippet-tab.is-recipe {
-		background: color-mix(in srgb, var(--panel-bg) 90%, #352608 10%);
-		border-color: color-mix(in srgb, var(--border-color, rgba(255, 255, 255, 0.14)) 70%, #a8861f 30%);
-	}
-
-	.snippet-tab.is-recipe.is-active,
-	.snippet-tab.is-recipe:hover {
-		background: linear-gradient(180deg, color-mix(in srgb, #f5d36a 18%, transparent) 0%, color-mix(in srgb, var(--panel-bg) 72%, #352608 28%) 100%) !important;
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, #fff1bc 22%, transparent),
-			0 6px 8px color-mix(in oklch, var(--shadow-soft) 90%, transparent);
-		border-color: color-mix(in srgb, #f5d36a 72%, white 28%) !important;
-	}
-
-	.snippet-tab.is-wizard {
-		background: color-mix(in srgb, var(--panel-bg) 90%, #261735 10%);
-		border-color: color-mix(in srgb, var(--border-color, rgba(255, 255, 255, 0.14)) 72%, #6d4bb1 28%);
-	}
-
-	.snippet-tab.is-wizard.is-active,
-	.snippet-tab.is-wizard:hover {
-		background: linear-gradient(180deg, color-mix(in srgb, #caa6ff 18%, transparent) 0%, color-mix(in srgb, var(--panel-bg) 72%, #261735 28%) 100%) !important;
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, #f0e2ff 22%, transparent),
-			0 10px 22px color-mix(in oklch, var(--shadow-soft) 48%, transparent);
-		border-color: color-mix(in srgb, #caa6ff 72%, white 28%) !important;
-	}
-
-	.snippet-tabs-shell {
-		display: grid;
+	.snippet .variant-picker {
+		justify-content: space-between;
 		gap: 0.7rem;
 	}
-
-	@media (width <= 720px) {
-		.snippet-tabs {
-			grid-template-columns: 1fr;
-		}
-
-		.snippet-file-head,
-		.snippet-file-actions {
-			flex-direction: column;
-			align-items: start;
-		}
-
-		.snippet-file-actions {
+	.snippet .snippet-tabs-kicker {
+		font-size: 0.74rem;
+		color: var(--ref-muted);
+		letter-spacing: 0.09em;
+		margin-right: 0.4rem;
+	}
+	.snippet .file-tabs .ref-btn,
+	.snippet .variant-picker .ref-btn,
+	.snippet .code-actions .ref-btn {
+		min-height: 2rem;
+		padding: 0.35rem 0.64rem;
+	}
+	.snippet .file-tabs a[aria-current],
+	.snippet .variant-picker a[aria-current],
+	.snippet .code-actions button[aria-pressed="true"] {
+		background: var(--ref-wash);
+		border-color: var(--ref);
+		color: var(--ref);
+	}
+	.replacement-guide {
+		margin: 0;
+		font-size: 0.94rem;
+		color: var(--ref-muted);
+		overflow-wrap: anywhere;
+	}
+	.replacement-guide strong {
+		color: var(--ink);
+		margin-inline-end: 0.4rem;
+	}
+	.file-tabs .ref-label {
+		font-size: 0.72rem;
+		padding: 0.12rem 0.35rem;
+		border-radius: 0.3rem;
+	}
+	.code-frame {
+		min-width: 0;
+		border: 1px solid var(--ref-edge);
+		border-radius: 0.85rem;
+		background: #111215;
+	}
+	.code-tools {
+		justify-content: space-between;
+		background: var(--ref-head);
+		padding: 0.55rem 0.8rem;
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		border-bottom: 1px solid var(--ref-edge);
+		border-radius: 0.8rem 0.8rem 0 0;
+	}
+	.code-name {
+		font-size: 0.93rem;
+		overflow-wrap: anywhere;
+		flex: 1 1 14rem;
+		gap: 0.45rem;
+		flex-wrap: nowrap;
+	}
+	.code-actions {
+		gap: 0.35rem;
+	}
+	.snippet .code-actions button.ref-icon {
+		min-height: 2rem;
+		width: 2rem;
+	}
+	.snippet pre {
+		position: relative;
+		margin: 0;
+		border: 0;
+		background: #101114;
+		min-width: 0;
+		color: #e6e6ef;
+		font: 0.94rem/1.64 var(--ref-mono);
+		border-radius: 0 0 0.8rem 0.8rem;
+		padding: 0.9rem 0;
+		overflow: auto;
+		max-height: min(64vh, 42rem);
+		tab-size: 4;
+		text-align: left;
+	}
+	.snippet pre code {
+		display: block;
+		font: inherit;
+		min-height: 1.64em;
+		padding: 0 1rem;
+		min-width: 100%;
+		width: max-content;
+		white-space: pre;
+	}
+	.snippet pre.wrap code {
+		width: auto;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.numbers code {
+		position: relative;
+		padding-left: 4rem !important;
+	}
+	.numbers code:before {
+		position: absolute;
+		left: 0;
+		content: attr(data-line);
+		text-align: right;
+		width: 2.9rem;
+		user-select: none;
+		color: #9299a8;
+	}
+	.snippet pre .hit {
+		background: #ffffff0b;
+	}
+	.snippet pre :global(mark) {
+		color: #fff;
+		background: #856427;
+	}
+	.snippet pre code a {
+		display: inline;
+		border: 0;
+		border-radius: 0;
+		padding: 0;
+		margin: 0;
+		color: #9ed7ff;
+		text-decoration: underline dotted #7293ac88;
+		text-underline-offset: 3px;
+		font: inherit;
+	}
+	.comment {
+		color: #a1af9b;
+	}
+	.keyword {
+		color: #daacfc;
+	}
+	.number {
+		color: #ffbf89;
+	}
+	.method {
+		color: #8bdce1;
+	}
+	.string {
+		color: #bce6aa;
+	}
+	.custom {
+		color: #ffda82;
+		background: #f3b54112;
+	}
+	.snippet dialog.expanded-code {
+		width: min(96vw, 100rem);
+		max-width: none;
+		padding: 0;
+		max-height: 94dvh;
+	}
+	.expanded-code[open] {
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		height: 94dvh;
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.expanded-code pre {
+		max-height: none;
+	}
+	@media (max-width: 560px) {
+		.code-tools {
 			position: static;
-			margin-block-end: 0.65rem;
+			padding: 0.55rem;
 		}
-
-		.snippet-code-block {
-			padding-block-start: 1.4rem;
+		.code-name {
+			flex-basis: 100%;
+		}
+		.snippet pre {
+			font-size: 0.87rem;
+			tab-size: 2;
+		}
+		.snippet .code-actions button.ref-btn {
+			font-size: 0.8rem;
+			padding: 0.35rem 0.4rem;
 		}
 	}
 </style>

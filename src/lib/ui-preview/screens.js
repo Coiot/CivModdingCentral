@@ -1,22 +1,27 @@
-import { DEFAULT_DATA, RELIGION_PORTRAITS, SCREEN_DEFINITIONS, religionLabel } from "./metadata.js";
+import { civIconMode, compositeIcon, emblem } from "./civ-icons.js";
+import { screenState, DEFAULT_DATA, RELIGION_PORTRAITS, SCREEN_DEFINITIONS, religionLabel } from "./metadata.js";
 import { BEIGE, clamp, createLayout, plainText } from "./layout.js";
+import { ADDITIONAL_SCREENS, drawHud, worldScale } from "./additional-screens.js";
 
 const art = (l, id, kind, size, x, y, data) => {
+  if (kind === "emblem") return emblem(l, id, x, y, size, data);
+  if (kind === "civilization" && data.civIconMode === "composite") return compositeIcon(l, id, x, y, size, data);
   const entries = {
-    leader: [`LeaderPortraits${size}_Expansion.dds`, 3, 3, data.leaderPortraitUrl, data.leaderName],
-    civilization: [`CivSymbolsColor${size}_Expansion.dds`, 4, 5, data.iconUrl, data.civName],
-    unit: [`UnitPortraits${size}_Expansion.dds`, 9, 7, data.unitArtUrl, data.unitName],
-    building: [`BuildingPortraits${size}_Expansion.dds`, 10, 5, data.buildingArtUrl, data.buildingName],
-    worker: [size === 256 ? "UnitPortraitsAncientMedieval.dds" : "UnitPortraitsAncientMedieval1024.dds", 1, 8, data.unitArtUrl, data.civilianName],
+    leader: [`LeaderPortraits${size}_Expansion.dds`, 3, 3, "leaderPortraitUrl", data.leaderName],
+    civilization: [`CivSymbolsColor${size}_Expansion.dds`, 4, 5, "iconUrl", data.civName],
+    unit: [`UnitPortraits${size}_Expansion.dds`, 9, 7, "unitArtUrl", data.unitName],
+    building: [`BuildingPortraits${size}_Expansion.dds`, 10, 5, "buildingArtUrl", data.buildingName],
+    worker: [size === 256 ? "UnitPortraitsAncientMedieval.dds" : "UnitPortraitsAncientMedieval1024.dds", 1, 8, "unitArtUrl", data.civilianName],
   };
-  const [texture, index, columns, url, accessibleLabel] = entries[kind];
+  const [texture, index, columns, imageField, accessibleLabel] = entries[kind];
+  const url = data[imageField];
   const key = { leader: "leaderPortrait", civilization: "civIcon", unit: "unitPortrait", building: "buildingPortrait", worker: "workerPortrait" }[kind];
   const resolved = l.assets.manifest?.defaults?.ethiopia?.[key]?.sizes?.[size];
   if (resolved && !url) {
     const [sx, sy, sw, sh] = resolved.sourceRect;
-    return l.image(id, resolved.texture, x, y, size, size, { sourceRect: { x: sx, y: sy, width: sw, height: sh }, accessibleLabel });
+    return l.image(id, resolved.texture, x, y, size, size, { sourceRect: { x: sx, y: sy, width: sw, height: sh }, accessibleLabel, imageField });
   }
-  return l.atlas(id, texture, index, columns, size, x, y, url, { accessibleLabel });
+  return l.atlas(id, texture, index, columns, size, x, y, url, { accessibleLabel, imageField });
 };
 
 function menuFrame(l, title) {
@@ -77,15 +82,14 @@ function setup(l, d, s) {
     l.image(`${id}.Divider`, "bar340x2.dds", rowX + 100, ry + 99, 340, 1);
   }
   const mapX = (l.width - 1024) / 2 + 595, mapY = (l.height - 700) / 2 + 203;
-  l.image("LargeMapImage", l.assets.manifest?.defaults?.ethiopia?.mapImage?.texture || "MapEthiopia512.dds", mapX, mapY, 360, 410, { ...(d.mapArtUrl ? { url: d.mapArtUrl } : {}), accessibleLabel: `Map of ${d.civName}` });
+  l.image("LargeMapImage", l.assets.manifest?.defaults?.ethiopia?.mapImage?.texture || "MapEthiopia512.dds", mapX, mapY, 360, 410, { ...(d.mapArtUrl ? { url: d.mapArtUrl, imageField: "mapArtUrl" } : {}), accessibleLabel: `Map of ${d.civName}` });
   l.grid("LargeMapFrame", "frame", mapX + 3, mapY + 1, 354, 408);
   l.button("RandomizeButton", "Randomize", x + 326, y + 572, 150);
   l.button("AdvancedButton", "Advanced Setup", x + 484, y + 572, 150);
   l.button("StartButton", "Start Game", x + 662, y + 559, 260, 45, "baseButton");
 }
 
-function city(l, d, s) {
-  const cx = l.width / 2, cy = l.height / 2;
+function city(l, d, s, cx = l.width / 2, cy = l.height / 2) {
   const own = s.ownership !== "foreign", capital = s.capital === "yes";
   const name = `${capital ? "[ICON_CAPITAL]" : ""}${String(d.cityName).toUpperCase()}`;
   const portrait = RELIGION_PORTRAITS[s.religion];
@@ -121,13 +125,14 @@ function city(l, d, s) {
   }
   if (own) {
     l.image("CityBannerProductionButton", "CityBannerProductionBackground.dds", left + width, cy - 32, 48, 64);
-    art(l, "CityBannerProductionImage", "building", 45, left + width - 6.5, cy - 22.5, d);
+    if (!s.emptyQueue) art(l, "CityBannerProductionImage", "building", 45, left + width - 6.5, cy - 22.5, d);
     for (const [id, bx, progress, color, turns] of [["Growth", left, d.growthProgress, "#00ff00", d.growthTurns], ["Production", left + width - 6, d.productionProgress, "#db6e26", d.productionTurns]]) {
+      if (s.emptyQueue && id === "Production") continue;
       l.rect(`${id}Box`, "#000000", bx, cy - 15, 6, 30);
       l.rect(`${id}Bar`, color, bx + 1, cy + 15 - progress * 30, 4, progress * 30);
       l.label(`${id}Turns`, turns, id === "Growth" ? bx + 7 : bx - 24, cy - 2, 23, 14, { color, align: id === "Growth" ? "left" : "right", fontStyle: "Stroke" });
     }
-  } else art(l, "ForeignCivIcon", "civilization", 32, left + width, cy - 16, d);
+  } else art(l, "ForeignCivIcon", "emblem", 32, left + width, cy - 16, d);
   if (own && s.garrison === "yes") {
     l.image("GarrisonFrame", "GarrisonFrame.dds", cx - 74, cy - 72, 64, 64);
     worldFlag(l, d, false, { x: cx - 74, y: cy - 70 });
@@ -143,6 +148,16 @@ function city(l, d, s) {
     l.image("CityRangeStrikeButton", "CityBombard.dds", cx - 32, cy, 64, 64, { sourceRect: { x: 0, y: 0, width: 64, height: 64 }, accessibleLabel: "Ranged attack available" });
     l.image("CityRangeStrikeAnim", "CityBannerStrengthAlpha.dds", cx - 32, cy, 64, 64, { opacity: .5 });
   }
+}
+
+// Only the city name and palette (and Production's growth controls) are
+// live in these context views. The remaining stats come from the capture.
+function previewCapital(l, d, y, production) {
+  const start = l.commands.length;
+  const stats = production ? { population: d.population, growthProgress: d.growthProgress, growthTurns: d.growthTurns }
+    : { population: 1, growthProgress: 0, growthTurns: 8 };
+  city(l, { ...d, ...stats, cityStrength: 10, hp: 100 }, { capital: "yes", emptyQueue: true }, l.width / 2, y);
+  for (let i = start; i < l.commands.length; i++) l.commands[i].id = "Capital." + l.commands[i].id;
 }
 
 function worldFlag(l, d, civilian, garrison) {
@@ -165,7 +180,7 @@ function worldFlag(l, d, civilian, garrison) {
   const resolved = stock?.[civilian ? "workerFlagIcon" : "unitFlagIcon"]?.sizes?.[32];
   const iconTexture = resolved?.texture || (civilian ? "UnitFlagAtlasWhite.dds" : "UnitFlagAtlasWhite32_Expansion.dds");
   const crop = resolved?.sourceRect || (civilian ? [32,0,32,32] : [64,32,32,32]);
-  const source = d.unitFlagUrl ? { url: d.unitFlagUrl } : { sourceRect: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } };
+  const source = d.unitFlagUrl ? { url: d.unitFlagUrl, imageField: "unitFlagUrl", alphaMask: true } : { sourceRect: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } };
   l.image("WorldFlag.IconShadow", iconTexture, x + 15, iconY, 32, 32, { ...source, tint: "#00000080" });
   l.image("WorldFlag.Icon", iconTexture, x + 16, iconY - 1, 32, 32, { ...source, tint: d.iconColor, accessibleLabel: garrison ? `Garrison: ${d.unitName}` : `${civilian ? d.civilianName : d.unitName}, selected ${civilian ? "civilian" : "military"} flag` });
 }
@@ -237,7 +252,7 @@ function unit(l, d, s, civilian) {
   l.image("UnitTypeFrame", "UnitTypeFrame.dds", 0, h - 54, 54, 54);
   l.image("UnitIconBackground", "unitbackteamcolor.dds", 8, h - 46, 38, 38, { tint: d.primaryColor, sourceRect: { x: 0, y: 0, width: 38, height: 38 } });
   l.image("UnitIconHighlight", "unitbackteamcolor.dds", 8, h - 46, 38, 38, { sourceRect: { x: 0, y: 39, width: 38, height: 38 } });
-  l.atlas("UnitIcon", civilian ? "UnitFlagAtlasWhite.dds" : "UnitFlagAtlasWhite32_Expansion.dds", civilian ? 1 : 9, civilian ? 8 : 7, 32, 11, h - 43, d.unitFlagUrl, { tint: d.iconColor, accessibleLabel: `${name} flag` });
+  l.atlas("UnitIcon", civilian ? "UnitFlagAtlasWhite.dds" : "UnitFlagAtlasWhite32_Expansion.dds", civilian ? 1 : 9, civilian ? 8 : 7, 32, 11, h - 43, d.unitFlagUrl, { tint: d.iconColor, imageField: "unitFlagUrl", alphaMask: !!d.unitFlagUrl, accessibleLabel: `${name} flag` });
   if (!civilian) {
     l.button("SecondaryButton", "", small ? 10 : 11, h - (small ? 202 : 256), small ? 36 : 48);
     l.image("SecondaryImage", s.secondary === "open" ? "CloseSecondary.dds" : "OpenSecondary.dds", small ? -4 : 3, h - (small ? 201 : 255), 64, 32, { accessibleLabel: "Secondary actions" });
@@ -253,7 +268,7 @@ function dawn(l, d, s) {
   const ready = s.phase === "ready", rootY = (l.height - 768) / 2;
   if (!ready) {
     l.rect("BG0", "#000000", 0, 0, l.width, l.height);
-    l.image("DawnImage", "DOM_Haile_Selassie.dds", (l.width - 1024) / 2, rootY, 1024, 768, { ...(d.dawnArtUrl ? { url: d.dawnArtUrl } : {}), accessibleLabel: `${d.leaderName}, Dawn of Man` });
+    l.image("DawnImage", "DOM_Haile_Selassie.dds", (l.width - 1024) / 2, rootY, 1024, 768, { ...(d.dawnArtUrl ? { url: d.dawnArtUrl, imageField: "dawnArtUrl" } : {}), accessibleLabel: `${d.leaderName}, Dawn of Man` });
   }
   // SlideAnim Start=226,0 and End=0,0; this is independent of viewport size.
   const x = (l.width - 500) / 2 + (ready ? 0 : 226), y = rootY + 36;
@@ -289,7 +304,7 @@ function dawn(l, d, s) {
 }
 
 function diplomacy(l, d, s) {
-  l.image("LeaderScene", l.assets.manifest?.defaults?.ethiopia?.leaderScene?.texture || "Haile_Selassie.dds", 0, 0, l.width, l.height, { ...(d.leaderArtUrl ? { url: d.leaderArtUrl } : {}), fit: "cover", accessibleLabel: `${d.leaderName}, ${d.civName}. Stock static leader fallback, not the runtime 3D leader scene.` });
+  l.image("LeaderScene", l.assets.manifest?.defaults?.ethiopia?.leaderScene?.texture || "Haile_Selassie.dds", 0, 0, l.width, l.height, { ...(d.leaderArtUrl ? { url: d.leaderArtUrl, imageField: "leaderArtUrl" } : {}), fit: "cover", accessibleLabel: `${d.leaderName}, ${d.civName}. Stock static leader fallback, not the runtime 3D leader scene.` });
   const speech = l.label("MeasureSpeech", d.diplomacyText, 0, 0, 580, 20, { wrap: true, leadingOffset: -8 });
   l.commands.pop();
   const height = speech.height + 44, x = l.width / 2 - 425, y = l.height - 40 - height;
@@ -299,8 +314,10 @@ function diplomacy(l, d, s) {
   l.label("MoodText", s.relationship === "war" ? "WAR" : s.mood.charAt(0).toUpperCase() + s.mood.slice(1), x + 475, y + 8, 165, 22, { align: "right", fontStyle: "SoftShadow" });
   l.label("LeaderSpeech", d.diplomacyText, x + 32, y + 32, 580, 20, { wrap: true, leadingOffset: -8 });
   l.image("CivIconFrame", "IconFrame64.dds", x - 30, y - 16, 64, 64);
-  l.image("CivIconBG", "CivIconBGSizes.dds", x - 31, y - 17, 64, 64, { sourceRect: { x: 77, y: 0, width: 64, height: 64 }, tint: d.primaryColor });
-  l.atlas("ThemSymbolShadow", "CivSymbolsWhite48_Expansion.dds", 4, 5, 48, x - 23, y - 9, d.alphaIconUrl, d.alphaIconUrl ? {} : { tint: d.iconColor });
+  // LeaderHeadRoot.lua requests CivIconHookup with a shadow. A custom painted
+  // setup icon is independent of the dedicated diplomatic alpha upload.
+  if (d.civIconMode === "stock") art(l, "CivIconBG", "civilization", 64, x - 31, y - 17, d);
+  else compositeIcon(l, "ThemSymbolShadow", x - 31, y - 17, 64, d, true);
   for (const [i, [id, text]] of [["BackButton", "Goodbye"], ["DiscussButton", "Discuss"], ["DemandButton", "Demand"], ["TradeButton", "Trade"], ["WarButton", s.relationship === "war" ? "Negotiate Peace" : "Declare War"]].entries()) {
     const bx = l.width - 240, by = l.height - 72 - i * 42;
     const extra = s.relationship === "war" && (id === "TradeButton" || id === "DemandButton") ? { opacity: .5 } : {};
@@ -314,29 +331,48 @@ export function buildScreen({ screen = "select-civilization", width = 1280, heig
   if (!definition) throw new RangeError(`Unknown UI preview screen: ${screen}`);
   const w = Number.isFinite(Number(width)) && Number(width) > 0 ? Number(width) : 1280;
   const h = Number.isFinite(Number(height)) && Number(height) > 0 ? Number(height) : 720;
-  const d = { ...definition.defaults, ...data }, s = { ...definition.defaultState, ...state };
+  const d = { ...definition.defaults, ...data }, s = screenState(definition, state);
   const stock = assets.manifest?.defaults?.ethiopia;
+  d.civIconMode ??= civIconMode(d, DEFAULT_DATA);
   // Editor hex inputs are byte-quantized; retain exact game floats while untouched.
   if (stock?.colors && d.primaryColor === DEFAULT_DATA.primaryColor) d.primaryColor = stock.colors.secondary;
   if (stock?.colors && d.iconColor === DEFAULT_DATA.iconColor) d.iconColor = stock.colors.primary;
-  for (const field of Object.values(SCREEN_DEFINITIONS).flatMap(item => item.fields)) {
+  for (const field of definition.fields) {
     if (field.type === "number") d[field.key] = clamp(d[field.key], field.min, field.max);
     else if (d[field.key] == null) d[field.key] = DEFAULT_DATA[field.key];
   }
-  for (const entry of definition.states) if (!entry.options.some(option => option.value === s[entry.key])) s[entry.key] = entry.default;
   const l = createLayout(w, h, assets);
   l.rect("Backdrop", "#151a19", 0, 0, w, h);
+  const hud = ["notifications", "scoreboard", "production-menu", "social-policies", "wonder-completion", "religion-selection"].includes(screen);
+  const strategic = screen === "strategic-map";
+  const scale = hud || strategic ? worldScale(w, h) : Math.max(w / 1920, h / 1080);
   if (screen !== "diplomacy") {
-    const frontEnd = screen === "select-civilization" || screen === "game-setup";
-    const scale = Math.max(w / 1920, h / 1080), bw = 1920 * scale, bh = 1080 * scale;
-    l.image("NativeBackdrop", "", (w - bw) / 2, (h - bh) / 2, bw, bh, { url: `/ui-preview/backdrops/${frontEnd ? "frontend" : "gameplay"}.png`, clip: { x: 0, y: 0, width: w, height: h } });
+    const frontEnd = ["select-civilization", "game-setup", "leader-selection"].includes(screen);
+    const background = frontEnd ? "frontend" : strategic ? "strategic" : hud ? "gameplay-world" : "gameplay";
+    const bw = 1920 * scale, bh = 1080 * scale;
+    l.image("NativeBackdrop", "", (w - bw) / 2, (h - bh) / 2, bw, bh, {
+      url: "/ui-preview/backdrops/" + background + ".png", clip: { x: 0, y: 0, width: w, height: h },
+    });
+  }
+  if (hud) {
+    // Anchors measured in the Rebuilt fixture. Draw the capital separately
+    // so that the toolbar, player palette and city name stay independent.
+    drawHud(l, false);
+    previewCapital(l, d, h / 2 - 84 * scale, screen === "production-menu");
+    if (["scoreboard", "production-menu"].includes(screen)) ADDITIONAL_SCREENS.notifications(l, d, { display: "pending" });
   }
   if (screen === "select-civilization") selection(l, d, s);
   else if (screen === "game-setup") setup(l, d, s);
   else if (screen === "city-banner") city(l, d, s);
   else if (screen === "combat-unit" || screen === "civilian-unit") unit(l, d, s, screen === "civilian-unit");
   else if (screen === "dawn-of-man") dawn(l, d, s);
-  else diplomacy(l, d, s);
+  else if (screen === "diplomacy") diplomacy(l, d, s);
+  else ADDITIONAL_SCREENS[screen](l, d, s, art);
+  if (strategic) {
+    previewCapital(l, d, h / 2 + 30 * scale, false);
+    drawHud(l, true);
+    ADDITIONAL_SCREENS.notifications(l, d, { display: "pending" });
+  }
   return {
     commands: l.commands,
     label: definition.label,

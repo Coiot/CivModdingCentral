@@ -1,0 +1,35 @@
+seed 20261007
+start playnow
+wait-game
+wait 60
+set sx (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetX() end end end)()
+set sy (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetY() end end end)()
+click plot:$sx,$sy
+wait 20
+key B
+wait-until Players[Game.GetActivePlayer()]:GetNumCities() == 1 timeout 300
+wait 240
+ui-lua /InGame Events.SerialEventExitCityScreen()
+wait 60
+lua for u in Players[Game.GetActivePlayer()]:Units() do u:FinishMoves() end UI.ClearSelectionList()
+wait-events timeout 600
+move 960,540
+ui-lua /InGame LuaEvents.ShowScoreList(true)
+wait 60
+screenshot scoreboard
+ui-lua /InGame ToggleStrategicView()
+wait 25
+expect-ui-lua /InGame InStrategicView()
+reveal-map
+lua UI.LookAt(Map.GetPlot($sx, $sy), 0)
+wait 100
+screenshot strategic
+ui-lua /InGame Events.ClearHexHighlights(); Controls.ScreenEdgeScrolling:SetHide(true); Controls.WorldView:SetHide(true); Controls.TopPanel:SetHide(true); Controls.UnitFlagManager:SetHide(true); Controls.CityBannerManager:SetHide(true); Controls.BulkUI:SetHide(true)
+wait 60
+screenshot strategic-hidden
+lua UI.LookAt(Map.GetPlot($sx+5, $sy),0)
+wait 120
+screenshot strategic-east
+tree 3
+wait 2
+end

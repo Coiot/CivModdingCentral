@@ -1,20 +1,25 @@
 <svelte:options runes={true} />
 
 <script>
+	import Toast from "./Toast.svelte";
 	import { onMount, tick } from "svelte";
+	import { MediaQuery } from "svelte/reactivity";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
+	import { schemaHref } from "../utils/siteLinks.js";
+	import { technologyLinks } from "../data/helpfulLinks.js";
 	import iconIndex from "../assets/tech-tree/index.json";
+
+	import ArrowUpRight from "./ArrowUpRight.svelte";
+	import TechnologyTree from "./TechnologyTree.svelte";
+	import UnitUpgradePaths from "./UnitUpgradePaths.svelte";
+	import rosters from "../data/unit-upgrade-paths.json";
+	import { buildUpgradeLines } from "../utils/unitUpgradeLines.js";
+	import { datasets, layouts, categories, filters, toggle, splitValues, normalize, indexTechs, matchTech, viewerHref, unitMatches } from "../utils/techExplorer.js";
+	import "./tech-viewer.css";
 
 	const iconSheets = import.meta.glob("../assets/tech-tree/icons-*.webp", { eager: true, query: "?url", import: "default" });
 	const numberFormatter = new Intl.NumberFormat("en-US");
-	const DISPLAY_LIMITS = {
-		effects: 5,
-		previewItems: 10,
-	};
-	const MOBILE_ERA_FLOW_MEDIA = "(max-width: 760px)";
-	const schemaHref = (table, tab = "rows") => `/schema-browser?table=${encodeURIComponent(table)}&tab=${encodeURIComponent(tab)}`;
-	const luaHref = (entryId, dataset = "gameEvents") => `/lua-api-explorer?${new URLSearchParams({ dataset, entry: entryId }).toString()}`;
-	const searchableCategoryFields = ["label", "detail", "rawType", "government", "leaderTitle"];
+	let dataset = $state("base");
 	const SUPPORT_EFFECT_DEFS = [
 		{ key: "AllowsEmbarking", label: "Embark" },
 		{ key: "AllowsDefensiveEmbarking", label: "Defensive embark" },
@@ -40,21 +45,7 @@
 		{ key: "EndsGame", label: "Ends game" },
 	];
 
-	let searchQuery = $state("");
-	let selectedEras = $state([]);
-	let eraFlow = $state("horizontal");
-	const datasets = { base: "Base Game", enlightenment: "Enlightenment Era", cbrx: "CBRX" };
-	let dataset = $state("base");
-	let view = $state("technologies");
-	let upgradeDataset = $state("base");
-	let unitQuery = $state("");
-	let unitDomains = $state([]);
-
-	function toggleUnitDomain(domain) {
-		unitDomains = unitDomains.includes(domain) ? unitDomains.filter(value => value !== domain) : [...unitDomains, domain];
-	}
-	const activeDataset = $derived(view === "upgrades" ? upgradeDataset : dataset);
-	let techTreeBaseData = $state(null);
+	let techTreeBaseData = $state.raw(null);
 	let overlay = $state.raw(null);
 	let techTreeDataLoading = $state(true);
 	let techTreeDataError = $state("");
@@ -62,38 +53,6 @@
 	let overlayError = $state("");
 	let navigationId = 0;
 	let techTreeBaseDataPromise = null;
-	const TECH_TREE_RELATED_TOOLS = [
-		{
-			label: "Technologies Table",
-			description: "Inspect tech rows, IDs, era placement, and prerequisite fields.",
-			href: schemaHref("Technologies", "rows"),
-		},
-		{
-			label: "Technology Prereqs",
-			description: "Cross check prerequisite and OR-prerequisite joins when a tech path looks off.",
-			href: schemaHref("Technology_PrereqTechs", "rows"),
-		},
-		{
-			label: "TeamSetHasTech Hook",
-			description: "Lua trigger for tech unlock reactions, one-time rewards, and research setup.",
-			href: luaHref("game-event-teamsethastech-81"),
-		},
-		{
-			label: "Team:IsHasTech",
-			description: "Use this for tech gates when the viewer tells you what the dependency should be.",
-			href: luaHref("team-ishastech-110", "methods"),
-		},
-		{
-			label: "Requirements Gate Pattern",
-			description: "Pattern companion when a tech unlock should open or close a unit, building, or scripted mechanic.",
-			href: "/pattern-library?pattern=requirements-gate-pattern",
-		},
-		{
-			label: "Tech Reward Trigger",
-			description: "Use this when a researched tech should immediately pay out a reward, unit, dummy building, or notification.",
-			href: "/pattern-library?pattern=tech-reward-trigger",
-		},
-	];
 
 	const BASE_ROWS_BY_TABLE = $derived(new Map(Object.entries(techTreeBaseData?.tables || {})));
 	const BASE_TECHNOLOGY_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Technologies") || []);
@@ -110,41 +69,362 @@
 	const PREREQ_ROWS = $derived(overlay ? overlay.prereqs || [] : BASE_PREREQ_ROWS);
 	const TECH_ROW_BY_TYPE = $derived(new Map(TECHNOLOGY_ROWS.map((row) => [row.Type, row])));
 	const ERA_BY_TYPE = $derived(new Map(ERA_ROWS.map((row, index) => [row.Type, { ...row, index }])));
-	const TECH_GRAPH = $derived(buildTechGraph());
-	const ERA_GROUPS = $derived(buildEraGroups(TECH_GRAPH));
-	const totalUnlockEntries = $derived(TECH_GRAPH.reduce((sum, tech) => sum + tech.unlockCount, 0));
-	const totalSupportEntries = $derived(TECH_GRAPH.reduce((sum, tech) => sum + tech.supportCount, 0));
-
-	const normalizedSearch = $derived(normalizeText(searchQuery));
-	const hasEraFilter = $derived(selectedEras.length > 0);
-	const filteredTechs = $derived.by(() => {
-		const eraScoped = hasEraFilter ? TECH_GRAPH.filter((tech) => selectedEras.includes(tech.eraType)) : TECH_GRAPH;
-		if (!normalizedSearch) {
-			return eraScoped;
-		}
-		return eraScoped.filter((tech) => matchesTechSearch(tech, normalizedSearch));
+	const TECH_GRAPH = $derived(indexTechs(buildTechGraph()));
+	let href = $state(typeof window !== "undefined" ? window.location.href : "http://localhost/tech-tree-viewer");
+	let selected = $state("");
+	const defaultLayout = "tree";
+	let layout = $state(defaultLayout);
+	let fullscreen = $state(false);
+	let shell = $state(), searchInput, panel = $state();
+	const mobile = new MediaQuery("(max-width: 760px)");
+	let opener;
+	let tree = $state(), navigatorBar = $state();
+	// The site header has its own stacking context. Keep the expanded tree
+	// above it, including the details pane and its nested unlock popovers.
+	$effect(() => {
+		if (!fullscreen || !shell) return;
+		const viewer = shell;
+		viewer.popover = "manual";
+		viewer.showPopover();
+		const back = window.scrollY;
+		return () => {
+			viewer.hidePopover();
+			viewer.removeAttribute("popover");
+			if (viewer.isConnected) tick().then(() => window.scrollTo(0, back));
+		};
 	});
-	const visibleTechTypes = $derived.by(() => filteredTechs.map((tech) => tech.type));
-	const visibleEraGroups = $derived.by(() => ERA_GROUPS.map((era) => buildVisibleEra(era, visibleTechTypes)).filter((era) => era.techs.length));
+	let activeEra = $state("");
+	let filtersOpen = $state(false);
+	let collapsed = $state([]);
+	let suggestion = $state(-1);
+	let suggesting = $state(false);
+	let notice = $state("");
+	const param = $derived(new URL(href).searchParams);
+	const query = $derived(param.get("q") || "");
+	const term = $derived(normalize(query));
+	const saved = $derived(param.get("shelf") || "");
+	const eras = $derived(splitValues(param.get("era")).filter(id => ERA_BY_TYPE.has(id)));
+	const available = $derived(Object.keys(categories).filter(id => TECH_GRAPH.some(t => t.tags.includes(id))));
+	const types = $derived(splitValues(param.get("category")).filter(id => available.includes(id)));
+	const isUnits = $derived(param.get("view") === "upgrades");
+	const vertical = $derived(param.get("flow") === "vertical");
+	const catalog = $derived(rosters[dataset]);
+	const lines = $derived(buildUpgradeLines(catalog));
+	const domains = $derived(splitValues(param.get("domain")).filter(id => Object.values(catalog).some(u => u.domain === id)));
+	const combat = $derived(param.get("combat") || "");
+	const resource = $derived(param.get("resource") || "");
+	const path = $derived(param.get("path") || "");
+	const only = $derived(param.get("only") === "1");
 
-	function clearEraFilter() {
-		selectedEras = [];
+	const filterCount = $derived(isUnits ? domains.length + [combat,resource,path,only].filter(Boolean).length : eras.length + types.length);
+	const filtered = $derived(!!term || !!saved || filterCount > 0);
+	const technologies = $derived(new Map(TECH_GRAPH.map(t => [t.type,t])));
+	const chosen = $derived(technologies.get(selected));
+
+	function stored(key, fallback) {
+		try {
+			const value = JSON.parse(localStorage.getItem("cmc.tree." + key) || "null");
+			if (Array.isArray(fallback)) return Array.isArray(value) ? value.filter(id => typeof id === "string") : fallback;
+			return typeof value === typeof fallback ? value : fallback;
+		}
+		catch { return fallback; }
+	}
+	function save(key, value) {
+		try { localStorage.setItem("cmc.tree." + key, JSON.stringify(value)); }
+		catch { message("Browser storage unavailable. Changes will last for this visit.", "warning"); }
+	}
+	let favorites = $state(stored("favorites", []));
+	let recent = $state(stored("recent", []));
+	const entryKey = id => dataset + ":" + id;
+	const favorite = id => favorites.includes(entryKey(id));
+	function star(id) {
+		favorites = toggle(favorites, entryKey(id));
+		save("favorites", favorites);
+		if (saved === "favorites" && selected === id && !favorite(id)) closeSelection();
+	}
+	function record(id) {
+		recent = [entryKey(id), ...recent.filter(key => key !== entryKey(id))].slice(0,80);
+		save("recent", recent);
+	}
+	const inShelf = id => saved === "favorites" ? favorite(id) : saved !== "recent" || recent.includes(entryKey(id));
+	function message(text, kind = "success") {
+		notice = { text, kind };
+	}
+	async function copy(text, label = "Identifier") {
+		try { await navigator.clipboard.writeText(text); message(label + " copied"); }
+		catch { window.prompt("Copy this value", text); }
 	}
 
+	const results = $derived.by(() => {
+		if (isUnits) return [];
+		const rows = [];
+		for (const tech of TECH_GRAPH) {
+			if (eras.length && !eras.includes(tech.eraType)) continue;
+			if (types.length && !types.some(id => tech.tags.includes(id))) continue;
+			if (!inShelf(tech.type)) continue;
+			const match = term ? matchTech(tech, term) : null;
+			if (!term || match) rows.push({ ...tech, match });
+		}
+		return rows.sort((a,b) => term ? a.match.score - b.match.score : saved === "recent"
+			? recent.indexOf(entryKey(a.type)) - recent.indexOf(entryKey(b.type)) : 0);
+	});
+	const groups = $derived.by(() => {
+		const list = ERA_ROWS.map(row => {
+			const techs = results.filter(t => t.eraType === row.Type);
+			return { eraType: row.Type, eraLabel: techs[0]?.eraLabel, techs,
+				count: techs.reduce((sum,t) => sum + t.unlockCount, 0) };
+		}).filter(group => group.techs.length);
+		return layout !== "tree" && (term || saved === "recent")
+			? list.sort((a,b) => results.indexOf(a.techs[0]) - results.indexOf(b.techs[0])) : list;
+	});
+	const unitIds = $derived.by(() => {
+		if (!isUnits) return [];
+		const ids = lines.filter(line => !path || line.id === path).flatMap(line => line.nodes.map(n => n.id))
+			.filter(id => inShelf(id) && unitMatches(id, catalog[id], term, domains, combat, resource));
+		if (term) ids.sort((a,b) => Number(normalize(catalog[b].name) === term) - Number(normalize(catalog[a].name) === term));
+		else if (saved === "recent") ids.sort((a,b) => recent.indexOf(entryKey(a)) - recent.indexOf(entryKey(b)));
+		return ids;
+	});
+	const suggestions = $derived(isUnits
+		? unitIds.slice(0,6).map(id => ({ id, name: catalog[id].name, why: catalog[id].techName || catalog[id].domain, icon: iconStyle(id) }))
+		: results.slice(0,6).map(t => ({ id: t.type, name: t.title, why: t.match?.reason, icon: t.match?.item?.preview?.icon || t.icon })));
+	const eraIndex = $derived(Math.max(0, groups.findIndex(g => g.eraType === activeEra)));
+	const count = $derived(isUnits ? unitIds.length : results.length);
+
+	function hrefFor(patch) { return viewerHref(href, patch); }
+	function selection(id) {
+		const unit = id.startsWith("UNIT_");
+		const hidden = unit !== isUnits || (unit ? !unitIds.includes(id) : !results.some(t => t.type === id));
+		return { ...(hidden ? filters : {}),
+			view: unit ? "upgrades" : "", unit: unit ? id : "", hash: unit ? "" : id };
+	}
+	function link(event, patch) {
+		if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button) return;
+		event.preventDefault();
+		go(patch);
+	}
+	function rememberPosition() {
+		const scroll = { top: window.scrollY, tree: tree?.position(), collapsed: [...collapsed] };
+		history.replaceState({ ...history.state, techScroll: scroll }, "");
+	}
+	function go(patch, replace = false, source = null) {
+		const url = hrefFor(patch);
+		if (!replace && url === location.pathname + location.search + location.hash) {
+			if (selected && tree) tree.center();
+			else if (selected) document.getElementById(isUnits ? "upgrade-"+selected : selected)?.scrollIntoView({block:"start"});
+			return;
+		}
+		if (!replace) rememberPosition();
+		history[replace ? "replaceState" : "pushState"]({}, "", url);
+		void restoreLocation(null, source);
+	}
+	function changeFilter(patch, replace = false) {
+		go({ ...patch, hash: "", unit: "" }, replace);
+	}
+	function choose(id, source = null) {
+		suggesting = false;
+		searchInput?.blur();
+		if (source && selected === id) return closeSelection();
+		go(selection(id), false, source);
+	}
+	function closeSelection(returnFocus = true) {
+		const previous = selected;
+		const source = opener;
+		go({ hash: "", unit: "" });
+		if (!returnFocus) return;
+		tick().then(() => {
+			const node = document.getElementById(isUnits ? "upgrade-" + previous : previous);
+			const target = source?.isConnected ? source : node?.querySelector(".open-tech,.node-heading") || node;
+			target?.focus({preventScroll:true});
+		});
+	}
+	function setLayout(value) {
+		save("layout", value);
+		go({ layout: value });
+	}
+	function switchView(units) {
+		if (isUnits === units) return;
+		go({ ...filters, view: units ? "upgrades" : "", hash: "", unit: "" });
+	}
+	function selectDataset(next) {
+		if (dataset === next && !techTreeDataError && !overlayError && !overlayLoading) return;
+		save("dataset", next);
+		if (dataset === next && (techTreeDataError || overlayError)) return void restoreLocation();
+		go({ ...filters, dataset: next, unit: "" });
+	}
+	function searchKeys(e) {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			e.stopPropagation();
+			suggesting = false;
+			searchInput.blur();
+		} else if (term && suggestions.length) {
+			if (["ArrowUp","ArrowDown"].includes(e.key)) {
+				e.preventDefault();
+				suggesting = true;
+				suggestion = e.key === "ArrowDown" ? (suggestion + 1) % suggestions.length
+					: suggestion <= 0 ? suggestions.length - 1 : suggestion - 1;
+				tick().then(() => document.getElementById("option-" + suggestion)?.scrollIntoView({block:"nearest"}));
+			} else if (e.key === "Enter") {
+				e.preventDefault();
+				choose((suggestions[suggestion] || suggestions[0]).id);
+			}
+		}
+	}
+	function keyboard(e) {
+		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.key === "Escape") {
+			if (!trigger && !selected && !fullscreen) return;
+			e.preventDefault();
+			if (trigger) dismissWithKeyboard(e);
+			else if (selected) closeSelection();
+			else if (fullscreen) fullscreen = false;
+			return;
+		}
+		if (e.target.closest("input,textarea,select,[contenteditable=true]")) return;
+		if (e.key === "/") {
+			e.preventDefault();
+			if (chosen) closeSelection(false);
+			fullscreen = false;
+			tick().then(() => {searchInput.focus(); searchInput.select();});
+		}
+		if (e.key === "[" || e.key === "]") {
+			const ids = isUnits ? unitIds : results.map(t => t.type);
+			const index = ids.indexOf(selected);
+			const next = ids[index < 0 ? 0 : index + (e.key === "]" ? 1 : -1)];
+			if (next) choose(next);
+		}
+	}
+	async function jumpEra(id) {
+		if (!id) return;
+		activeEra = id;
+		collapsed = collapsed.filter(era => era !== id);
+		await tick();
+		if (tree) {
+			tree.jump(id);
+			treeViewport();
+		} else document.getElementById(id)?.scrollIntoView({ block: "start" });
+	}
+	function treeViewport() {
+		if (navigatorBar?.getBoundingClientRect().top > 100) navigatorBar.scrollIntoView({block:"start"});
+	}
+	function scrollEra() {
+		if (isUnits || layout === "tree" || !navigatorBar) return;
+		const limit = navigatorBar.getBoundingClientRect().bottom + 42;
+		activeEra = (groups.findLast(g => document.getElementById(g.eraType)?.getBoundingClientRect().top <= limit) || groups[0])?.eraType || "";
+	}
+
+	async function restoreLocation(event, source = null) {
+		const url = new URL(window.location.href);
+		if (url.searchParams.has("compare")) {
+			url.searchParams.delete("compare");
+			history.replaceState(history.state, "", url);
+		}
+		if (event?.type === "hashchange" && href === url.href) return;
+		const id = ++navigationId;
+		const lastSelection = selected;
+		opener = source;
+		const lastFlow = vertical;
+		const lastTerm = term, lastShelf = saved;
+		const requested = url.searchParams.get("dataset");
+		const next = Object.hasOwn(datasets, requested) ? requested : "base";
+		const pos = event?.type === "popstate" && history.state?.techScroll;
+		href = url.href;
+		layout = layouts.includes(param.get("layout")) ? param.get("layout") : defaultLayout;
+		if (layout !== "tree" || isUnits) fullscreen = false;
+		closePreview();
+		selected = "";
+		overlayError = "";
+		overlayLoading = dataset !== next;
+		if (!techTreeBaseData || dataset !== next) {
+			try {
+				const [base, data] = await Promise.all([
+					ensureTechTreeBaseDataLoaded(),
+					next === dataset || next === "base" ? null : next === "cbrx"
+						? import("../data/cbrx-s5-tech-tree.json")
+						: import("../data/enlightenment-era-tech-tree.json"),
+				]);
+				if (id !== navigationId) return;
+				overlayLoading = false;
+				if (!base) return;
+				overlay = data?.default ?? null;
+				dataset = next;
+			} catch {
+				if (id !== navigationId) return;
+				overlayLoading = false;
+				overlayError = "Could not load " + datasets[next] + ".";
+				return;
+			}
+		}
+		const target = isUnits ? param.get("unit") : url.hash.slice(1);
+		if (target && (isUnits ? Object.hasOwn(catalog,target) : technologies.has(target))) {
+			if (isUnits ? !unitIds.includes(target) : !results.some(t => t.type === target)) {
+				history.replaceState(history.state, "", hrefFor(filters));
+				href = window.location.href;
+			}
+			selected = target;
+			// Don't reorder the cards beneath an open preview in Recent.
+			if (saved !== "recent") record(target);
+			if (!isUnits) collapsed = collapsed.filter(era => era !== chosen.eraType);
+		}
+		if (pos) {
+			collapsed = pos.collapsed;
+		} else if ((term && term !== lastTerm) || (saved && saved !== lastShelf)) collapsed = [];
+		await tick();
+		if (id !== navigationId) return;
+		if (pos) {
+			if (selected && !isUnits && !tree) document.getElementById(selected)?.scrollIntoView({block:"nearest"});
+			if (pos.tree) await tree?.restore(pos.tree);
+			window.scrollTo(0, pos.top);
+		} else if (selected) {
+			// An explicit card click already has the right scroll, pan and zoom.
+			if (source) return;
+			if (tree) {
+				tree.center(selected);
+				treeViewport();
+			} else if (isUnits) {
+				document.getElementById("upgrade-" + selected)?.scrollIntoView({block:"nearest",inline:"center"});
+				shell.querySelector(".unit-details")?.scrollIntoView({block:"nearest"});
+			} else document.getElementById(selected)?.scrollIntoView({block:"start",inline:"nearest"});
+		} else if (url.hash.startsWith("#ERA_")) jumpEra(url.hash.slice(1));
+		else if (tree && (!lastSelection || lastFlow !== vertical)) tree.center();
+		scrollEra();
+	}
+	onMount(() => {
+		const url = new URL(window.location.href);
+		const pref = stored("dataset", "base");
+		const mode = stored("layout", defaultLayout);
+		if (!url.search && !url.hash) {
+			if (Object.hasOwn(datasets,pref) && pref !== "base") url.searchParams.set("dataset",pref);
+			if (layouts.includes(mode) && mode !== defaultLayout) url.searchParams.set("layout",mode);
+			if (url.href !== href) history.replaceState(history.state, "", url);
+		}
+		void restoreLocation();
+		window.addEventListener("popstate", restoreLocation);
+		window.addEventListener("hashchange", restoreLocation);
+		return () => {
+			navigationId++;
+			clearTimeout(closeTimer);
+			window.removeEventListener("popstate", restoreLocation);
+			window.removeEventListener("hashchange", restoreLocation);
+		};
+	});
 	function iconStyle(type) {
-		const slot = iconIndex[activeDataset]?.[type] ?? iconIndex.base[type];
+		const slot = iconIndex[dataset]?.[type] ?? iconIndex.base[type];
 		if (slot == null) return null;
 
 		const columns = iconIndex.columns;
 		const sheet = Math.floor(slot / (columns * columns));
 		const url = iconSheets[`../assets/tech-tree/icons-${sheet}.webp`];
-		const x = (slot % columns) * 100 / (columns - 1);
-		const y = (Math.floor(slot / columns) % columns) * 100 / (columns - 1);
-		return `background-image: url("${url}"); background-size: ${columns * 100}%; background-position: ${x}% ${y}%`;
-	}
-
-	function toggleEraFilter(eraType) {
-		selectedEras = selectedEras.includes(eraType) ? selectedEras.filter((entry) => entry !== eraType) : [...selectedEras, eraType];
+		// Frame the artwork inside its own 128px atlas cell. Tech portraits have
+		// a wider transparent margin, while unit art can reach the cell edges.
+		const frame = type.startsWith("TECH_") ? 96 : type.startsWith("UNIT_") ? 128
+			: type.startsWith("BUILDING_") ? 120 : 108;
+		const sheetSize = columns * 128;
+		const size = sheetSize * 100 / frame;
+		const position = index => (index * 128 + (128 - frame) / 2) * 100 / (sheetSize - frame);
+		const x = position(slot % columns), y = position(Math.floor(slot / columns) % columns);
+		return `background-image: url("${url}"); background-size: ${size}% ${size}%; background-position: ${x}% ${y}%; background-repeat: no-repeat`;
 	}
 
 	function unwrapModuleDefault(module) {
@@ -179,107 +459,6 @@
 		return techTreeBaseDataPromise;
 	}
 
-	function selectView(next) {
-		if (next === view) return;
-		const url = new URL(window.location.href);
-		if (next === "upgrades") url.searchParams.set("view", next);
-		else url.searchParams.delete("view");
-		url.hash = "";
-		window.history.pushState(window.history.state, "", url);
-		void restoreLocation();
-	}
-
-	function selectDataset(next) {
-		const url = new URL(window.location.href);
-		const previous = url.searchParams.get("dataset");
-		if (next === "base") url.searchParams.delete("dataset");
-		else url.searchParams.set("dataset", next);
-		if (previous !== url.searchParams.get("dataset")) {
-			window.history.pushState(window.history.state, "", url);
-		} else if (!overlayError && !techTreeDataError) {
-			return;
-		}
-		void restoreLocation();
-	}
-
-	async function restoreLocation() {
-		const id = ++navigationId;
-		const url = new URL(window.location.href);
-		const requested = url.searchParams.get("dataset");
-		const next = Object.hasOwn(datasets, requested) ? requested : "base";
-		view = url.searchParams.get("view") === "upgrades" ? "upgrades" : "technologies";
-		if (view === "upgrades") {
-			if (upgradeDataset !== next) {
-				unitQuery = "";
-				unitDomains = [];
-			}
-			upgradeDataset = next;
-			overlayLoading = false;
-			overlayError = "";
-			return;
-		}
-		overlayLoading = dataset !== next;
-		overlayError = "";
-		try {
-			const [base, data] = await Promise.all([
-				ensureTechTreeBaseDataLoaded(),
-				next === dataset || next === "base" ? null : next === "cbrx"
-					? import("../data/cbrx-s5-tech-tree.json")
-					: import("../data/enlightenment-era-tech-tree.json"),
-			]);
-			if (id !== navigationId) return;
-			overlayLoading = false;
-			if (!base) return;
-			if (next !== dataset) {
-				overlay = data?.default ?? null;
-				dataset = next;
-				clearEraFilter();
-			}
-		} catch {
-			if (id !== navigationId) return;
-			overlayLoading = false;
-			overlayError = `Could not load ${datasets[next]}. Select it again to retry.`;
-			return;
-		}
-
-		const hash = url.hash.slice(1);
-		if (hash) {
-			if (TECH_ROW_BY_TYPE.has(hash) && !visibleTechTypes.includes(hash)) {
-				searchQuery = "";
-				clearEraFilter();
-			}
-			await tick();
-			if (id === navigationId && window.location.href === url.href) {
-				document.getElementById(hash)?.scrollIntoView({ block: "start", behavior: "smooth" });
-			}
-		}
-	}
-
-	onMount(() => {
-		if (typeof window === "undefined") {
-			return;
-		}
-
-		const mobileEraFlowQuery = window.matchMedia(MOBILE_ERA_FLOW_MEDIA);
-		const syncEraFlowForViewport = () => {
-			if (mobileEraFlowQuery.matches) {
-				eraFlow = "vertical";
-			}
-		};
-
-		syncEraFlowForViewport();
-		void restoreLocation();
-		window.addEventListener("popstate", restoreLocation);
-		window.addEventListener("hashchange", restoreLocation);
-		mobileEraFlowQuery.addEventListener("change", syncEraFlowForViewport);
-		return () => {
-			navigationId++;
-			window.removeEventListener("popstate", restoreLocation);
-			window.removeEventListener("hashchange", restoreLocation);
-			mobileEraFlowQuery.removeEventListener("change", syncEraFlowForViewport);
-		};
-	});
-
 	function buildTechGraph() {
 		const prereqMap = new Map();
 		const orPrereqMap = new Map();
@@ -306,14 +485,16 @@
 			})) : buildUnlockGroups(row);
 			const supportGroups = dataset === "cbrx" ? [] : buildSupportGroups(row);
 			const notableEffects = dataset === "cbrx" ? row.effects : collectNotableEffects(row);
+			const icons = unlockGroups.flatMap(group => group.items).filter(item => item.preview?.icon);
 			return {
+				icons,
 				id: row.ID,
 				type: row.Type,
 				row,
 				title: resolveDisplayName(row, "Type"),
 				icon: iconStyle(row.Type),
 				description: resolveText(row.Description),
-				help: resolveText(row.Help),
+				help: TEXT_BY_TAG.has(row.Help) ? resolveText(row.Help) : "",
 				quote: resolveText(row.Quote),
 				descriptionKey: row.Description || "",
 				eraType: row.Era || "ERA_UNKNOWN",
@@ -345,72 +526,13 @@
 		});
 	}
 
-	function buildEraGroups(techs) {
-		const eras = new Map();
-		for (const tech of techs) {
-			if (!eras.has(tech.eraType)) {
-				eras.set(tech.eraType, {
-					eraType: tech.eraType,
-					eraLabel: tech.eraLabel,
-					eraIndex: tech.eraIndex,
-					techs: [],
-				});
-			}
-			eras.get(tech.eraType).techs.push(tech);
-		}
-
-		return [...eras.values()]
-			.sort((left, right) => left.eraIndex - right.eraIndex)
-			.map((era) => ({
-				...era,
-				columns: [...new Set(era.techs.map((tech) => tech.gridX))].sort((left2, right2) => left2 - right2),
-				rows: [...new Set(era.techs.map((tech) => tech.gridY))].sort((left2, right2) => left2 - right2),
-			}));
-	}
-
-	function buildVisibleEra(era, visibleTypes) {
-		const techs = era.techs.filter((tech) => visibleTypes.includes(tech.type));
-		if (!techs.length) {
-			return { ...era, techs: [] };
-		}
-
-		const columns = [...new Set(techs.map((tech) => tech.gridX))].sort((left, right) => left - right);
-		const rows = [...new Set(techs.map((tech) => tech.gridY))].sort((left, right) => left - right);
-		const columnIndexByGridX = new Map(columns.map((gridX, index) => [gridX, index + 1]));
-		const rowIndexByGridY = new Map(rows.map((gridY, index) => [gridY, index + 1]));
-		const visibleSet = new Set(techs.map((tech) => tech.type));
-		const placedTechs = techs.map((tech) => {
-			const sameEraPrereqs = tech.prereqs.filter((prereq) => visibleSet.has(prereq.type));
-			const priorEraPrereqs = tech.prereqs.filter((prereq) => !visibleSet.has(prereq.type));
-			return {
-				...tech,
-				columnIndex: columnIndexByGridX.get(tech.gridX) || 1,
-				rowIndex: rowIndexByGridY.get(tech.gridY) || 1,
-				sameEraPrereqs,
-				priorEraPrereqs,
-				unlockPreview: buildGroupPreview(tech.unlockGroups),
-				supportPreview: buildGroupPreview(tech.supportGroups.filter((group) => group.items.length)),
-				effectPreview: buildEffectPreview(tech.notableEffects),
-			};
-		});
-
-		return {
-			...era,
-			columns,
-			rows,
-			gridColumns: Math.max(1, columns.length),
-			gridRows: Math.max(1, rows.length),
-			techs: placedTechs,
-			unlockCount: placedTechs.reduce((sum, tech) => sum + tech.unlockCount, 0),
-			supportCount: placedTechs.reduce((sum, tech) => sum + tech.supportCount, 0),
-			costMin: Math.min(...placedTechs.map((tech) => tech.cost)),
-			costMax: Math.max(...placedTechs.map((tech) => tech.cost)),
-		};
-	}
-
 	function withSchemaState(tableName, typeValue, item) {
+		const civ = techTreeBaseData.variants[typeValue] || (tableName === "Improvements" && findRowByType(tableName,typeValue)?.CivilizationType);
+		const variant = civ === "CIVILIZATION_BARBARIAN" ? "Barbarian" : civ ? resolveText(findRowByType("Civilizations",civ)?.ShortDescription) : "";
 		return {
 			...item,
+			variant,
+			unique: !!variant && variant !== "Barbarian",
 			schemaTableName: tableName,
 			schemaType: typeValue,
 			schemaAvailable: hasBaseTypeRow(tableName, typeValue),
@@ -583,7 +705,7 @@
 		return [
 			buildDeltaGroup({
 				id: "improvement-yields",
-				label: "Imp yields",
+				label: "Improvement yields",
 				rows: [
 					...tableRows("Improvement_TechYieldChanges").map((row) => ({ ...row, condition: "Base" })),
 					...tableRows("Improvement_TechFreshWaterYieldChanges").map((row) => ({ ...row, condition: "Fresh water" })),
@@ -639,7 +761,7 @@
 			}),
 			buildDeltaGroup({
 				id: "free-promotions",
-				label: "Free promos",
+				label: "Free promotions",
 				rows: tableRows("Technology_FreePromotions"),
 				techValue: tech.Type,
 				buildItem: (row) =>
@@ -725,23 +847,6 @@
 		return output.sort((left, right) => left.label.localeCompare(right.label) || left.detail.localeCompare(right.detail));
 	}
 
-	function buildGroupPreview(groups) {
-		return groups
-			.filter((group) => group.items.length)
-			.map((group) => ({
-				...group,
-				previewItems: group.items.slice(0, DISPLAY_LIMITS.previewItems),
-				remainingCount: Math.max(0, group.items.length - DISPLAY_LIMITS.previewItems),
-			}));
-	}
-
-	function buildEffectPreview(effects) {
-		return {
-			items: effects.slice(0, DISPLAY_LIMITS.effects),
-			remainingCount: Math.max(0, effects.length - DISPLAY_LIMITS.effects),
-		};
-	}
-
 	function collectNotableEffects(tech) {
 		const effects = [];
 		for (const effect of SUPPORT_EFFECT_DEFS) {
@@ -759,22 +864,6 @@
 		if (Number(tech.FeatureProductionModifier || 0) !== 0) effects.push(`${formatSignedNumber(tech.FeatureProductionModifier)}% feature production`);
 		if (Number(tech.ExtraWaterSeeFrom || 0) !== 0) effects.push(`${formatSignedNumber(tech.ExtraWaterSeeFrom)} water sight`);
 		return effects;
-	}
-
-	function matchesTechSearch(tech, query) {
-		const fields = [
-			tech.title,
-			tech.type,
-			tech.eraLabel,
-			tech.description,
-			tech.help,
-			...tech.prereqs.map((prereq) => prereq.label),
-			...tech.orPrereqs.map((prereq) => prereq.label),
-			...tech.notableEffects,
-			...tech.unlockGroups.flatMap((group) => group.items.flatMap((item) => searchableCategoryFields.map((field) => item[field] || ""))),
-			...tech.supportGroups.flatMap((group) => group.items.flatMap((item) => searchableCategoryFields.map((field) => item[field] || ""))),
-		];
-		return normalizeText(fields.join(" ")).includes(query);
 	}
 
 	function toTechRef(techType) {
@@ -861,14 +950,6 @@
 		return output.replace(/\b\w/g, (letter) => letter.toUpperCase()) || "Unknown";
 	}
 
-	function normalizeText(value) {
-		return String(value || "")
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, " ")
-			.replace(/\s+/g, " ")
-			.trim();
-	}
-
 	function pushToMapArray(map, key, value) {
 		if (!map.has(key)) {
 			map.set(key, []);
@@ -877,9 +958,7 @@
 	}
 
 	function schemaRowHref(table, rowFilter, rowIndex) {
-		const params = new URLSearchParams({ table, tab: "rows", rowFilter });
-		if (rowIndex != null) params.set("rowIndex", String(rowIndex));
-		return `/schema-browser?${params.toString()}`;
+		return schemaHref(table, "rows", rowFilter, rowIndex);
 	}
 
 	function formatSignedNumber(value) {
@@ -947,35 +1026,75 @@
 		}
 	}
 
-	function placePreview(panel) {
-		const button = panel.previousElementSibling;
-		panel.showPopover();
+	function anchorPopover(element, anchor, preferSide = false) {
+		element.showPopover();
 		function position() {
-			const rect = button.getBoundingClientRect();
-			const margin = 8;
+			const rect = anchor.getBoundingClientRect();
+			const margin = 12;
 			const width = document.documentElement.clientWidth;
 			const height = window.innerHeight;
-			const above = rect.top - margin;
-			const below = height - rect.bottom - margin;
-			const top = below >= panel.offsetHeight || below >= above
-				? rect.bottom + margin : rect.top - margin - panel.offsetHeight;
-			panel.style.left = Math.max(margin, Math.min(rect.left, width - panel.offsetWidth - margin)) + "px";
-			panel.style.top = Math.max(margin, Math.min(top, height - panel.offsetHeight - margin)) + "px";
+			const w = element.offsetWidth, h = element.offsetHeight;
+			const right = width - rect.right, below = height - rect.bottom;
+			const side = preferSide || (Math.max(below,rect.top) < h + 2*margin && Math.max(right,rect.left) >= w + 2*margin);
+			let left = rect.left, top = rect.top;
+			if (side) {
+				left = right >= w + 2*margin || right >= rect.left ? rect.right + margin : rect.left - w - margin;
+				if (!preferSide) top -= (h - rect.height) / 2;
+			} else {
+				top = below >= h + 2*margin || below >= rect.top ? rect.bottom + margin : rect.top - margin - h;
+			}
+			element.style.left = Math.max(margin, Math.min(left, width - w - margin)) + "px";
+			element.style.top = Math.max(margin, Math.min(top, height - h - margin)) + "px";
 		}
 		position();
+		const resize = new ResizeObserver(position);
+		resize.observe(element);
+		resize.observe(anchor);
 		window.addEventListener("resize", position);
 		window.addEventListener("scroll", position, true);
+		return () => {
+			resize.disconnect();
+			window.removeEventListener("resize", position);
+			window.removeEventListener("scroll", position, true);
+		};
+	}
+
+	function placePreview(element) {
+		const button = element.previousElementSibling;
+		const stop = anchorPopover(element, button);
 		return {
 			destroy() {
-				window.removeEventListener("resize", position);
-				window.removeEventListener("scroll", position, true);
+				stop();
 				if (trigger === button) closePreview();
 			},
 		};
 	}
 
+	function placeDetails(element) {
+		if (element instanceof HTMLDialogElement) {
+			element.showModal();
+			return { destroy() { element.close(); } };
+		}
+		const card = document.getElementById(selected);
+		const anchor = layout === "list" ? opener || card?.querySelector(".open-tech") : card;
+		const stop = anchorPopover(element, anchor || shell, true);
+		if (opener?.matches(":focus-visible")) element.querySelector(".close").focus({preventScroll:true});
+		return { destroy:stop };
+	}
+
 	function dismissOutside(event) {
 		if (trigger && !trigger.contains(event.target) && !trigger.nextElementSibling?.contains(event.target)) closePreview();
+		if (event.type !== "pointerdown" || !panel) return;
+		if (panel.matches(":modal")) {
+			if (event.target !== panel) return;
+			const rect = panel.getBoundingClientRect();
+			if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+				event.preventDefault();
+				closeSelection();
+			}
+		} else if (!panel.contains(event.target) && !event.target.closest('[aria-haspopup="dialog"],a,.rules,.modes,.center-selection')) {
+			closeSelection(false);
+		}
 	}
 
 	function dismissPreview() {
@@ -1176,29 +1295,33 @@
 	}
 </script>
 
-<svelte:window onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissWithKeyboard} />
-
-{#snippet itemRow(item, id, showDetail)}
-	<button type="button" class="dense-item-row" aria-expanded={activeItem === id}
+{#snippet itemRow(item, id, labels, showChange = false, inTree = false)}
+	<button type="button" class="dense-item-row" class:named={labels}
+		title={inTree && activeItem !== id ? item.label : undefined}
+		aria-label={item.label + (item.variant ? " · " + item.variant : "") + (item.government ? " Unique Government" : "")} aria-expanded={activeItem === id}
 		aria-controls={activeItem === id ? id + "-info" : undefined}
-		onpointerenter={(e) => e.pointerType !== "touch" && showPreview(id, e.currentTarget)}
+		onpointermove={(e) => {
+			if (inTree || e.pointerType === "touch") return;
+			if (activeItem === id) clearTimeout(closeTimer);
+			else showPreview(id, e.currentTarget);
+		}}
 		onpointerleave={leavePreview}
 		onfocus={(e) => {
-			if (e.currentTarget.matches(":focus-visible") && trigger !== e.currentTarget) {
+			if (!inTree && e.currentTarget.matches(":focus-visible") && trigger !== e.currentTarget) {
 				closePreview();
 				showPreview(id, e.currentTarget);
 			}
 		}}
 		onclick={(e) => showPreview(id, e.currentTarget, true)}>
 		{#if item.preview?.icon}<span class="dense-item-icon" style={item.preview.icon} aria-hidden="true"></span>{/if}
-		<span class="dense-item-copy">
-			<span class="dense-item-label">{item.label}{!item.schemaAvailable && dataset !== "cbrx" ? "*" : ""}</span>
-			{#if item.government}
-				<span class="dense-government-tag">Unique Government</span>
-			{:else if showDetail && item.detail}
-				<span class="dense-item-detail">{item.detail}</span>
-			{/if}
-		</span>
+		{#if labels}
+			<span class="dense-item-copy">
+				<span>{@render highlight(item.label)}</span>
+				{#if showChange && item.detail}<small>{@render highlight(item.detail)}</small>{/if}
+				{#if item.variant}<small>{item.variant}</small>{/if}
+				{#if item.government}<small class="government-tag">Unique Government</small>{/if}
+			</span>
+		{/if}
 	</button>
 	{#if activeItem === id}
 		<section popover="manual" use:placePreview class="dense-preview" id={id + "-info"} aria-labelledby={id + "-title"}
@@ -1208,640 +1331,324 @@
 				<h4 id={id + "-title"}>{item.preview?.title || item.label}</h4>
 				<button class="preview-close" type="button" aria-label="Close item details" onclick={dismissPreview}>×</button>
 			</header>
-			{#if item.government}<p><strong>{item.government}</strong></p>{/if}
+			{#if item.variant}<small>{item.variant}</small>{/if}
+			{#if item.government}<p><strong class="government-tag">{item.government}</strong></p>{/if}
 			{#if item.preview?.description}<p>{item.preview.description}</p>{/if}
 			{#if item.preview?.stats?.length}
 				<ul>{#each item.preview.stats as stat}<li>{stat}</li>{/each}</ul>
 			{:else if item.detail}
 				<p>{item.detail}</p>
 			{/if}
-			{#if item.preview?.rawType}<code>{item.preview.rawType}</code>{/if}
+			{#if item.preview?.rawType}{@render identifier(item.preview.rawType)}{/if}
+			{#if Object.hasOwn(catalog, item.rawType)}
+				<a href={hrefFor(selection(item.rawType))} onclick={e => link(e,selection(item.rawType))}>View upgrade path →</a>
+			{/if}
 			{#if item.schemaAvailable}
 				<a href={schemaRowHref(item.schemaTableName, item.schemaType)} target="_blank" rel="noopener noreferrer">
-					{dataset === "base" ? "View schema row" : "View base schema row"}
+					{dataset === "base" ? "View schema row" : "View base schema row"} <ArrowUpRight />
 				</a>
 			{/if}
 		</section>
 	{/if}
 {/snippet}
 
-<section class="hero tech-tree-hero margin-block-end">
-	<div class="hero-copy">
-		<h1>Tech Tree Viewer</h1>
-		<p>{view === "upgrades" ? "Follow the shared military roster from its first units to its final upgrades. Select a unit for its technology, stats, and requirements." : "Explore technologies by era, inspect what they unlock, or trace military unit upgrades."}</p>
-	</div>
-</section>
+<svelte:window onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={keyboard} onscroll={scrollEra} />
 
-<section class="viewer-toolbar panel-surface margin-block-end" aria-label="Viewer controls">
-	<div class="view-controls">
-		<div>
-			<span class="toolbar-label uppercase">View</span>
-			<div class="toggle-row" role="group" aria-label="Viewer mode">
-				<button type="button" class:selected={view === "technologies"} aria-pressed={view === "technologies"} onclick={() => selectView("technologies")}>Technologies</button>
-				<button type="button" class:selected={view === "upgrades"} aria-pressed={view === "upgrades"} onclick={() => selectView("upgrades")}>Unit upgrade paths</button>
-			</div>
-		</div>
-		<div class="toolbar-section-head">
-			<span class="toolbar-label uppercase">Ruleset</span>
-			<div class="toggle-row inline half flex-wrap" role="group" aria-label="Tech tree dataset" aria-busy={overlayLoading}>
-				{#each Object.entries(datasets) as [id, label] (id)}
-					<button class:selected={activeDataset === id} aria-pressed={activeDataset === id} type="button" onclick={() => selectDataset(id)}>{label}</button>
+{#snippet highlight(text)}
+	{@const start = term ? text.toLowerCase().indexOf(query.trim().toLowerCase()) : -1}
+	{#if start < 0}{text}{:else}{text.slice(0,start)}<mark>{text.slice(start, start+query.trim().length)}</mark>{text.slice(start+query.trim().length)}{/if}
+{/snippet}
+
+{#snippet refs(title, items)}
+	{#if items.length}
+		<div class="refs"><span>{title}</span>
+			<div class="ref-links">
+				{#each items as ref}
+					<a class="mini-pill" href={hrefFor(selection(ref.type))} onclick={e => link(e, selection(ref.type))}>{@render highlight(ref.label)}</a>
 				{/each}
 			</div>
 		</div>
-	</div>
-	{#if view === "technologies"}
-	<label class="search-field stack quarter">
-		<span>Search Techs, Unlocks, Effects</span>
-		<input bind:value={searchQuery} type="search" placeholder="archery, farm, congress, longswordsman, reveal, ocean..." />
-	</label>
-
-	<div class="toolbar-section inline align-start" style="gap: 2rem">
-		<div class="toolbar-section-head">
-			<span class="toolbar-label uppercase">Era Filter</span>
-			<p class="toolbar-copy">Toggle any combination of eras, or reset to the full tree.</p>
-			<div class="toolbar-row inline half flex-wrap">
-				<div class="chip-group inline half flex-wrap" role="list" aria-label="Era filter">
-					<button class:selected={!hasEraFilter} type="button" onclick={clearEraFilter}>All</button>
-					{#each ERA_GROUPS as era (era.eraType)}
-						<button class:selected={selectedEras.includes(era.eraType)} type="button" onclick={() => toggleEraFilter(era.eraType)}>{era.eraLabel}</button>
-					{/each}
-				</div>
-			</div>
-		</div>
-
-		<div class="toolbar-section-head">
-			<span class="toolbar-label uppercase">Visual Flow</span>
-			<p class="toolbar-copy">Choose the full tree layout.</p>
-			<div class="toggle-row inline half flex-wrap" role="list" aria-label="Era layout">
-				<button class:selected={eraFlow === "vertical"} type="button" onclick={() => (eraFlow = "vertical")}>Vertical</button>
-				<button class:selected={eraFlow === "horizontal"} type="button" onclick={() => (eraFlow = "horizontal")}>Horizontal</button>
-			</div>
-		</div>
-	</div>
-	{:else}
-		<label class="search-field stack quarter">
-			<span>Find a unit</span>
-			<input bind:value={unitQuery} type="search" placeholder="Search unit names…" />
-		</label>
-		<div class="toolbar-section">
-			<span class="toolbar-label uppercase">Domain filter</span>
-			<p class="toolbar-copy">Choose domains to highlight their units in each upgrade path.</p>
-			<div class="toolbar-row">
-				<div class="chip-group inline half flex-wrap" role="group" aria-label="Unit domain">
-					<button class:selected={!unitDomains.length} type="button" aria-pressed={!unitDomains.length} onclick={() => unitDomains = []}>All</button>
-					{#each (upgradeDataset === "cbrx" ? ["Land", "Sea", "Air", "Hover"] : ["Land", "Sea", "Air"]) as domain}
-						<button class:selected={unitDomains.includes(domain)} type="button" aria-pressed={unitDomains.includes(domain)} onclick={() => toggleUnitDomain(domain)}>{domain}</button>
-					{/each}
-				</div>
-			</div>
-		</div>
 	{/if}
-</section>
+{/snippet}
 
-{#if view === "upgrades"}
-	{#await import("./UnitUpgradePaths.svelte")}
-		<p role="status">Loading unit upgrade paths…</p>
-	{:then module}
-		{#key upgradeDataset}<module.default dataset={upgradeDataset} {iconStyle} {schemaRowHref} query={unitQuery} domains={unitDomains} />{/key}
-	{:catch}
-		<p role="alert">Could not load unit upgrade paths. Reload the page to try again.</p>
-	{/await}
-{:else if techTreeDataLoading || overlayLoading}
-	<p class="status status-loading" role="status" aria-live="polite">
-		<span class="status-spinner" aria-hidden="true"></span>
-		<span>Loading tech tree data...</span>
-	</p>
-{:else if techTreeDataError || overlayError}
-	<p class="status error">{techTreeDataError || overlayError}</p>
-{:else if !filteredTechs.length}
-	<p class="status">No technologies matched that search.</p>
-{:else}
-	<div class:horizontal={eraFlow === "horizontal"} class="era-stack">
-		{#each visibleEraGroups as era (era.eraType)}
-			<section class="era-panel panel-surface" id={era.eraType} aria-labelledby={`${era.eraType}-heading`}>
-				<header class="era-header">
-					<div class="era-heading">
-						<h2 id={`${era.eraType}-heading`}>{era.eraLabel}</h2>
-						<p>
-							{era.techs.length} techs · {numberFormatter.format(era.costMin)}-{numberFormatter.format(era.costMax)} science · {numberFormatter.format(era.unlockCount)} unlocks
-						</p>
-					</div>
-					<!-- <div class="era-key"><span>Cols {era.gridColumns}</span><span>Rows {era.gridRows}</span></div> -->
-				</header>
+{#snippet identifier(value)}
+	<button class="identifier" title="Copy identifier" aria-label={"Copy " + value} onclick={() => copy(value)}>
+		<code>{value}</code>
+		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+			<rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/>
+		</svg>
+	</button>
+{/snippet}
 
-				<div class="era-grid-wrap" style={`--grid-columns:${era.gridColumns}; --grid-rows:${era.gridRows};`}>
-					<div class="era-grid">
-						{#each era.techs as tech (tech.type)}
-							<article class="tech-card" id={tech.type} style={`grid-column:${tech.columnIndex}; grid-row:${tech.rowIndex};`}>
-								<header class="tech-head">
-									<div class="tech-title">
-										<div class="tech-title-row">
-											{#if tech.icon}
-												<span class="tech-media" style={tech.icon} aria-hidden="true"></span>
-											{/if}
-											<h3>{tech.title}</h3>
-										</div>
-										<!-- <div class="tech-meta"><span>{numberFormatter.format(tech.cost)}</span><span>G {tech.gridX},{tech.gridY}</span></div> -->
-									</div>
-									{#if tech.schemaAvailable}
-										<a class="schema-link" href={schemaRowHref("Technologies", tech.type)} target="_blank" rel="noopener noreferrer">{dataset === "base" ? "Schema" : "Base schema"}</a>
-									{:else}
-										<span class="schema-link is-disabled">{datasets[dataset]}</span>
-									{/if}
-								</header>
+{#snippet starButton(id, title)}
+	<button class="star" aria-pressed={favorite(id)} aria-label={"Favorite " + title} title={favorite(id) ? "Remove favorite" : "Add favorite"} onclick={() => star(id)}>{favorite(id) ? "★" : "☆"}</button>
+{/snippet}
 
-								<div class="tech-prereqs inline half flex-wrap">
-									{#if tech.prereqs.length}
-										<span class="text-sm">Prereqs:</span>
-										{#each tech.prereqs as prereq (prereq.type)}
-											<a class:current-era={tech.sameEraPrereqs.some((entry) => entry.type === prereq.type)} class="mini-pill" href={`#${prereq.type}`}>
-												{prereq.label}
-											</a>
-										{/each}
-									{:else}
-										<span class="mini-pill muted">Start tech</span>
-									{/if}
-								</div>
-
-								{#if tech.effectPreview.items.length}
-									<div class="dense-line effects-line">
-										<strong>Effects</strong><span
-											>{tech.effectPreview.items.join(" · ")}{#if tech.effectPreview.remainingCount}
-												+{tech.effectPreview.remainingCount} more{/if}</span
-										>
-									</div>
-								{/if}
-
-								{#if tech.unlockPreview.length}
-									<div class="group-preview-grid">
-										{#each tech.unlockPreview as group (group.id)}
-											<div class="dense-group">
-												<strong>{group.label} {group.items.length}</strong>
-												<div class="dense-item-list">
-													{#each group.previewItems as item, index (`${group.id}-${item.rawType}-${index}`)}
-														{@render itemRow(item, `${tech.type}-${group.id}-${index}`, false)}
-													{/each}
-												</div>
-												{#if group.remainingCount}
-													<span class="dense-group-more">+{group.remainingCount} more</span>
-												{/if}
-											</div>
-										{/each}
-									</div>
-								{/if}
-
-								{#if tech.supportPreview.length}
-									<div class="group-preview-grid support-grid">
-										{#each tech.supportPreview as group (group.id)}
-											<div class="dense-group support">
-												<strong>{group.label} {group.items.length}</strong>
-												<div class="dense-item-list">
-													{#each group.previewItems as item, index (`${group.id}-${item.rawType}-${index}`)}
-														{@render itemRow(item, `${tech.type}-${group.id}-${index}`, true)}
-													{/each}
-												</div>
-												{#if group.remainingCount}
-													<span class="dense-group-more">+{group.remainingCount} more</span>
-												{/if}
-											</div>
-										{/each}
-									</div>
-								{/if}
-
-								{#if tech.help || tech.description || tech.priorEraPrereqs.length || tech.orPrereqs.length}
-									<details class="tech-details">
-										<summary>More</summary>
-										<div class="stack half">
-											<!-- {#if tech.priorEraPrereqs.length}<div class="detail-row">
-													<strong>Earlier era prereqs</strong><span>{tech.priorEraPrereqs.map((prereq) => prereq.label).join(", ")}</span>
-												</div>{/if} -->
-											<!-- {#if tech.orPrereqs.length}<div class="detail-row">
-													<strong>OR prereqs</strong><span>{tech.orPrereqs.map((prereq) => prereq.label).join(", ")}</span>
-												</div>{/if} -->
-											{#if tech.help}<div class="detail-row"><strong>Help</strong><span>{tech.help}</span></div>{/if}
-											{#if tech.description && tech.description !== tech.title}<div class="detail-row"><strong>Description</strong><span>{tech.description}</span></div>{/if}
-											<div class="detail-row"><strong>Type</strong><code>{tech.type}</code></div>
-											<div class="detail-row"><strong>Cost</strong><span>{numberFormatter.format(tech.cost)} science</span></div>
-											{#if tech.effectPreview.remainingCount}
-												<div class="detail-row"><strong>Other effects</strong><span>{tech.notableEffects.slice(DISPLAY_LIMITS.effects).join(" · ")}</span></div>
-											{/if}
-											{#each tech.unlockPreview.filter(group => group.remainingCount) as group (group.id)}
-												<div class="detail-row"><strong>Other {group.label.toLowerCase()}</strong><span>{group.items.slice(DISPLAY_LIMITS.previewItems).map(item => item.label).join(", ")}</span></div>
-											{/each}
-											{#if tech.descriptionKey}<div class="detail-row"><strong>Text key</strong><code>{tech.descriptionKey}</code></div>{/if}
-										</div>
-									</details>
-								{/if}
-							</article>
-						{/each}
-					</div>
+{#snippet unlocks(t, full = false)}
+	<div class="unlocks" class:full>
+		{#each t.groups as group}
+			{@const key = t.type + "-" + group.id}
+			{@const change = t.supportGroups.includes(group)}
+			<div class="group">
+				<span class="group-name">{group.label} <b>{group.items.length}</b></span>
+				<div class="items">
+					{#each group.items as item, index}
+						{@const labels = full || change || !item.preview?.icon || !!item.government || t.match?.item === item
+							|| (!!item.variant && types.includes("unique"))}
+						{@render itemRow(item, (full ? "details-" : "") + key + "-" + index, labels, change)}
+					{/each}
 				</div>
-			</section>
+			</div>
 		{/each}
 	</div>
-{/if}
+{/snippet}
 
-<HelpfulLinksPanel ariaLabel="Related tech tree tools" links={TECH_TREE_RELATED_TOOLS} tone="tool" />
+{#snippet techCard(t)}
+	<article class="tech-card" class:chosen={selected === t.type} id={t.type}>
+		<header>
+			<button class="open-tech" onclick={e => choose(t.type,e.currentTarget)} aria-haspopup="dialog" aria-expanded={selected === t.type}>
+				<span class="tech-art" style={t.icon}></span>
+				<span><strong>{@render highlight(t.title)}</strong><small>{numberFormatter.format(t.cost)} science</small></span>
+			</button>
+			{@render starButton(t.type,t.title)}
+		</header>
+		{#if t.match}<div class="reason">{@render highlight(t.match.reason)}</div>{/if}
+		<div class="relations">
+			{#if !t.prereqs.length && !t.orPrereqs.length}<small>Starting technology</small>{/if}
+			{@render refs("Requires", t.prereqs)}
+			{@render refs("Any of", t.orPrereqs)}
+			{@render refs("Leads to", t.leads)}
+		</div>
+		{#if layout === "grid"}
+			{#if t.effects.length}<p class="effects">{@render highlight(t.effects.join(" · "))}</p>{/if}
+			{@render unlocks(t)}
+		{:else}
+			<div class="summary">
+				{#if t.match?.item}
+					{@render itemRow(t.match.item, t.type+"-result", true)}
+				{:else}
+					{t.groups.map(g => g.label + " " + g.items.length).join(" · ") || t.effects.join(" · ") || "No unlocks"}
+				{/if}
+				{@render identifier(t.type)}
+			</div>
+		{/if}
+		<footer>
+			<button class="text-action" onclick={e => choose(t.type,e.currentTarget)} aria-haspopup="dialog">View details</button>
+			{#if t.schemaAvailable}
+				<a class="schema" href={schemaRowHref("Technologies",t.type)} target="_blank" rel="noopener noreferrer">{dataset === "base" ? "Schema" : "Base schema"} <ArrowUpRight /></a>
+			{/if}
+		</footer>
+	</article>
+{/snippet}
+
+{#snippet inspector(t)}
+	{#if mobile.current}
+		<dialog class="inspector" aria-label="Technology details" bind:this={panel} use:placeDetails
+			oncancel={event => { event.preventDefault(); closeSelection(); }}>
+			{@render techDetails(t)}
+		</dialog>
+	{:else}
+		<div class="inspector" role="dialog" popover="manual" aria-label="Technology details" bind:this={panel} use:placeDetails>
+			{@render techDetails(t)}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet techDetails(t)}
+	<div class="detail-title">
+		<span class="tech-art" style={t.icon}></span>
+		<div><h2>{t.title}</h2><small>{t.eraLabel} · {numberFormatter.format(t.cost)} science</small></div>
+		<button class="close" aria-label="Close technology details" onclick={() => closeSelection()}>×</button>
+	</div>
+	<div class="tools">
+		{@render starButton(t.type,t.title)}
+		<button onclick={() => copy(href, "Link")}>Copy link</button>
+		{#if t.schemaAvailable}<a class="schema" href={schemaRowHref("Technologies",t.type)} target="_blank" rel="noopener noreferrer">{dataset === "base" ? "Schema" : "Base schema"} <ArrowUpRight /></a>{/if}
+	</div>
+	<div class="relations">
+		{@render refs("Requires", t.prereqs)}
+		{@render refs("Any of", t.orPrereqs)}
+		{@render refs("Leads to", t.leads)}
+		{#if layout !== "tree" || filtered}
+			<button class="text-action" onclick={() => { save("layout","tree"); go({...filters,layout:"tree"}); }}>Trace in full tree →</button>
+		{/if}
+	</div>
+	{#if t.help}<p>{t.help}</p>{/if}
+	{#if t.description && t.description !== t.title}<p>{t.description}</p>{/if}
+	{#if t.notableEffects.length}<section><h3>Effects</h3><p>{t.notableEffects.join(" · ")}</p></section>{/if}
+	{#if t.groups.length}<section><h3>Unlocks and changes</h3>{@render unlocks(t,true)}</section>{/if}
+	<section class="database">
+		<h3>Database</h3>
+		<small>Grid X {t.gridX} · Y {t.gridY}</small>
+		{#each [t.type,t.descriptionKey,t.row.Help,t.row.Civilopedia,t.row.Quote].filter(Boolean) as key}
+			{@render identifier(key)}
+		{/each}
+	</section>
+{/snippet}
+
+<div class="tech-viewer" class:fullscreen bind:this={shell}>
+	<div class="page-head">
+		<h1>Tech Tree Viewer</h1>
+		<div class="tools tabs" role="group" aria-label="Viewer mode">
+			<button aria-pressed={!isUnits} onclick={() => switchView(false)}>Technologies</button>
+			<button aria-pressed={isUnits} onclick={() => switchView(true)}>Unit upgrade paths</button>
+		</div>
+	</div>
+	<div class="controls">
+		<div class="controls-top">
+			<div class="tools rules" role="group" aria-label="Tech tree dataset">
+				{#each Object.entries(datasets) as [key,label]}
+					<button aria-pressed={dataset === key} onclick={() => selectDataset(key)}>{label}</button>
+				{/each}
+			</div>
+			<div class="tools collection" role="group" aria-label="Saved items">
+				<button aria-pressed={saved === "favorites"} onclick={() => changeFilter({shelf:saved === "favorites" ? "" : "favorites"})}>☆ Favorites</button>
+				<button aria-pressed={saved === "recent"} onclick={() => changeFilter({shelf:saved === "recent" ? "" : "recent"})}>Recent</button>
+			</div>
+		</div>
+		<div class="search-row">
+			<div class="lookup">
+				<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
+				<input type="search" bind:this={searchInput} autocomplete="off" value={query}
+					aria-label={isUnits ? "Find a unit" : "Search Techs, Unlocks, Effects"}
+					placeholder={isUnits ? "Search units or IDs…" : "Search techs, unlocks, effects…"}
+					aria-controls={suggesting && term && suggestions.length ? "tree-suggestions" : undefined}
+					aria-activedescendant={suggesting && suggestions[suggestion] ? "option-"+suggestion : undefined}
+					onfocus={() => suggesting = true} onblur={() => suggesting = false}
+					onkeydown={searchKeys} oninput={e => { suggesting = true; suggestion = -1; changeFilter({q:e.currentTarget.value},true); }}/>
+				{#if query}<button aria-label="Clear search" onclick={() => { changeFilter({q:""},true); searchInput.focus(); }}>×</button>{:else}<kbd>/</kbd>{/if}
+				{#if suggesting && term && suggestions.length}
+					<div id="tree-suggestions" role="listbox" aria-label="Search suggestions">
+						{#each suggestions as item, i}
+							<button role="option" id={"option-"+i} aria-selected={suggestion === i} tabindex="-1"
+								onpointerdown={e => e.preventDefault()} onclick={() => choose(item.id)}>
+								<span class="suggest-art" style={item.icon}></span>
+								<strong>{@render highlight(item.name)}</strong><small>{@render highlight(item.why)}</small>
+							</button>
+						{/each}
+					</div>
+				{/if}
+			</div>
+			{#if !isUnits}
+				<div class="tools modes" role="group" aria-label="Technology layout">
+					{#each ["tree","grid","list"] as mode}
+						<button aria-pressed={layout === mode} onclick={() => setLayout(mode)}>
+							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								{#if mode === "grid"}<path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/>
+								{:else if mode === "tree"}<path d="M2 8h4v4H2zM14 2h4v4h-4zM14 14h4v4h-4zM6 10h4M14 4h-4v12h4"/>
+								{:else}<path d="M2 4h1m4 0h11M2 10h1m4 0h11M2 16h1m4 0h11"/>{/if}
+							</svg>
+							{mode[0].toUpperCase()+mode.slice(1)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+			<button class="filter-trigger" aria-expanded={filtersOpen} onclick={() => filtersOpen = !filtersOpen}>Filters{filterCount ? " (" + filterCount + ")" : ""}</button>
+		</div>
+		{#if filtersOpen && !isUnits}
+			<div class="tools filters" role="group" aria-label="Era filter">
+				<span>Era</span>
+				<button aria-pressed={!eras.length} onclick={() => changeFilter({era:""})}>All</button>
+				{#each ERA_ROWS as era}
+					<button aria-pressed={eras.includes(era.Type)} onclick={() => changeFilter({era:toggle(eras,era.Type).join(",")})}>{resolveDisplayName(era).replace(/ Era$/, "")}</button>
+				{/each}
+			</div>
+			<div class="tools filters" role="group" aria-label="Unlock category">
+				<span>Unlocks</span>
+				{#each available as key}
+					<button aria-pressed={types.includes(key)} onclick={() => changeFilter({category:toggle(types,key).join(",")})}>{categories[key]}</button>
+				{/each}
+			</div>
+		{/if}
+	</div>
+
+	{#if techTreeDataLoading || overlayLoading}
+		<div role="status" class="skeleton">Loading research data…</div>
+	{:else if techTreeDataError || overlayError}
+		<p role="alert">{techTreeDataError || overlayError} <button onclick={() => restoreLocation()}>Retry</button></p>
+	{:else}
+		<div class="sticky" bind:this={navigatorBar}>
+			<div class="tools counts">
+				<strong aria-live="polite">{count} {isUnits ? count === 1 ? "unit" : "units" : count === 1 ? "technology" : "technologies"}</strong>
+				{#if filtered}<button class="text-action" onclick={() => changeFilter(filters)}>Clear filters</button>{/if}
+				<button class="jump-search" aria-label="Back to search" aria-keyshortcuts="/" title="Search (/) · Previous and next result ([ and ]) · Close (Esc)" onclick={() => {searchInput.focus(); searchInput.select();}}>Search</button>
+			</div>
+			{#if !isUnits && groups.length}
+				<div class="tools jumps">
+					<button aria-label="Previous era" disabled={!eraIndex} onclick={() => jumpEra(groups[eraIndex-1]?.eraType)}>‹</button>
+					<select aria-label="Jump to era" value={groups[eraIndex].eraType} onchange={e => jumpEra(e.currentTarget.value)}>
+						{#each groups as group}<option value={group.eraType}>{group.eraLabel} ({group.techs.length})</option>{/each}
+					</select>
+					<button aria-label="Next era" disabled={eraIndex === groups.length-1} onclick={() => jumpEra(groups[eraIndex+1]?.eraType)}>›</button>
+					{#if layout !== "tree"}
+						{@const open = groups.some(g => !collapsed.includes(g.eraType))}
+						<button class="toggle-all" onclick={() => collapsed = open ? groups.map(g => g.eraType) : []}>{open ? "Collapse all" : "Expand all"}</button>
+					{/if}
+				</div>
+			{/if}
+			<button class="back-top" title="Return to top" aria-label="Return to top" onclick={() => fullscreen ? shell.scrollTo(0,0) : window.scrollTo(0,0)}>↑</button>
+		</div>
+		{#if !count}
+			<div class="empty"><h2>{saved ? "No matching " + saved + " items" : "No matches"}</h2>
+				<p>{saved === "favorites" ? "Use the star on a technology or unit to save it here." : saved === "recent" ? "Open a technology or unit to add it to your history." : "Try another name or clear the active filters."}</p>
+				<button onclick={() => changeFilter(filters)}>Show all {isUnits ? "units" : "technologies"}</button>
+			</div>
+		{/if}
+		{#if isUnits}
+			{#key dataset}
+				<UnitUpgradePaths {dataset} {iconStyle} {schemaRowHref} {lines} units={catalog} {technologies}
+					{selected} {unitIds} {domains} {combat} {resource} {path} {only} {filtersOpen} {filtered}
+					{choose} {go} {hrefFor} {selection} {link} {changeFilter} {starButton} {identifier}/>
+			{/key}
+		{:else if count}
+			<div class="workspace">
+				<div class="content" class:list={layout === "list"}>
+					{#if layout === "tree"}
+						<TechnologyTree bind:this={tree} eras={groups} {selected} {vertical} {activeEra} {choose} {itemRow} {fullscreen}
+							change={flow => go({ flow })} onEra={id => activeEra = id} toggleFullscreen={() => fullscreen = !fullscreen}/>
+					{:else}
+						{#each groups as group (group.eraType)}
+							{@const closed = collapsed.includes(group.eraType)}
+							<section class="era" id={group.eraType}>
+								<h2><button aria-expanded={!closed} onclick={() => collapsed = toggle(collapsed,group.eraType)}>
+									<span>{group.eraLabel}</span><small>{group.techs.length} {group.techs.length === 1 ? "tech" : "techs"} · {group.count} unlocks</small>
+									<b>{closed ? "+" : "−"}</b>
+								</button></h2>
+								{#if !closed}
+									<div class="cards">{#each group.techs as t (t.type)}{@render techCard(t)}{/each}</div>
+								{/if}
+							</section>
+						{/each}
+					{/if}
+				</div>
+				{#if chosen}
+					{#key dataset + layout + chosen.type}{@render inspector(chosen)}{/key}
+				{/if}
+			</div>
+		{/if}
+		{#if !isUnits}<HelpfulLinksPanel ariaLabel="Related tech tree tools" links={technologyLinks(chosen?.schemaAvailable ? chosen.type : "")} tone="tool" />{/if}
+	{/if}
+	<Toast {notice} />
+</div>
 
 <style>
-	.view-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .8rem 2.5rem; }
-
-	.tech-tree-hero {
-		display: grid;
-		grid-template-columns: minmax(0, 1.45fr) minmax(15rem, 0.75fr);
-		gap: 0.6rem;
-	}
-
-	.hero-copy {
-		--hero-copy-gap: 0.45rem;
-	}
-
-	.panel-surface {
-		--panel-surface-radius: 0.85rem;
-		--panel-surface-border: color-mix(in oklch, var(--surface-tool-border) 72%, var(--panel-border));
-		--panel-surface-background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 30%), color-mix(in oklch, var(--surface-tool-panel) 72%, var(--panel-bg) 28%);
-		--panel-surface-shadow: 0 14px 24px var(--shadow-soft);
-	}
-
-	.toolbar-copy,
-	.era-header p,
-	.dense-group span,
-	.dense-line span,
-	.detail-row span {
-		color: var(--muted-ink);
-	}
-
-	.viewer-toolbar,
-	.era-panel {
-		padding: 1.25rem 1rem;
-	}
-
-	.viewer-toolbar {
-		--viewer-toolbar-gap: 0.9rem;
-		--viewer-toolbar-padding: 1rem;
-	}
-
-	.toolbar-section {
-		padding: 0.85rem 0.9rem;
-		border-radius: 0.85rem;
-		border: 1px solid color-mix(in oklch, var(--surface-tool-border) 70%, var(--panel-border));
-		background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 34%), color-mix(in oklch, var(--control-bg) 76%, var(--panel-bg) 24%);
-	}
-
-	.toolbar-label {
-		--toolbar-label-color: color-mix(in oklch, var(--accent-soft) 58%, var(--ink));
-		--toolbar-label-size: 0.73rem;
-		--toolbar-label-letter-spacing: 0.14em;
-	}
-
-	.search-field {
-		display: grid;
-		gap: 0.35rem;
-	}
-
-	.search-field span {
-		font-size: 0.73rem;
-		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--muted-ink);
-	}
-
-	.search-field input {
-		appearance: none;
-		inline-size: 100%;
-		padding: 0.58rem 0.72rem;
-		border-radius: 0.7rem;
-		border: 1px solid color-mix(in oklch, var(--surface-tool-border) 70%, var(--panel-border));
-		background: var(--input-bg);
-		color: var(--ink);
-	}
-
-	.toolbar-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.55rem;
-		align-items: center;
-		margin-block-start: 0.25rem;
-	}
-
-	.chip-group,
-	.toggle-row,
-	.tech-prereqs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.35rem;
-	}
-
-	.chip-group button,
-	.toggle-row button,
-	.mini-pill {
-		border-radius: 999px;
-		border: 1px solid color-mix(in oklch, var(--surface-tool-border) 75%, var(--panel-border));
-		background: color-mix(in oklch, var(--control-bg) 86%, var(--panel-bg) 14%);
-		color: var(--ink);
-		text-decoration: none;
-		font-size: 0.72rem;
-		line-height: 1.2;
-	}
-
-	.chip-group button {
-		padding: 0.4rem 0.7rem;
-	}
-
-	.toggle-row button {
-		padding: 0.4rem 0.7rem;
-	}
-
-	.chip-group button.selected,
-	.toggle-row button.selected {
-		background: color-mix(in oklch, var(--accent) 26%, var(--control-bg));
-		border-color: color-mix(in oklch, var(--accent) 66%, var(--surface-tool-border));
-	}
-
-	.toggle-row {
-		font-size: 0.78rem;
-		margin-block-start: 0.25rem;
-	}
-
-	.era-stack {
-		display: grid;
-		gap: 0.8rem;
-	}
-
-	.era-stack.horizontal {
-		max-inline-size: calc(100vw - 4rem);
-		grid-auto-flow: column;
-		grid-auto-columns: max-content;
-		overflow-x: auto;
-		overflow-y: visible;
-		align-items: start;
-		/*border-inline-end: 1px solid color-mix(in oklch, var(--surface-tool-border) 72%, var(--panel-border));*/
-		border-radius: 0.85rem;
-		padding-block-end: 0.2rem;
-	}
-
-	.era-panel {
-		display: grid;
-		gap: 0.6rem;
-		scroll-margin-top: 5rem;
-	}
-
-	.era-stack.horizontal .era-panel {
-		inline-size: max-content;
-		min-inline-size: 22rem;
-	}
-
-	.era-stack.horizontal .era-grid-wrap {
-		inline-size: max-content;
-		min-inline-size: max-content;
-	}
-
-	.era-stack.horizontal .era-grid {
-		grid-template-columns: repeat(var(--grid-columns), minmax(12rem, 25rem));
-	}
-
-	.era-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: end;
-		gap: 1rem;
-	}
-
-	.era-heading h2,
-	.tech-title h3 {
-		font-size: 2rem;
-		font-family: var(--font-heading);
-		text-box: trim-both cap alphabetic;
-	}
-
-	.era-heading {
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	.era-grid-wrap {
-		position: relative;
-		inline-size: 100%;
-		min-inline-size: 0;
-	}
-
-	.era-grid {
-		position: relative;
-		z-index: 1;
-		display: grid;
-		grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
-		grid-template-rows: repeat(var(--grid-rows), minmax(9.4rem, auto));
-		grid-auto-flow: dense;
-		gap: 0.45rem;
-		align-items: stretch;
-	}
-
-	.tech-card {
-		--surface-border: var(--surface-schema-border);
-		--surface-highlight: var(--surface-schema-highlight);
-		--surface-highlight-strong: var(--surface-schema-highlight-strong);
-		--surface-panel: var(--surface-schema-panel);
-
-		block-size: fit-content;
-		min-inline-size: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		border: 1px solid color-mix(in oklch, var(--surface-border) 80%, var(--panel-border));
-		border-radius: 0.85rem;
-		background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-highlight) 10%, transparent) 0%, transparent 35%), color-mix(in oklch, var(--surface-panel) 90%, var(--panel-bg) 20%);
-		padding: 1.25rem 1rem;
-	}
-
-	.tech-head {
-		display: flex;
-		justify-content: space-between;
-		gap: 0.5rem;
-		align-items: center;
-	}
-
-	.tech-title {
-		display: grid;
-		gap: 0.25rem;
-		min-inline-size: 0;
-	}
-
-	.tech-title-row {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		min-inline-size: 0;
-	}
-
-	.tech-media {
-		/* The painted circle occupies about two thirds of a game atlas cell. */
-		scale: 1.35;
-		inline-size: 4rem;
-		block-size: 4rem;
-		flex: 0 0 auto;
-		background-repeat: no-repeat;
-	}
-
-	.tech-title h3 {
-		font-size: 1.25rem;
-		line-height: 1.05;
-		text-wrap: balance;
-	}
-
-	.schema-link {
-		color: var(--surface-highlight-strong);
-		font-size: 0.85rem;
-		text-decoration: none;
-		text-box: trim-both cap alphabetic;
-	}
-
-	.schema-link.is-disabled {
-		opacity: 0.9;
-	}
-
-	.mini-pill {
-		text-box: trim-both cap alphabetic;
-		padding: 0.35rem 0.5rem 0.5rem;
-	}
-
-	.mini-pill.current-era {
-		border-color: color-mix(in oklch, var(--surface-highlight) 95%, var(--surface-tool-border));
-		background: color-mix(in oklch, var(--surface-panel) 70%, var(--control-bg));
-	}
-
-	.mini-pill.muted {
-		opacity: 0.78;
-	}
-
-	.dense-line,
-	.detail-row {
-		display: grid;
-		gap: 0.15rem;
-	}
-
-	.dense-line strong,
-	.dense-group strong,
-	.detail-row strong {
-		font-size: 0.85rem;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		color: var(--ink);
-	}
-
-	.dense-line span,
-	.dense-group span,
-	.detail-row span {
-		font-size: 1rem;
-	}
-
-	.group-preview-grid {
-		display: grid;
-		gap: 0.5rem;
-		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-	}
-
-	.dense-group {
-		min-inline-size: 0;
-		block-size: fit-content;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		padding: 0.75rem;
-		border-radius: 0.6rem;
-		background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-highlight, var(--surface-highlight)) 10%, transparent) 0%, transparent 34%),
-			linear-gradient(165deg, color-mix(in srgb, var(--surface-panel, var(--control-bg)) 88%, var(--control-bg)) 0%, color-mix(in srgb, var(--control-bg) 88%, #16110f 12%) 100%);
-		border: 1px solid color-mix(in srgb, var(--surface-highlight, var(--surface-border, var(--surface-highlight))) 44%, var(--surface-border, var(--home-muted-border)));
-	}
-
-	.dense-group.support {
-		border-style: dashed;
-	}
-
-	.dense-item-row {
-		font: inherit;
-		background: transparent;
-		text-align: start;
-		padding: 0;
-		border: 0;
-		border-radius: 0.25rem;
-		cursor: pointer;
-		position: relative;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		color: var(--ink);
-		font-size: 1rem !important;
-		font-weight: 500;
-		text-decoration: none;
-		inline-size: 100%;
-		min-inline-size: 0;
-	}
-
-	.dense-item-list {
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	.dense-item-copy {
-		display: grid;
-		gap: 0.1rem;
-		min-inline-size: 0;
-	}
-
-	.dense-item-label {
-		overflow-wrap: anywhere;
-	}
-
-	.dense-item-detail {
-		color: var(--muted-ink);
-		font-size: 1rem;
-	}
-
-	.dense-item-copy .dense-government-tag {
-		color: var(--surface-highlight-strong);
-		font-size: 0.72rem;
-		font-weight: 600;
-		line-height: 1.25;
-	}
-
-	.dense-group-more {
-		color: var(--muted-ink);
-		font-size: 1.25rem;
-	}
-
-	.dense-item-icon {
-		inline-size: 2rem;
-		block-size: 2rem;
-		flex: 0 0 auto;
-		background-repeat: no-repeat;
-	}
-
-	.dense-item-row:hover .dense-item-label,
-	.dense-item-row[aria-expanded="true"] .dense-item-label {
-		color: var(--accent-soft);
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-	}
-
 	.dense-preview:popover-open {
 		position: fixed;
 		inset: auto;
 		margin: 0;
 		box-sizing: border-box;
-		width: min(21rem, calc(100vw - 16px));
-		max-height: calc(100dvh - 16px);
+		width: min(21rem, calc(100vw - 24px));
+		max-height: calc(100dvh - 24px);
+		user-select: text;
+		cursor: auto;
 		overflow: auto;
 		overscroll-behavior: contain;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.65rem;
 		padding: 1rem;
-		border: 1px solid var(--surface-highlight, var(--panel-border));
-		border-radius: 0.65rem;
+		border: 1px solid var(--selected-border);
+		border-radius: 0.85rem;
 		background: var(--bg-grad-a);
 		box-shadow: 0 8px 28px var(--shadow-soft);
 		color: var(--ink);
@@ -1871,13 +1678,15 @@
 
 	.dense-preview h4 {
 		margin: 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
 		font-size: 1.12rem;
 		line-height: 1.2;
 	}
 
 	.dense-preview-media {
-		width: 3rem;
-		height: 3rem;
+		width: 3.75rem;
+		aspect-ratio: 1;
 		flex: none;
 		background-repeat: no-repeat;
 	}
@@ -1909,83 +1718,4 @@
 		justify-self: start;
 	}
 
-	.tech-details {
-		border-top: 1px dashed color-mix(in oklch, var(--panel-border) 86%, transparent);
-		padding-top: 1rem;
-	}
-
-	.tech-details summary {
-		color: var(--accent-soft);
-		font-size: 0.85rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.tech-details[open] {
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	.tech-details code,
-	.detail-row code {
-		color: var(--ink);
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-		font-size: 0.75rem;
-		overflow-wrap: anywhere;
-	}
-
-	@media (max-width: 1100px) {
-		.tech-tree-hero {
-			grid-template-columns: 1fr;
-		}
-	}
-
-	@media (max-width: 900px) {
-		.era-header,
-		.toolbar-row {
-			flex-direction: column;
-			align-items: stretch;
-		}
-
-		.group-preview-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
-		.era-stack.horizontal {
-			grid-auto-columns: max-content;
-		}
-
-		.era-stack.horizontal .era-panel {
-			inline-size: max-content;
-			min-inline-size: 19rem;
-		}
-	}
-
-	@media (max-width: 760px) {
-		.viewer-toolbar {
-			padding: 0.85rem;
-		}
-
-		.toolbar-section {
-			padding: 0.75rem;
-		}
-
-		.era-grid {
-			grid-template-columns: 1fr;
-			grid-template-rows: none;
-		}
-
-		.tech-card {
-			grid-column: auto !important;
-			grid-row: auto !important;
-		}
-
-		.tech-title-row {
-			align-items: flex-start;
-		}
-
-		.group-preview-grid {
-			grid-template-columns: 1fr;
-		}
-	}
 </style>

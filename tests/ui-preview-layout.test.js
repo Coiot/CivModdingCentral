@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { buildScreen, DEFAULT_DATA, FIELDS, SCREEN_DEFINITIONS } from "../src/lib/ui-preview/index.js";
+import { existsSync, readFileSync } from "node:fs";
+import { buildScreen, DEFAULT_DATA, FIELDS, SCREEN_DEFINITIONS, screenState, SOURCE_REFERENCES } from "../src/lib/ui-preview/index.js";
 import { createLayout, GRID_STYLES, measureStockText } from "../src/lib/ui-preview/layout.js";
 import { STOCK_TEXT_MANIFEST } from "../src/lib/ui-preview/text-metrics.js";
 import { findEntry, layoutBitmapText } from "../src/lib/ui-preview-renderer/text.js";
@@ -10,11 +10,12 @@ const scene = (screen, data = {}, state = {}, assets) => buildScreen({ screen, w
 const get = (result, id) => result.commands.find(command => command.id === id);
 
 test("every screen has complete editor metadata and a stable object contract", () => {
-  assert.equal(SCREEN_DEFINITIONS.length, 7);
+  assert.equal(SCREEN_DEFINITIONS.length, 17);
   for (const definition of SCREEN_DEFINITIONS) {
     const result = scene(definition.id);
     assert.ok(Array.isArray(result.commands));
     assert.equal(result.label, definition.label);
+    assert.ok(SOURCE_REFERENCES[definition.id].length);
     assert.equal(result.width, 1920);
     assert.equal(result.height, 1080);
     assert.ok(result.accessibleText.length);
@@ -32,6 +33,42 @@ test("every offered state produces a distinct primitive list", () => {
     const outputs = state.options.map(option => JSON.stringify(scene(definition.id, {}, { [state.key]: option.value }).commands));
     assert.equal(new Set(outputs).size, outputs.length, `${definition.id}: ${state.key}`);
   }
+});
+
+test("the additional previews render every editable field, including alternate artwork", () => {
+  for (const definition of SCREEN_DEFINITIONS.slice(7)) {
+    const variants = definition.states.flatMap(state => state.options.map(option => ({ [state.key]: option.value })));
+    const samples = variants.map(state => scene(definition.id, {}, state));
+    for (const sample of samples) for (const { url } of sample.commands) {
+      if (url?.startsWith("/gallery-assets/")) assert.ok(existsSync(new URL("../static" + url, import.meta.url)), url);
+    }
+    for (const { key, type, min } of definition.fields) {
+      const value = type === "number" ? min : type === "image" ? "blob:" + key : type === "color" ? "#0d5566" : "Custom text";
+      const visible = variants.some((state, index) => {
+        const result = scene(definition.id, { [key]: value }, state);
+        if (type === "image") return result.commands.some(c => c.url === value && c.imageField === key && !c.sourceRect);
+        return JSON.stringify(result.commands) !== JSON.stringify(samples[index].commands);
+      });
+      assert.ok(visible, definition.id + ": " + key);
+    }
+  }
+});
+
+test("research, production, and MPList use their native item slots", () => {
+  const second = { production: "second-unique" };
+  const queue = scene("production-menu", {}, second);
+  assert.equal(get(queue, "Production.Portrait").width, 128);
+  assert.equal(get(queue, "Production.Name").text, "Stele");
+  assert.equal(get(queue, "Production.Meter").meter, DEFAULT_DATA.productionProgress);
+  const choose = scene("production-menu", {}, { production: "choose" });
+  assert.equal(get(choose, "Production.Portrait"), undefined);
+  const tech = scene("technology-tree", { technologyArtUrl: "blob:custom" });
+  assert.equal(get(tech, "Technology.Icon").width, 64);
+  assert.equal(get(tech, "Technology.Icon").url, "blob:custom");
+  const standings = scene("scoreboard", { leaderName: "Emperor", score: 1500 });
+  assert.equal(get(standings, "Rank.0.Name").text, "Emperor");
+  assert.equal(get(standings, "Rank.0.Root").x, 1920 - 192);
+  assert.equal(get(standings, "Rank.1.Root").y, 120 + 28);
 });
 
 test("every state combination references textures present in the extracted manifest", () => {
@@ -197,7 +234,7 @@ test("leader portraits, leader scenes and colored/alpha emblems are isolated", (
   assert.equal(get(setup, "Civilization.Bonus2").url, "blob:color");
   assert.equal(get(diplo, "LeaderScene").url, "blob:scene");
   assert.equal(get(diplo, "ThemSymbolShadow").url, "blob:alpha");
-  assert.equal(get(diplo, "ThemSymbolShadow").tint, undefined);
+  assert.equal(get(diplo, "ThemSymbolShadow").tint, DEFAULT_DATA.iconColor);
   assert.equal(get(scene("game-setup", { leaderArtUrl: "blob:scene" }), "Civilization.Portrait").url, undefined);
   assert.equal(get(scene("diplomacy", { leaderPortraitUrl: "blob:portrait", iconUrl: "blob:color" }), "LeaderScene").url, undefined);
   assert.equal(get(scene("diplomacy", { iconUrl: "blob:color" }), "ThemSymbolShadow").url, undefined);
@@ -278,4 +315,49 @@ test("builders do not mutate caller input and reject unknown screens", () => {
   assert.deepEqual(buildScreen(input), buildScreen(input));
   assert.equal(input.data.hp, "25");
   assert.throws(() => buildScreen({ screen: "unknown" }), RangeError);
+});
+
+test("advanced setup uses the leader pulldown and recovers retired choices from drafts", () => {
+  const screen = "leader-selection";
+  const definition = SCREEN_DEFINITIONS.find(s => s.id === screen);
+  const retired = { interaction: "hover" };
+  assert.deepEqual(screenState(definition, retired), { interaction: "closed" });
+  assert.deepEqual(scene(screen, {}, retired), scene(screen));
+  const open = scene(screen, {}, { interaction: "open" });
+  assert.equal(get(open, "Human.CivPulldown").width, 280);
+  assert.equal(get(open, "CivPulldown.Grid").width, 300);
+  assert.equal(get(open, "CivPulldown.Entry.0").text, "Random Leader");
+  assert.equal(get(scene(screen, {}, { interaction: "random" }), "Human.CivPulldown.Label").text, "Random Civilization");
+});
+
+test("HUD and notification controls stay against the viewport edge at native size", () => {
+  for (const [width, height] of [[1280, 720], [1920, 1080], [3440, 1440]]) {
+    const build = display => buildScreen({ screen: "notifications", width, height, state: { display } });
+    const visible = build("expanded");
+    const minimap = get(visible, "HUD.Minimap");
+    assert.equal(minimap.x + 416, width);
+    assert.equal(minimap.y + 272, height);
+    assert.equal(get(visible, "HUD.Menu").x + 448, width);
+    assert.equal(get(visible, "ProductionButton").y, height - 346);
+    assert.equal(get(visible, "CityGrowthButton").x, width - 80);
+    assert.ok(get(visible, "FingerTitle"));
+    assert.ok(!get(build("compact"), "FingerTitle"));
+    const hover = build("hover");
+    assert.ok(get(hover, "NotificationTooltip.4"));
+    assert.equal(get(hover, "NotificationHelp").text, DEFAULT_DATA.notificationText);
+  }
+});
+
+test("strategic icon modes use the Rebuilt tile offsets, palette and native sizes", () => {
+  const render = icons => scene("strategic-map", {}, { icons });
+  const all = render("all");
+  const base = get(all, "Strategic.UnitBase");
+  assert.deepEqual(base.playerColors, [DEFAULT_DATA.iconColor, DEFAULT_DATA.primaryColor]);
+  assert.deepEqual([base.width, base.x + 40, base.y + 40], [80, 1132, 510]);
+  assert.equal(get(all, "Strategic.Improvement").width, 100);
+  assert.equal(get(render("units"), "Strategic.UnitBase").width, 180);
+  assert.equal(get(render("improvements"), "Strategic.Improvement").width, 200);
+  assert.equal(get(render("resources"), "Resource.Gold0").width, 200);
+  assert.ok(!get(render("resources"), "Strategic.Unit"));
+  assert.ok(!render("none").commands.some(c => /^(Resource|Strategic)\./.test(c.id)));
 });

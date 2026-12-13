@@ -28,6 +28,9 @@ Object.assign(GRID_STYLES, {
   hover: regular("Grid9FrameTurnsHL.dds", 4, 19),
 });
 
+GRID_STYLES.detailThree = { ...GRID_STYLES.detailSix, texture: "Grid9DetailThree140.dds" };
+GRID_STYLES.baseButton2 = { ...GRID_STYLES.baseButton, texture: "Grid9FrameButtons2.dds" };
+
 export function createLayout(width, height, assets = {}) {
   const commands = [];
   const measure = (text, font) => {

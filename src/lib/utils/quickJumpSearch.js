@@ -1,4 +1,27 @@
+import { schemaHref } from "./siteLinks.js";
 import { normalizeSearchText } from "./searchText.js";
+
+export function withSearchIndex(item) {
+	const titleIndex = normalizeSearchText(item.title);
+	const subtitleIndex = normalizeSearchText(item.subtitle);
+	const typeIndex = normalizeSearchText(item.type);
+	const keywordIndex = normalizeSearchText((item.keywords || []).join(" "));
+	const searchIndex = normalizeSearchText([item.title, item.subtitle, item.type, ...(item.keywords || []), ...(item.identifiers || [])].join(" "));
+	return {
+		priority: 0,
+		searchBoost: 0,
+		featured: false,
+		resultGroup: "navigate",
+		...item,
+		toolTerms: item.tool ? normalizeSearchText(item.tool).replace(/^\./, "").split(" ") : null,
+		identifierIndex: [item.id, ...(item.identifiers || [])].filter(Boolean).map(normalizeSearchText),
+		titleIndex,
+		subtitleIndex,
+		typeIndex,
+		keywordIndex,
+		searchIndex,
+	};
+}
 
 function scoreItem(item, query, terms) {
 	const exact = item.titleIndex === query || item.identifierIndex.includes(query);
@@ -12,6 +35,16 @@ function scoreItem(item, query, terms) {
 		if (item.subtitleIndex.includes(term)) score += 8;
 	}
 	if (!coverage) return null;
+	// "DDS unit icons" should find the preset before database rows containing .dds filenames.
+	if (!exact && item.toolTerms && terms.length > 1 && coverage === terms.length) {
+		const target = terms.filter(term => !item.toolTerms.includes(term.replace(/^\./, "")));
+		if (target.length && target.length < terms.length) {
+			const name = target.join(" ");
+			score += 80;
+			if (item.titleIndex === name || item.identifierIndex.includes(name)) score += 80;
+			else if (item.titleIndex.includes(name)) score += 45;
+		}
+	}
 	if (item.titleIndex.startsWith(query)) score += 80;
 	if (item.titleIndex.includes(query)) score += 55;
 	if (item.keywordIndex.includes(query)) score += 35;
@@ -26,11 +59,22 @@ export function quickJumpResults(coreItems, extendedItems, rawQuery, { defaultLi
 	if (!query) return coreItems.filter((item) => item.featured).sort(tieBreak).slice(0, defaultLimit);
 
 	const terms = [...new Set(query.split(" "))];
+	// Resolve explicit table views on demand instead of listing four copies of every table.
+	const tableView = query.match(/^(?:schema )?(.+?) (?:table )?(columns|rows|relationships|companions|table)$/);
 	const full = [];
 	const partial = [];
 	for (const item of extendedItems) {
 		if (item.type === "Schema Row" && query.length < rowMin) continue;
 		if (item.type === "Schema Column" && query.length < columnMin) continue;
+		if (tableView && item.type === "Schema Table" && item.titleIndex === tableView[1]) {
+			const tab = tableView[2] === "table" ? "rows" : tableView[2];
+			const label = tab[0].toUpperCase() + tab.slice(1);
+			full.push({
+				item: { ...item, href: schemaHref(item.title, tab), title: item.title + " · " + label },
+				exact: true, coverage: terms.length, score: item.priority,
+			});
+			continue;
+		}
 		const match = scoreItem(item, query, terms);
 		if (match) (match.coverage === terms.length ? full : partial).push(match);
 	}

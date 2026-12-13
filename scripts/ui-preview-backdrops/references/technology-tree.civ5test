@@ -1,0 +1,24 @@
+seed 20261007
+start playnow
+wait-game
+wait 60
+set sx (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetX() end end end)()
+set sy (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetY() end end end)()
+click plot:$sx,$sy
+wait 20
+key B
+wait-until Players[Game.GetActivePlayer()]:GetNumCities() == 1 timeout 300
+wait 240
+ui-lua /InGame Events.SerialEventExitCityScreen()
+wait 60
+lua for u in Players[Game.GetActivePlayer()]:Units() do u:FinishMoves() end UI.ClearSelectionList()
+wait-events timeout 600
+move 1170,460
+ui-lua /InGame Controls.ScreenEdgeScrolling:SetHide(true)
+ui-lua /InGame/WorldView/Advisors ContextPtr:SetUpdate(function() if not ContextPtr:IsHidden() then AdvisorClose() end end)
+wait 30
+ui-lua /InGame Events.SerialEventGameMessagePopup({Type=ButtonPopupTypes.BUTTONPOPUP_TECH_TREE,Data1=1})
+wait 90
+screenshot tech
+wait 2
+end

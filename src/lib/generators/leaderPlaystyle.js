@@ -180,7 +180,7 @@ function citySummary(f) {
 	const coast = f.FLAVOR_NAVAL_GROWTH, boats = f.FLAVOR_NAVAL_TILE_IMPROVEMENT;
 	const sentences = [flavorChoices(f, cityChoices, 3)];
 	if ((high(coast) && high(boats)) || (low(coast) && low(boats))) {
-		sentences.push(`On the coast, Naval Growth (${coast}) and Naval Tile Improvement (${boats}) both give a Lighthouse ${high(coast) ? "extra" : "less"} weight.${high(f.FLAVOR_GROWTH) ? " Its food benefits also appeal to this growth-minded leader." : ""}`);
+		sentences.push(`On the coast, Naval Growth (${coast}) and Naval Tile Improvement (${boats}) both give a Lighthouse ${high(coast) ? "extra" : "less"} weight.${high(f.FLAVOR_GROWTH) ? " Its food benefits also appeal to a leader who prioritizes growth." : ""}`);
 	} else {
 		sentences.push(flavorChoices(f, { NAVAL_GROWTH: ["Naval Growth", "building Lighthouses"], NAVAL_TILE_IMPROVEMENT: ["Naval Tile Improvement", "building Work Boats"] }, 2));
 	}

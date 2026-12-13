@@ -1,6 +1,11 @@
 <script>
-	import { gameArtGalleryResource } from "../data/gameArtGallery.js";
+	import { tick } from "svelte";
+	import { resourceSurfaceClass } from "../utils/siteLinks.js";
+	import { pageShortcuts, generalShortcuts } from "../utils/shortcuts.js";
+	import { siteResourceGroups, siteResourceForHref } from "../data/guidedPlannerData.js";
 	import QuickJumpPalette from "./QuickJumpPalette.svelte";
+	import Icon from "./ReferenceIcon.svelte";
+	import SiteResourceDirectory from "./SiteResourceDirectory.svelte";
 
 	let {
 		authEnabled = false,
@@ -20,162 +25,61 @@
 		currentPath = "/",
 	} = $props();
 
-	const NAV_GROUPS = [
-		{
-			id: "learn",
-			kicker: "Learn",
-			label: "Tutorials & Recipes",
-			description: "Follow guided tutorials and existing recipes to get started with Civ V modding.",
-			panelTitle: "Learning Paths",
-			panelCopy: "Use these when you need help getting started or inspiration for your next mod.",
-			links: [
-				{
-					href: "/guided-planner",
-					label: "Guided Planner",
-					description: "Mod planner with progression tracking guide filled with advice, references, and tutorials.",
-				},
-				{
-					href: "/template-generators",
-					label: "Template Generators",
-					description: "Step-by-step generators for setting up a new civ mod from a starter template.",
-				},
-				{
-					href: "/pattern-library",
-					label: "Pattern Library",
-					description: "Curated set of coded patterns and repeatable setup recipes.",
-				},
-				{
-					href: "/tutorials",
-					label: "Tutorials",
-					description: "Walkthroughs for setup, uniques, art, UI, and 3D assets.",
-					disabled: true,
-					statusLabel: "Coming Soon",
-				},
-
-				{
-					href: "/community-links",
-					label: "Community Links",
-					description: "Civ V modding references, utilities, and community resources.",
-				},
-			],
-		},
-
-		{
-			id: "reference",
-			kicker: "Reference",
-			label: "Reference & Viewers",
-			description: "Inspect game data, modded content, community maps, and other game systems.",
-			panelTitle: "Data & Inspection",
-			panelCopy: "Use these when you need schema lookup, visual inspection tools, or existing mod references.",
-			links: [
-				{
-					href: "/schema-browser",
-					label: "Schema Browser",
-					description: "Search through the entire Civ V database. Inspect every column and row data with helpful filters.",
-				},
-				{
-					href: "/lua-api-explorer",
-					label: "Lua API Explorer",
-					description: "Search all Method and GameEvents with curated documentation, gotchas, and sets of examples.",
-				},
-				{
-					href: "/modded-civs-pedia",
-					label: "Modded Civs Pedia",
-					description: "Reference pedia for custom civilizations and gameplay mods",
-				},
-				{
-					href: "/map-viewer",
-					label: "Map Viewer",
-					description: "Inspect community maps down to each tile visually for mod support or CPU only game setup.",
-				},
-				{
-					href: "/tech-tree-viewer",
-					label: "Tech Tree Viewer",
-					description: "Browse technologies, prerequisites, and progression layout to plot your civ uniques.",
-				},
-				{
-					href: "/religion-support",
-					label: "Religion Support",
-					description: "Browse religion choices from Historical Religions and companion packs with pack grouping and icon metadata.",
-				},
-			],
-		},
-		{
-			id: "assets",
-			kicker: "Art & UI",
-			label: "Visual Pipeline",
-			description: "Prepare icons, textures, and interface assets in the required formats and sizes.",
-			panelTitle: "Prep & Design",
-			panelCopy: "Use these when you need Civ V DDS files, icon sheets, and UI-facing art assets.",
-			links: [
-				{
-					href: "/dds-converter",
-					label: "DDS Converter",
-					description: "Convert icons, screens, and textures to DDS files using helpful presets.",
-				},
-				{
-					href: "/civ-icon-maker",
-					label: "Icon Maker",
-					description: "Generate styled civ icons for atlas sheets and UI use.",
-				},
-				gameArtGalleryResource,
-				{
-					href: "/ui-screen-viewer",
-					label: "UI Screen Helper",
-					description: "Test artwork, icons, and text across the various in-game screens.",
-				},
-			],
-		},
-		{
-			id: "ship",
-			kicker: "Publish",
-			label: "Build & Publish",
-			description: "Package, validate, and ship finished mods.",
-			panelTitle: "Build Outputs",
-			panelCopy: "Use these when your mod is ready for testing, packaging, and Workshop release.",
-			links: [
-				{
-					href: "/workshop-uploader",
-					label: "Workshop Uploader",
-					description: "Desktop app for Steam Workshop publishing and updating.",
-				},
-				{
-					href: "/modinfo-builder",
-					label: ".modinfo Builder",
-					description: "Build and edit `.modinfo` manifests directly, including actions and metadata.",
-				},
-				{
-					href: "/civ5mod-ziper",
-					label: ".civ5mod Ziper",
-					description: "Package a mod folder into Civ V's distributable .civ5mod format.",
-				},
-				{
-					href: "/mod-doctor",
-					label: "Mod Doctor",
-					description: "Scan mod files and game logs for common issues before release.",
-				},
-			],
-		},
-	];
-
-	const NAV_PAGE_COUNT = NAV_GROUPS.reduce((count, group) => count + group.links.length, 0);
+	const NAV_PAGE_COUNT = siteResourceGroups.reduce((count, group) => count + group.items.filter(item => !item.disabled).length, 0);
 	const REDDIT_URL = "https://old.reddit.com/r/civmoddingcentral/";
 	const DISCORD_URL = "https://discord.gg/yf8jUXf";
 
 	let userOpen = $state(false);
 	let helpOpen = $state(false);
 	let navMenuOpen = $state(false);
-	let navMenuStyle = $state("");
+	let navMenuTop = $state(0);
+	let navTriggerEl = $state();
 	let usernameInput = $state("");
 	let usernameSaving = $state(false);
 	let userWrapEl = $state();
 	let helpWrapEl = $state();
 	let navWrapEl = $state();
 
+	let navbar;
+	let panelTop = $state(0);
+	let panelRight = $state(0);
+	let returnFocus;
+	const resourcePath = $derived(currentPath === "/unit-flag-previewer" ? "/ui-screen-viewer" :
+		currentPath.startsWith("/modded-civs-pedia/") ? "/modded-civs-pedia" : currentPath);
+	const resource = $derived(siteResourceForHref(resourcePath));
+
 	$effect(() => {
 		currentPath;
-		closeNavMenus();
+		closeAll();
 	});
+
+	function closeAll() {
+		helpOpen = userOpen = false;
+		closeNavMenus();
+	}
+
+	function positionPanel() {
+		const rect = navbar.getBoundingClientRect();
+		panelTop = Math.max(10, Math.min(rect.bottom + 8, innerHeight - 210));
+		panelRight = Math.max(10, innerWidth - rect.right);
+	}
+
+	function dismissPanel() {
+		closeAll();
+		returnFocus?.focus({ preventScroll: true });
+	}
+
+	async function togglePanel(help) {
+		if (help ? helpOpen : userOpen) return dismissPanel();
+		closeAll();
+		if (!document.activeElement?.closest(".nav-panel")) returnFocus = document.activeElement;
+		positionPanel();
+		helpOpen = help;
+		userOpen = !help;
+		await tick();
+		const wrap = help ? helpWrapEl : userWrapEl;
+		(wrap?.querySelector("input") || wrap?.querySelector(".panel-close"))?.focus({ preventScroll: true });
+	}
 
 	$effect(() => {
 		authUser?.username;
@@ -184,89 +88,12 @@
 		}
 	});
 
-	function isActivePath(pathname) {
-		if (!pathname) {
-			return false;
-		}
-		return currentPath === pathname;
-	}
-
-	function navLinkKey(groupId, link, index) {
-		return `${groupId}-${link.href || link.label}-${index}`;
-	}
-
-	function navGroupThemeClass(groupId) {
-		switch (groupId) {
-			case "learn":
-				return "is-learn";
-			case "reference":
-				return "is-reference";
-			case "assets":
-				return "is-assets";
-			case "ship":
-				return "is-ship";
-			default:
-				return "is-default";
-		}
-	}
-
-	function navEntrySurfaceClass(href) {
-		switch (href) {
-			case "/template-generators":
-				return "is-generator";
-			case "/pattern-library":
-				return "is-pattern";
-			case "/schema-browser":
-				return "is-schema";
-			case "/modded-civs-pedia":
-				return "is-pedia";
-			case "/lua-api-explorer":
-				return "is-lua";
-			case "/dds-converter":
-			case "/civ-icon-maker":
-			case "/game-art-gallery":
-			case "/ui-screen-viewer":
-				return "is-ui";
-			case "/guided-planner":
-				return "is-planner";
-			case "/community-links":
-			case "/tutorials":
-				return "is-";
-			case "/map-viewer":
-			case "/religion-support":
-			case "/mod-doctor":
-				return "is-support";
-			default:
-				return "is-tool";
-		}
-	}
-
 	function isTypingTarget(target) {
 		return Boolean(target?.closest?.("input, textarea, select, [contenteditable='true']"));
 	}
 
-	function isGroupActive(group) {
-		return group.links.some((link) => isActivePath(link.href));
-	}
-
 	function updateNavMenuPosition() {
-		if (typeof window === "undefined" || typeof document === "undefined") {
-			return;
-		}
-
-		const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 1024;
-		const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 768;
-		const rootFontSize = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
-		const margin = Math.max(8, Math.min(16, viewportWidth * 0.015));
-		const maxWidth = rootFontSize * 72;
-		const width = Math.max(280, Math.min(maxWidth, viewportWidth - margin * 2));
-		const left = Math.max(margin, (viewportWidth - width) / 2);
-		const triggerRect = navWrapEl?.getBoundingClientRect?.();
-		const preferredTop = triggerRect ? triggerRect.bottom + 10 : rootFontSize * 6;
-		const top = Math.max(margin, Math.min(preferredTop, viewportHeight - 220));
-		const maxHeight = Math.max(220, viewportHeight - top - margin);
-
-		navMenuStyle = `--page-nav-left: ${left}px; --page-nav-top: ${top}px; --page-nav-width: ${width}px; --page-nav-max-block-size: ${maxHeight}px;`;
+		navMenuTop = navWrapEl.getBoundingClientRect().bottom + 12;
 	}
 
 	function openNavMenu() {
@@ -280,6 +107,11 @@
 		navMenuOpen = false;
 	}
 
+	function dismissNavMenu() {
+		closeNavMenus();
+		navTriggerEl.focus();
+	}
+
 	function toggleNavMenu() {
 		if (navMenuOpen) {
 			closeNavMenus();
@@ -291,38 +123,31 @@
 
 	function handleNavShellFocusOut(event) {
 		const nextTarget = event.relatedTarget;
-		if (nextTarget && navWrapEl?.contains(nextTarget)) {
+		if (!nextTarget || navWrapEl.contains(nextTarget)) {
 			return;
 		}
 		closeNavMenus();
 	}
 
 	function handleWindowKeyDown(event) {
-		if (event.key === "Escape") {
-			userOpen = false;
-			helpOpen = false;
-			closeNavMenus();
-			return;
-		}
-
-		if (isTypingTarget(event.target)) {
-			return;
-		}
-
-		if (event.key === "?") {
+		if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+			document.querySelector("dialog[open], .quick-jump-overlay")) return;
+		if (event.key === "Escape" && (userOpen || helpOpen || navMenuOpen)) {
 			event.preventDefault();
-			helpOpen = !helpOpen;
-			userOpen = false;
-			closeNavMenus();
+			event.stopImmediatePropagation();
+			if (navMenuOpen) dismissNavMenu();
+			else dismissPanel();
 			return;
 		}
-
-		if (event.key.toLowerCase() === "u") {
-			event.preventDefault();
-			userOpen = !userOpen;
-			helpOpen = false;
-			closeNavMenus();
+		if (isTypingTarget(event.target) || event.repeat) return;
+		if (["/", "f", "[", "]"].includes(event.key.toLowerCase())) closeAll();
+		if (event.key === "?" && currentPath === "/dds-converter") {
+			closeAll();
 			return;
+		}
+		if (event.key === "?" || (event.key.toLowerCase() === "u" && !event.shiftKey)) {
+			event.preventDefault();
+			togglePanel(event.key === "?");
 		}
 	}
 
@@ -340,6 +165,7 @@
 	}
 
 	function handleWindowViewportChange() {
+		if (helpOpen || userOpen) positionPanel();
 		if (navMenuOpen) {
 			updateNavMenuPosition();
 		}
@@ -359,9 +185,21 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleWindowKeyDown} onclick={handleWindowClick} onresize={handleWindowViewportChange} onscroll={handleWindowViewportChange} />
+<svelte:window onkeydowncapture={handleWindowKeyDown} onclick={handleWindowClick} onresize={handleWindowViewportChange} onscroll={handleWindowViewportChange} />
 
-<header class="navbar">
+{#snippet shortcuts(title, keys)}
+	<section>
+		<h3>{title}</h3>
+		<ul class="help-list">
+			{#each keys as [key, description]}
+				<li><span>{description}</span><kbd>{key}</kbd></li>
+			{/each}
+		</ul>
+	</section>
+{/snippet}
+
+<header bind:this={navbar} class={"navbar " + resourceSurfaceClass(resourcePath)}
+	style:--panel-top={panelTop + "px"} style:--panel-right={panelRight + "px"}>
 	<div class="brand inline">
 		<a href="/" class="brand-link inline">
 			<img class="brand-logo" src="/brand/cmc-navbar-logo.jpg" alt="Civ Modding Central logo" width="100" height="100" />
@@ -379,74 +217,36 @@
 				class={`nav-menu-trigger nav-menu-trigger-primary ${navMenuOpen ? "is-open" : ""}`}
 				aria-expanded={navMenuOpen ? "true" : "false"}
 				aria-controls="primary-navigation"
+				bind:this={navTriggerEl}
 				onclick={toggleNavMenu}
 			>
-				<span class="nav-menu-label">Browse All Tools & Resources</span>
-				<span class="nav-menu-copy">{NAV_GROUPS.length} Groups, {NAV_PAGE_COUNT} Pages</span>
+				<span class="nav-menu-text">
+					<span class="nav-menu-label">Browse All Tools & Resources</span>
+					<span class="nav-menu-copy">{siteResourceGroups.length} Groups, {NAV_PAGE_COUNT} Pages</span>
+				</span>
+				<Icon name={navMenuOpen ? "up" : "down"} size={18} />
 			</button>
 
-			<nav id="primary-navigation" class={`page-nav ${navMenuOpen ? "is-open" : ""}`} style={navMenuStyle} aria-label="Primary navigation">
-				<div class="page-nav-header">
-					<p class="nav-group-panel-kicker">Your full civ modding toolkit</p>
-					<p class="nav-group-panel-copy">Every section below contains direct links. Choose the workflow you need and jump straight into the tool or reference.</p>
-				</div>
-
-				<div class="page-nav-sections">
-					{#each NAV_GROUPS as group (group.id)}
-						<section class={`nav-menu-section nav-group-panel ${navGroupThemeClass(group.id)} ${isGroupActive(group) ? "is-active" : ""}`}>
-							<div class="nav-group-panel-head">
-								<p class="nav-group-panel-title">{group.kicker}</p>
-								<p class="nav-group-panel-copy">{group.panelCopy}</p>
-								{#if group.id === "learn"}
-									<p class="page-nav-panel-recommendation">New here? Start with our Guided Planner + Civilization Starter.</p>
-								{/if}
-							</div>
-							<div class="nav-group-links">
-								{#each group.links as link, index (navLinkKey(group.id, link, index))}
-									{#if link.disabled}
-										<div class={`nav-entry ${navEntrySurfaceClass(link.href)} is-disabled`} aria-disabled="true">
-											<span class="nav-entry-head inline half">
-												<span class="nav-entry-title">{link.label}</span>
-												{#if link.statusLabel}
-													<span class="nav-entry-status">{link.statusLabel}</span>
-												{/if}
-											</span>
-											<span class="nav-entry-copy">{link.description}</span>
-										</div>
-									{:else}
-										<a
-											class={`nav-entry ${navEntrySurfaceClass(link.href)} ${isActivePath(link.href) ? "is-active" : ""}`}
-											class:is-featured={link.href === "/guided-planner" || link.href === "/workshop-uploader"}
-											class:mod-doctor-card={link.href === "/mod-doctor"}
-											href={link.href}
-											aria-current={isActivePath(link.href) ? "page" : undefined}
-											onclick={closeNavMenus}
-										>
-											<span class="nav-entry-head inline half">
-												<span class="nav-entry-title">{link.label}</span>
-												{#if link.statusLabel}
-													<span class="nav-entry-status">{link.statusLabel}</span>
-												{/if}
-												{#if group.id === "learn" && index === 0}
-													<span class="nav-entry-status">First Step</span>
-												{/if}
-												{#if group.id === "learn" && index === 1}
-													<span class="nav-entry-status">Starter Kit</span>
-												{/if}
-											</span>
-											<span class="nav-entry-copy">{link.description}</span>
-										</a>
-									{/if}
-								{/each}
-							</div>
-						</section>
-					{/each}
-				</div>
+			<nav id="primary-navigation" class="page-nav" class:is-open={navMenuOpen} style:--page-nav-top={navMenuTop + "px"} aria-label="Primary navigation">
+				{#if navMenuOpen}
+					<div class="page-nav-header">
+						<p class="nav-group-panel-kicker">Your full civ modding toolkit</p>
+						<span class="nav-start">
+							New here? Try the <a href="/template-generators?generator=civilization-starter" onclick={closeNavMenus}>Civilization Starter</a>
+						</span>
+						<button type="button" class="nav-close" aria-label="Close tools and resources" onclick={dismissNavMenu}>
+							<Icon name="close" size={20} />
+						</button>
+					</div>
+					<div class="page-nav-sections">
+						<SiteResourceDirectory groups={siteResourceGroups} compact {currentPath} onNavigate={closeNavMenus} />
+					</div>
+				{/if}
 			</nav>
 		</div>
 
 		<div class="nav-actions inline">
-			<QuickJumpPalette {currentPath} onJump={onQuickJump} />
+			<QuickJumpPalette {currentPath} onOpen={closeAll} onJump={onQuickJump} />
 
 			<a class="social-trigger" href={REDDIT_URL} aria-label="Reddit" title="Reddit" target="_blank" rel="noopener noreferrer">
 				<svg class="social-icon" viewBox="0 0 512 512" aria-hidden="true">
@@ -469,13 +269,9 @@
 					type="button"
 					class="user-trigger"
 					aria-label="User menu"
-					aria-haspopup="true"
-					aria-expanded={userOpen ? "true" : "false"}
-					onclick={() => {
-						userOpen = !userOpen;
-						helpOpen = false;
-						closeNavMenus();
-					}}
+					aria-haspopup="dialog"
+					aria-expanded={userOpen}
+					onclick={() => togglePanel(false)}
 				>
 					<svg class="user-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
 						<path d="M18 20a6 6 0 0 0-12 0" />
@@ -485,9 +281,12 @@
 				</button>
 
 				{#if userOpen}
-					<div class="user-dropdown">
+					<div class="user-dropdown nav-panel" role="dialog" aria-labelledby="account-heading">
+						<div class="panel-heading">
+							<h2 id="account-heading">{authUser ? "My Account" : "Sign In"}</h2>
+							<button class="panel-close" aria-label="Close account" onclick={dismissPanel}><Icon name="close" /></button>
+						</div>
 						{#if authUser}
-							<p class="user-heading">Signed in</p>
 							<p class="user-meta">{authUser.email}</p>
 							<label>
 								Username
@@ -505,26 +304,29 @@
 								{/if}
 							</p>
 							<div class="user-actions inline half flex-wrap">
-								<button type="button" onclick={handleUsernameSave} disabled={usernameSaving || String(usernameInput || "").trim() === String(authUser?.username || "").trim()}>
+								<button type="button" class="primary" onclick={handleUsernameSave} disabled={usernameSaving || String(usernameInput || "").trim() === String(authUser?.username || "").trim()}>
 									{usernameSaving ? "Saving..." : "Save Username"}
 								</button>
 								<button type="button" onclick={onLogout}>Sign Out</button>
 							</div>
 						{:else}
-							<p class="user-heading">Login</p>
-							<label>
-								Email
-								<input type="email" placeholder="you@example.com" value={authEmail} oninput={(event) => onAuthEmailInput(event.currentTarget.value)} />
-							</label>
-							<div class="user-actions inline half flex-wrap">
-								{#if authEnabled}
-									<button type="button" onclick={onSendMagicLink} disabled={authLoading}>
-										{authLoading ? "Sending..." : "Send Sign-In Link"}
-									</button>
-								{/if}
-							</div>
+							<p>Enter your registered email to receive a sign-in link.</p>
+							<form onsubmit={event => { event.preventDefault(); if (authEnabled && !authLoading) onSendMagicLink(); }}>
+								<label>
+									Email
+									<input type="email" required autocomplete="email" placeholder="you@example.com" value={authEmail} oninput={(event) => onAuthEmailInput(event.currentTarget.value)} />
+								</label>
+								<div class="user-actions inline half flex-wrap">
+									{#if authEnabled}
+										<button type="submit" class="primary" disabled={authLoading}>
+											{authLoading ? "Sending..." : "Send Sign-In Link"}
+										</button>
+									{/if}
+								</div>
+							</form>
+							<p class="register">Need an account? Message Coiot to register.</p>
 							{#if !authEnabled}
-								<p class="user-message">Supabase auth is not configured for this environment.</p>
+								<p class="user-message">Sign in is unavailable on this site.</p>
 							{/if}
 						{/if}
 						{#if authMessage}
@@ -535,7 +337,6 @@
 							<p class="user-message user-message--debug">Access checks: {authAccessDebug}</p>
 						{/if}
 
-						<p>Message Coiot for account registration.</p>
 					</div>
 				{/if}
 			</div>
@@ -545,13 +346,9 @@
 					type="button"
 					class="help-trigger"
 					aria-label="Help and keyboard shortcuts"
-					aria-haspopup="true"
-					aria-expanded={helpOpen ? "true" : "false"}
-					onclick={() => {
-						helpOpen = !helpOpen;
-						userOpen = false;
-						closeNavMenus();
-					}}
+					aria-haspopup="dialog"
+					aria-expanded={helpOpen}
+					onclick={() => togglePanel(true)}
 				>
 					<svg class="help-icon" viewBox="0 0 640 640" aria-hidden="true">
 						<path
@@ -561,26 +358,15 @@
 				</button>
 
 				{#if helpOpen}
-					<div class="help-dropdown">
-						<div class="help-header">Quick Help</div>
-						<div class="help-section">
-							<h4>Keyboard</h4>
-							<ul class="help-list">
-								<li><kbd>?</kbd> Toggle help menu</li>
-								<li><kbd>Ctrl/Cmd K</kbd> Open quick jump</li>
-								<li><kbd>F</kbd> Focus the main page search on schema and Lua pages</li>
-								<li><kbd>U</kbd> Toggle user menu</li>
-								<li><kbd>[</kbd> Previous result on supported pages</li>
-								<li><kbd>]</kbd> Next result on supported pages</li>
-								<li><kbd>Esc</kbd> Close open menus</li>
-								<li><kbd>Mouse wheel</kbd> Zoom map</li>
-								<li><kbd>Drag</kbd> Pan map</li>
-							</ul>
+					<div class="help-dropdown nav-panel" role="dialog" aria-labelledby="help-heading">
+						<div class="panel-heading">
+							<h2 id="help-heading">Quick Help</h2>
+							<button class="panel-close" aria-label="Close help" onclick={dismissPanel}><Icon name="close" /></button>
 						</div>
-						<div class="help-section">
-							<h4>Overview</h4>
-							<p class="help-copy">Civ Modding Central is a knowledge base for Civ5 modding, including web based tools and archives of modding instructions.</p>
-						</div>
+						{@render shortcuts("General", generalShortcuts(currentPath))}
+						{#if pageShortcuts[resourcePath]}
+							{@render shortcuts(resource?.label || "On this page", pageShortcuts[resourcePath])}
+						{/if}
 					</div>
 				{/if}
 			</div>
@@ -654,15 +440,16 @@
 	}
 
 	.nav-menu-trigger:focus-visible,
-	.nav-entry:focus-visible,
+	.nav-close:focus-visible,
+	.nav-start a:focus-visible,
 	.social-trigger:focus-visible,
 	.help-trigger:focus-visible,
 	.user-trigger:focus-visible,
 	.user-actions button:focus-visible,
 	.user-dropdown input:focus-visible {
-		outline: 2px solid color-mix(in oklch, white 78%, var(--accent));
+		outline: 2px solid var(--tone, var(--accent-soft));
 		outline-offset: 2px;
-		border-color: color-mix(in oklch, var(--accent) 60%, var(--panel-border));
+		border-color: var(--tone, var(--accent-soft));
 	}
 
 	.social-trigger,
@@ -683,24 +470,12 @@
 		cursor: pointer;
 	}
 
-	.user-actions button:hover {
-		background: color-mix(in oklch, var(--accent) 14%, var(--control-bg));
-		border-color: color-mix(in oklch, var(--accent) 55%, var(--panel-border));
-	}
-
 	.nav-menu-label {
 		white-space: pre;
 		font-size: 0.95rem;
 	}
 
-	.nav-menu-label,
-	.nav-group-panel-title,
-	.nav-entry-title,
-	.help-header,
-	.user-heading {
-		color: var(--ink);
-		font-weight: 700;
-	}
+	.nav-menu-label { color: var(--ink); font-weight: 700; }
 
 	.nav-group-panel-kicker,
 	.nav-menu-copy {
@@ -709,194 +484,7 @@
 		letter-spacing: 0.12em;
 	}
 
-	.nav-menu-copy,
-	.nav-entry-copy,
-	.nav-group-panel-kicker,
-	.nav-group-panel-copy,
-	.help-section h4,
-	.user-meta,
-	.user-message,
-	.user-access,
-	.help-copy,
-	.help-list {
-		color: color-mix(in oklch, var(--muted-ink) 72%, var(--ink));
-	}
-
-	.page-nav-header {
-		grid-column: 1 / -1;
-		display: grid;
-		gap: 0.2rem;
-		/*background:
-			radial-gradient(circle at 0 0, color-mix(in oklch, var(--accent) 18%, transparent) 0%, transparent 38%),
-			linear-gradient(180deg, color-mix(in oklch, var(--panel-bg) 90%, black 10%) 0%, color-mix(in oklch, var(--panel-bg) 84%, black 16%) 100%);
-		border: 1px solid color-mix(in oklch, var(--accent) 38%, var(--panel-border));*/
-		border-radius: 0.8rem;
-		/*padding-block: 0.55rem;*/
-		padding-inline: 0.25rem;
-		padding-block-end: 0.2rem;
-	}
-
-	.nav-group-panel {
-		--nav-group-accent: var(--accent);
-		--nav-group-accent-strong: color-mix(in oklch, var(--accent) 70%, white 30%);
-		--nav-group-surface: color-mix(in oklch, var(--control-bg) 80%, black 10%);
-		--nav-group-panel-surface: color-mix(in oklch, var(--panel-bg) 80%, black 20%);
-	}
-
-	.nav-group-panel.is-learn {
-		--nav-group-accent: oklch(0.975 0.05 70);
-		--nav-group-accent-strong: oklch(0.95 0.05 70);
-		--nav-group-surface: color-mix(in oklch, var(--surface-pattern-panel) 80%, var(--control-bg) 16%);
-		--nav-group-panel-surface: color-mix(in oklch, var(--surface-pattern-panel) 80%, var(--panel-bg) 18%);
-	}
-
-	.nav-group-panel.is-reference {
-		--nav-group-accent: oklch(0.9 0.1 160);
-		--nav-group-accent-strong: oklch(0.85 0.05 160);
-		--nav-group-surface: color-mix(in oklch, var(--surface-schema-panel) 80%, var(--control-bg) 14%);
-		--nav-group-panel-surface: color-mix(in oklch, var(--surface-schema-panel) 80%, var(--panel-bg) 18%);
-	}
-
-	.nav-group-panel.is-assets {
-		--nav-group-accent: oklch(0.95 0.15 350);
-		--nav-group-accent-strong: oklch(0.9 0.1 350);
-		--nav-group-surface: color-mix(in oklch, var(--surface-ui-panel) 84%, var(--control-bg) 16%);
-		--nav-group-panel-surface: color-mix(in oklch, var(--surface-ui-panel) 82%, var(--panel-bg) 18%);
-	}
-
-	.nav-group-panel.is-ship {
-		--nav-group-accent: oklch(0.95 0.15 65);
-		--nav-group-accent-strong: oklch(0.9 0.1 65);
-		--nav-group-surface: color-mix(in oklch, var(--surface-publish-panel) 86%, var(--control-bg) 14%);
-		--nav-group-panel-surface: color-mix(in oklch, var(--surface-publish-panel) 82%, var(--panel-bg) 18%);
-	}
-
-	.nav-entry-copy,
-	.nav-group-panel-copy {
-		font-size: 0.77rem;
-		line-height: 1.34;
-		margin-block: 0;
-	}
-
-	.nav-group-panel {
-		min-inline-size: 0;
-		display: grid;
-		align-content: start;
-		gap: 0.85rem;
-		background:
-			radial-gradient(circle at 100% 0, color-mix(in oklch, var(--nav-group-accent) 13%, transparent) 0%, transparent 42%),
-			linear-gradient(160deg, color-mix(in oklch, var(--nav-group-panel-surface) 58%, var(--panel-bg) 42%) 0%, color-mix(in oklch, var(--nav-group-panel-surface) 46%, var(--control-bg) 54%) 100%);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, var(--nav-group-accent-strong, var(--accent)) 20%, transparent),
-			0 4px 8px color-mix(in srgb, black 66%, transparent);
-		border: 1px solid color-mix(in oklch, var(--nav-group-accent) 34%, var(--panel-border));
-		border-radius: 0.95rem;
-		padding: 0.85rem;
-	}
-
-	.nav-group-panel.is-active {
-		border-color: color-mix(in oklch, var(--nav-group-accent) 70%, var(--panel-border));
-	}
-
-	.nav-group-panel-head {
-		display: grid;
-		align-content: start;
-		gap: 0.35rem;
-		padding-inline-end: 0.25rem;
-	}
-
-	.nav-group-panel-title,
-	.nav-group-panel-kicker {
-		margin-block: 0;
-	}
-
-	.nav-group-panel-title {
-		font-size: 1rem;
-	}
-
-	.page-nav-panel-recommendation {
-		color: color-mix(in oklch, var(--accent) 42%, var(--ink));
-		font-size: 0.78rem;
-		font-weight: 600;
-		line-height: 1.35;
-		background: color-mix(in oklch, var(--accent) 8%, var(--control-bg));
-		border: 1px solid color-mix(in oklch, var(--accent) 38%, var(--panel-border));
-		border-radius: 0.7rem;
-		padding-block: 0.45rem;
-		padding-inline: 0.6rem;
-		margin-block: 0.15rem 0;
-	}
-
-	.nav-group-links {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-		gap: 0.55rem;
-	}
-
-	.nav-group-panel.is-ship {
-		container: nav-publish / inline-size;
-	}
-
-	.nav-group-panel.is-ship .nav-group-links {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.nav-group-panel.is-ship .nav-entry:not(.is-support) {
-		--nav-entry-border: var(--surface-publish-border);
-		--nav-entry-highlight: var(--surface-publish-highlight);
-		--nav-entry-highlight-strong: var(--surface-publish-highlight-strong);
-		--nav-entry-panel: var(--surface-publish-panel);
-	}
-
-	.nav-entry.is-featured {
-		grid-column: 1 / -1;
-	}
-
-	.nav-group-panel:is(.is-learn, .is-reference) {
-		container: nav-directory / inline-size;
-	}
-
-	.nav-group-panel:is(.is-learn, .is-reference) .nav-group-links {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	@container nav-directory (min-width: 25rem) {
-		.nav-group-panel:is(.is-learn, .is-reference) .nav-group-links {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	@container nav-publish (min-width: 24rem) {
-		.nav-group-panel.is-ship .nav-group-links {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	@container nav-publish (min-width: 30rem) {
-		.nav-group-panel.is-ship .nav-group-links {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
-	}
-
-	.nav-entry-head {
-		justify-content: space-between;
-		align-items: start;
-		gap: 0.5rem;
-	}
-
-	.nav-entry-status {
-		flex: 0 0 auto;
-		color: var(--nav-entry-highlight-strong);
-		text-transform: uppercase;
-		font-size: 0.65rem;
-		font-weight: 700;
-		letter-spacing: 0.12em;
-		background: color-mix(in srgb, var(--nav-entry-highlight) 10%, transparent);
-		border: 1px solid color-mix(in srgb, var(--nav-entry-highlight) 32%, var(--nav-entry-border));
-		border-radius: 999px;
-		padding-block: 0.18rem;
-		padding-inline: 0.46rem;
-	}
+	.nav-menu-copy, .nav-group-panel-kicker { color: var(--muted-ink); }
 
 	.nav-actions {
 		flex: 0 0 auto;
@@ -945,229 +533,76 @@
 		color: var(--ink);
 	}
 
-	.user-dropdown {
-		position: absolute;
-		top: calc(100% + 0.4rem);
-		right: 0;
-		inline-size: min(330px, 88vw);
+	.nav-panel {
+		--tone: var(--surface-highlight, var(--accent-soft));
+		position: fixed;
+		z-index: 5;
+		top: var(--panel-top);
+		right: var(--panel-right);
+		width: min(23rem, 100vw - 2 * var(--panel-right));
+		max-height: calc(100dvh - var(--panel-top) - .65rem);
+		overflow: auto;
+		overscroll-behavior: contain;
 		display: grid;
-		gap: 0.45rem;
-		background: var(--panel-bg);
-		box-shadow: 0 16px 34px var(--shadow-soft);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.75rem;
-		padding-block: 0.65rem;
-		padding-inline: 0.65rem;
-	}
-
-	.user-dropdown input {
+		gap: .85rem;
+		padding: 1rem;
 		color: var(--ink);
-		font: inherit;
-		background: var(--input-bg);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.5rem;
-		padding-block: 0.36rem;
-		padding-inline: 0.45rem;
+		background: linear-gradient(150deg, color-mix(in srgb, var(--tone) 5%, #1e1d20), #19191b 70%);
+		border: 1px solid color-mix(in srgb, var(--tone) 36%, var(--panel-border));
+		border-radius: .95rem;
+		box-shadow: 0 16px 36px #0009;
+		font-size: .9rem;
+		overflow-wrap: anywhere;
 	}
-
-	.user-dropdown label {
-		display: grid;
-		gap: 0.25rem;
-		color: var(--muted-ink);
-		font-size: 0.78rem;
+	.navbar.is-tool .nav-panel { --tone: var(--accent-soft); }
+	.panel-heading, .help-list li { display:flex; align-items:center; justify-content:space-between; gap:.8rem; }
+	.panel-heading { border-bottom:1px solid var(--panel-border); padding-bottom:.65rem; }
+	.panel-heading h2 { font:700 1.12rem var(--font-heading); margin:0; }
+	.panel-close {
+		display:grid; place-items:center; width:2rem; height:2rem; cursor:pointer;
+		color:var(--ink); border:1px solid var(--panel-border); border-radius:.55rem; background:var(--control-bg);
 	}
-
-	.user-heading {
-		font-size: 0.84rem;
-		margin-block-start: 0.5rem;
-	}
-
-	.user-heading,
-	.user-meta,
-	.user-message {
-		margin-block: 0;
-	}
-
-	.user-meta {
-		font-size: 0.78rem;
-	}
-
-	.user-actions {
-		gap: 0.4rem;
-	}
-
-	.user-message {
-		font-size: 0.76rem;
-	}
-
-	.user-message--debug {
-		opacity: 0.8;
-		font-size: 0.72rem;
-	}
-
-	.help-dropdown {
-		position: absolute;
-		top: calc(100% + 0.4rem);
-		right: 0;
-		inline-size: min(360px, 92vw);
-		display: grid;
-		gap: 0.5rem;
-		background: var(--panel-bg);
-		box-shadow: 0 16px 34px var(--shadow-soft);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.75rem;
-		padding-block: 0.7rem;
-		padding-inline: 0.7rem;
-	}
-
-	.help-header {
-		font-size: 0.84rem;
-		letter-spacing: 0.02em;
-	}
-
-	.help-section h4 {
-		font-size: 0.8rem;
-		letter-spacing: 0.03em;
-		margin-block: 0 0.3rem;
-	}
-
-	.help-list {
-		display: grid;
-		gap: 0.5rem;
-		font-size: 0.76rem;
-		padding: 0;
-		margin-block: 0;
-		list-style: none;
-	}
-
+	.panel-close:focus-visible { outline:2px solid var(--tone); outline-offset:2px; }
+	.panel-close:hover, .user-actions button:hover { border-color: var(--tone); }
+	.nav-panel h3 { color:var(--tone); font:800 .88rem var(--font-body); margin:0 0 .4rem; }
+	.help-list { display:grid; gap:.35rem; padding:0; margin:0; list-style:none; }
+	.help-list li { min-height:1.85rem; }
 	.help-list kbd {
-		display: inline-block;
-		color: var(--ink);
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-		font-size: 0.75rem;
-		background: color-mix(in oklch, var(--accent) 25%, var(--control-bg));
-		border: 1px solid color-mix(in oklch, var(--accent) 80%, var(--panel-border));
-		border-radius: 0.25rem;
-		padding-block: 0.15rem;
-		padding-inline: 0.5rem;
-		margin-inline-end: 0.5rem;
+		flex:none; min-width:1.8rem; text-align:center; padding:.16rem .45rem;
+		font:600 .8rem/1.4 ui-monospace, monospace; color:var(--ink);
+		background:#29292c; border:1px solid #49494b; border-radius:.38rem; box-shadow:0 1px 0 #111;
+	}
+	.user-dropdown p { margin:0; line-height:1.5; color:var(--muted-ink); }
+	.user-dropdown label, .user-dropdown form { display:grid; gap:.45rem; min-width:0; }
+	.user-dropdown label { font-weight:700; }
+	.user-dropdown input {
+		min-width:0; width:100%; padding:.6rem; font:400 1rem var(--font-body);
+		color:var(--ink); border:1px solid var(--panel-border); border-radius:.55rem; background:var(--input-bg);
+	}
+	.user-actions button { font-weight:800; min-height:2.4rem; }
+	.user-actions button.primary {
+		color:var(--tone); border-color:color-mix(in srgb,var(--tone) 60%,var(--panel-border));
+		background:color-mix(in srgb,var(--tone) 10%,#202022);
+	}
+	.user-actions button.primary:hover { border-color:var(--tone); }
+	.user-actions button:disabled { opacity:.55; cursor:default; }
+	form .user-actions button { width:100%; margin-top:.25rem; }
+	.register, .user-message, .user-access { font-size:.84rem; }
+	.register, .user-access { border-top:1px solid var(--panel-border); padding-top:.75rem; }
+	.user-dropdown .is-enabled { color:#a9e6bb; }
+	.user-dropdown .is-denied { color:#f4bd94; }
+	@media (width <= 550px) {
+		.nav-panel { width:auto; left:var(--panel-right); }
 	}
 
-	.help-copy {
-		font-size: 0.78rem;
-		line-height: 1.34;
-		margin-block: 0;
+	.nav-menu-text {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: .15rem .75rem;
 	}
 
-	.nav-entry {
-		display: grid;
-		gap: 0.3rem;
-		color: var(--nav-entry-highlight-strong);
-		text-decoration: none;
-		background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--nav-entry-highlight) 12%, transparent) 0%, transparent 36%),
-			linear-gradient(145deg, color-mix(in srgb, var(--nav-entry-panel) 92%, var(--control-bg) 8%) 0%, color-mix(in srgb, var(--nav-entry-panel) 98%, black 2%) 100%);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, white 6%, transparent),
-			0 10px 24px color-mix(in oklch, black 28%, transparent);
-		border: 1px solid color-mix(in srgb, var(--nav-entry-border) 82%, var(--panel-border));
-		border-radius: 0.78rem;
-		padding: 0.7rem;
-		transition:
-			background 160ms ease,
-			border-color 160ms ease,
-			box-shadow 160ms ease,
-			transform 160ms ease;
-		--nav-entry-border: color-mix(in srgb, var(--surface-tool-border) 76%, var(--panel-border));
-		--nav-entry-highlight: var(--surface-tool-highlight);
-		--nav-entry-highlight-strong: var(--surface-tool-highlight-strong);
-		--nav-entry-panel: var(--surface-tool-panel);
-
-		&:hover,
-		&:focus-visible {
-			background:
-				radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--nav-entry-highlight) 18%, transparent) 0%, transparent 34%),
-				linear-gradient(145deg, color-mix(in srgb, var(--nav-entry-panel) 88%, var(--control-bg) 12%) 0%, color-mix(in srgb, var(--nav-entry-panel) 96%, black 4%) 100%);
-			box-shadow:
-				inset 0 1px 0 color-mix(in srgb, var(--nav-entry-highlight-strong) 10%, transparent),
-				0 14px 28px color-mix(in oklch, black 34%, transparent);
-			border-color: color-mix(in srgb, var(--nav-entry-highlight) 56%, var(--nav-entry-border));
-			transform: translateY(-1px);
-		}
-
-		&.is-active {
-			background:
-				radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--nav-entry-highlight) 18%, transparent) 0%, transparent 34%),
-				linear-gradient(145deg, color-mix(in srgb, var(--nav-entry-panel) 86%, var(--control-bg) 14%) 0%, color-mix(in srgb, var(--nav-entry-panel) 95%, black 5%) 100%);
-			border-color: color-mix(in srgb, var(--nav-entry-highlight) 68%, var(--nav-entry-border));
-		}
-
-		&.is-disabled {
-			opacity: 0.82;
-			background:
-				radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--nav-entry-highlight) 8%, transparent) 0%, transparent 36%),
-				linear-gradient(145deg, color-mix(in srgb, var(--nav-entry-panel) 88%, transparent) 0%, color-mix(in srgb, var(--nav-entry-panel) 96%, black 4%) 100%);
-			border-color: color-mix(in srgb, var(--nav-entry-border) 72%, transparent);
-			cursor: default;
-		}
-
-		&.is-generator {
-			--nav-entry-border: var(--surface-generator-border);
-			--nav-entry-highlight: var(--surface-generator-highlight);
-			--nav-entry-highlight-strong: var(--surface-generator-highlight-strong);
-			--nav-entry-panel: var(--surface-generator-panel);
-		}
-
-		&.is-pattern {
-			--nav-entry-border: var(--surface-pattern-border);
-			--nav-entry-highlight: var(--surface-pattern-highlight);
-			--nav-entry-highlight-strong: var(--surface-pattern-highlight-strong);
-			--nav-entry-panel: var(--surface-pattern-panel);
-		}
-
-		&.is-schema {
-			--nav-entry-border: var(--surface-schema-border);
-			--nav-entry-highlight: var(--surface-schema-highlight);
-			--nav-entry-highlight-strong: var(--surface-schema-highlight-strong);
-			--nav-entry-panel: var(--surface-schema-panel);
-		}
-
-		&.is-pedia {
-			--nav-entry-border: var(--surface-pedia-border);
-			--nav-entry-highlight: var(--surface-pedia-highlight);
-			--nav-entry-highlight-strong: var(--surface-pedia-highlight-strong);
-			--nav-entry-panel: var(--surface-pedia-panel);
-		}
-
-		&.is-lua {
-			--nav-entry-border: var(--surface-lua-border);
-			--nav-entry-highlight: var(--surface-lua-highlight);
-			--nav-entry-highlight-strong: var(--surface-lua-highlight-strong);
-			--nav-entry-panel: var(--surface-lua-panel);
-		}
-
-		&.is-support {
-			--nav-entry-border: var(--surface-support-border);
-			--nav-entry-highlight: var(--surface-support-highlight);
-			--nav-entry-highlight-strong: var(--surface-support-highlight-strong);
-			--nav-entry-panel: var(--surface-support-panel);
-		}
-
-		&.is-planner {
-			--nav-entry-border: var(--surface-planner-border);
-			--nav-entry-highlight: var(--surface-planner-highlight);
-			--nav-entry-highlight-strong: var(--surface-planner-highlight-strong);
-			--nav-entry-panel: var(--surface-planner-panel);
-		}
-
-
-		&.is-ui {
-			--nav-entry-border: var(--surface-ui-border);
-			--nav-entry-highlight: var(--surface-ui-highlight);
-			--nav-entry-highlight-strong: var(--surface-ui-highlight-strong);
-			--nav-entry-panel: var(--surface-ui-panel);
-		}
-	}
+	.nav-menu-trigger :global(svg) { flex: none; }
 
 	.nav-menu-trigger {
 		inline-size: fit-content;
@@ -1175,8 +610,8 @@
 		max-inline-size: 100%;
 		display: flex;
 		justify-content: space-between;
-		align-items: baseline;
-		gap: 0.75rem;
+		align-items: center;
+		gap: 0.55rem;
 		color: var(--ink);
 		font: inherit;
 		text-align: left;
@@ -1229,118 +664,99 @@
 	}
 
 	.page-nav {
+		--top: clamp(.5rem, var(--page-nav-top), 100dvh - 14rem);
 		position: fixed;
-		inset-block-start: var(--page-nav-top, 6rem);
-		inset-inline-start: var(--page-nav-left, 0.75rem);
-		inset-inline-end: auto;
-		z-index: 25;
-		inline-size: var(--page-nav-width, min(72rem, calc(100vw - 1.5rem)));
-		max-inline-size: calc(100vw - 1rem);
-		max-block-size: var(--page-nav-max-block-size, min(42rem, calc(100vh - 7rem)));
-		max-block-size: var(--page-nav-max-block-size, min(42rem, calc(100dvh - 7rem)));
+		inset-block-start: var(--top);
+		inset-inline: 0;
+		margin-inline: auto;
+		inline-size: min(84rem, 95vw);
+		max-block-size: calc(100dvh - var(--top) - .75rem);
 		display: none;
-		grid-template-columns: 1fr;
-		align-items: start;
-		gap: 0.85rem;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-gutter: stable;
+		grid-template-rows: auto minmax(0, 1fr);
 		background:
-			radial-gradient(circle at 100% 0, color-mix(in oklch, var(--accent) 10%, transparent) 0%, transparent 42%),
-			linear-gradient(160deg, color-mix(in oklch, var(--panel-bg) 88%, black) 0%, color-mix(in oklch, var(--panel-bg) 80%, black 20%) 100%);
-		box-shadow: 0 12px 24px color-mix(in oklch, var(--shadow-soft) 90%, transparent);
-		border: 1px solid color-mix(in oklch, var(--accent) 52%, var(--panel-border));
-		border-radius: 0.95rem;
-		padding: 0.8rem;
+			radial-gradient(ellipse at top right, color-mix(in srgb, var(--accent) 9%, transparent), transparent 45%),
+			#171616;
+		box-shadow: 0 14px 32px #000a;
+		border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--panel-border));
+		border-radius: 1rem;
+		overflow: hidden;
 
 		&.is-open {
 			display: grid;
 		}
 	}
 
-
-	.page-nav-sections {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.75rem;
+	.page-nav-header {
+		display: flex;
+		align-items: center;
+		gap: .5rem 1rem;
+		padding: .55rem .8rem .55rem 1.1rem;
+		border-block-end: 1px solid var(--panel-border);
 	}
 
-	@media (width <= 1180px) {
-		.page-nav {
-			inline-size: min(58rem, calc(100cqi - 0.75rem));
-			gap: 0.65rem;
-			padding: 0.7rem;
-		}
+	.nav-group-panel-kicker {
+		flex: 1;
+		font-weight: 700;
+	}
 
+	.nav-start {
+		font-size: .875rem;
+		color: var(--muted-ink);
+		text-wrap: balance;
+	}
+
+	.nav-start a {
+		color: var(--surface-generator-highlight-strong);
+		font-weight: 700;
+		text-underline-offset: .18em;
+	}
+
+	.nav-close {
+		display: grid;
+		place-items: center;
+		width: 2.125rem;
+		aspect-ratio: 1;
+		cursor: pointer;
+		background: var(--control-bg);
+		border: 1px solid var(--panel-border);
+		border-radius: .6rem;
+	}
+
+	.page-nav-sections {
+		padding: .85rem 1.1rem 1.1rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-padding-block: .85rem;
+	}
+
+	@media (980px < width <= 1120px) {
+		.nav-menu-text { flex-direction: column; }
+	}
+
+	@media (width <= 980px) {
 		.nav-menu-label {
 			white-space: normal;
 		}
-
-		.nav-group-links {
-			grid-template-columns: 1fr;
-		}
 	}
 
-	@media (height <= 850px) and (width > 980px) {
-		.page-nav {
-			max-block-size: var(--page-nav-max-block-size, calc(100vh - 9.25rem));
-			max-block-size: var(--page-nav-max-block-size, calc(100dvh - 9.25rem));
-			gap: 0.6rem;
-			padding: 0.6rem;
+	@media (width <= 42rem) {
+		.nav-group-panel-kicker {
+			display: none;
+		}
+
+		.page-nav-header {
+			justify-content: space-between;
+			padding: .45rem .65rem;
+		}
+
+		.nav-close {
+			width: 2.5rem;
+			flex: none;
 		}
 
 		.page-nav-sections {
-			gap: 0.55rem;
+			padding: .65rem;
 		}
-
-		.nav-group-panel {
-			gap: 0.58rem;
-			border-radius: 0.78rem;
-			padding: 0.6rem;
-		}
-
-		.nav-group-panel-head {
-			gap: 0.22rem;
-		}
-
-		.nav-group-panel-title {
-			font-size: 0.94rem;
-		}
-
-		.nav-entry {
-			gap: 0.22rem;
-			border-radius: 0.66rem;
-			padding: 0.54rem;
-		}
-
-		.nav-group-links {
-			gap: 0.42rem;
-		}
-
-		.nav-entry-copy,
-		.nav-group-panel-copy {
-			font-size: 0.72rem;
-			line-height: 1.25;
-		}
-
-		.page-nav-panel-recommendation {
-			font-size: 0.72rem;
-			padding-block: 0.34rem;
-			padding-inline: 0.48rem;
-		}
-	}
-
-	.user-access {
-		font-size: 0.76rem;
-		margin-block: 0;
-	}
-
-	.user-access.is-denied {
-		color: hsl(350deg 57% 53%);
-	}
-
-	.user-access.is-enabled {
-		color: color-mix(in oklch, var(--accent) 68%, var(--ink));
 	}
 
 	@media (width <= 550px) {
@@ -1349,16 +765,8 @@
 		}
 
 		.nav-menu-trigger {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.25rem;
 			padding-block: 0.52rem;
 			padding-inline: 0.62rem;
-		}
-
-		.nav-menu-copy {
-			white-space: normal;
-			font-size: 0.55rem;
 		}
 
 		.nav-actions {
@@ -1409,60 +817,11 @@
 			inline-size: 100%;
 		}
 
-		.nav-menu-trigger .nav-menu-copy {
-			display: block;
-		}
-
-		.page-nav {
-			position: static;
-			inline-size: auto;
-			max-inline-size: none;
-			max-block-size: none;
-			overflow-y: visible;
-			grid-template-columns: 1fr;
-			box-shadow: none;
-			padding: 0.75rem;
-			margin-block-start: 0.55rem;
-		}
-
-		.page-nav-header {
-			padding-block-end: 0;
-		}
-
-		.page-nav-sections {
-			grid-template-columns: 1fr;
-		}
-
-		.nav-group-panel {
-			box-shadow: none;
-			padding: 0.75rem;
-		}
-
-		.nav-group-links {
-			grid-template-columns: 1fr;
-		}
-
 		.nav-actions {
 			grid-area: actions;
 			justify-content: flex-end;
 			flex-wrap: wrap;
 			padding-block-start: 0.15rem;
-		}
-	}
-
-	@media (width <= 720px) {
-		.page-nav {
-			padding: 0.65rem;
-		}
-
-		.page-nav-sections {
-			grid-template-columns: 1fr;
-			gap: 0.45rem;
-		}
-
-		.nav-group-panel,
-		.page-nav {
-			border-radius: 0.8rem;
 		}
 	}
 
@@ -1480,6 +839,12 @@
 
 	@media (width <= 430px) {
 		.brand-overline {
+			display: none;
+		}
+	}
+
+	@media (width <= 350px) {
+		.brand-title {
 			display: none;
 		}
 	}

@@ -32,6 +32,7 @@
 
 :root {
 	--surface-generator-border: color-mix(in srgb, var(--border-color) 72%, oklch(0.5386 0.1965 295.52) 28%);
+	--surface-generator-accent: #cfaaff;
 	--surface-generator-highlight: oklch(0.85 0.15 304.27);
 	--surface-generator-highlight-strong: oklch(0.9 0.1 308.97);
 	--surface-generator-panel: color-mix(in srgb, var(--surface-color) 88%, oklch(0.2548 0.0764 304) 12%);
@@ -40,6 +41,7 @@
 	--surface-lua-highlight-strong: oklch(0.9531 0.1 157.4);
 	--surface-lua-panel: color-mix(in srgb, var(--surface-color) 90%, oklch(0.2502 0.0452 160.71) 10%);
 	--surface-pattern-border: color-mix(in srgb, var(--border-color) 68%, oklch(0.65 0.15 85) 32%);
+	--surface-pattern-accent: #f5d36a;
 	--surface-pattern-highlight: oklch(0.875 0.2 90);
 	--surface-pattern-highlight-strong: oklch(0.95 0.15 95);
 	--surface-pattern-panel: color-mix(in srgb, var(--surface-color) 78%, oklch(0.3 0.05 70) 22%);
@@ -49,6 +51,7 @@
 	--surface-pedia-panel: color-mix(in srgb, var(--surface-color) 95%, oklch(0.275 0.04 230) 5%);
 	--surface-pedia-panel-soft: color-mix(in srgb, var(--surface-color) 95%, oklch(0.34 0.04 230) 5%);
 	--surface-schema-border: color-mix(in srgb, var(--border-color) 72%, oklch(0.52 0.15 260) 28%);
+	--surface-schema-accent: #a9d5ff;
 	--surface-schema-highlight: oklch(0.85 0.2 270);
 	--surface-schema-highlight-strong: oklch(0.9 0.1 270);
 	--surface-schema-panel: color-mix(in srgb, var(--surface-color) 90%, oklch(0.3 0.07 260) 10%);
@@ -69,6 +72,7 @@
 	--surface-ui-border: color-mix(in srgb, var(--border-color) 72%, oklch(0.5799 0.1445 345.43) 28%);
 	--surface-ui-highlight: oklch(0.8405 0.15 343.82);
 	--surface-ui-highlight-strong: oklch(0.9392 0.1 342.79);
+	--surface-ui-selected: color-mix(in srgb, var(--surface-ui-highlight) 12%, var(--surface-ui-panel));
 	--surface-ui-panel: color-mix(in srgb, var(--surface-color) 86%, oklch(0.2446 0.059 348.44) 14%);
 	--surface-tool-border: color-mix(in srgb, var(--border-color) 72%, oklch(0.5306 0.1105 59.08) 28%);
 	--surface-tool-highlight: color-mix(in srgb, var(--accent) 90%, oklch(0.8481 0.1173 69.15) 18%);
@@ -143,9 +147,47 @@ body {
 	margin-inline: auto;
 }
 
-.hero,
-.page-hero {
-	--page-hero-bg: linear-gradient(135deg, color-mix(in oklch, var(--panel-bg) 90%, black) 0%, color-mix(in oklch, var(--panel-bg) 90%, var(--accent) 10%) 100%);
+.tool-page {
+	min-inline-size: 0;
+}
+
+.tool-page h1 {
+	margin: 0;
+	color: var(--ink);
+	font: 800 clamp(1.875rem, 3.6vw, 3rem)/1.12 var(--font-body);
+	letter-spacing: -.045em;
+	text-wrap: balance;
+}
+
+.page-header {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: .5rem;
+	min-inline-size: 0;
+}
+
+.page-header > p {
+	margin: 0;
+	max-inline-size: 82ch;
+	color: var(--muted-ink);
+	font-size: 1rem;
+	line-height: 1.5;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+	.tool-page h1 { font-size: clamp(1.5rem, 7vw, 1.875rem); }
+	.page-header > p { font-size: .92rem; }
+}
+
+[data-section] {
+	scroll-margin-block-start: 1rem;
+}
+
+[data-section]:focus {
+	outline: 2px solid var(--control-accent, var(--accent));
+	outline-offset: 3px;
 }
 
 /* Keep the directory palette across card layouts, including hover and focus. */
@@ -154,20 +196,14 @@ body {
 	border-color: var(--mod-doctor-border) !important;
 }
 
-.hero,
-.page-hero {
-	--page-hero-border: color-mix(in oklch, var(--accent) 60%, var(--panel-border));
-	--page-hero-radius: 1rem;
-	--page-hero-shadow: 0 2px 4px var(--shadow-soft);
-	--page-hero-padding: 1.5rem;
-
+.hero {
 	display: grid;
 	gap: 1rem;
-	background: var(--page-hero-bg);
-	box-shadow: var(--page-hero-shadow);
-	border: 1px solid var(--page-hero-border);
-	border-radius: var(--page-hero-radius);
-	padding: var(--page-hero-padding);
+	background: linear-gradient(135deg, color-mix(in oklch, var(--panel-bg) 90%, black) 0%, color-mix(in oklch, var(--panel-bg) 90%, var(--accent) 10%) 100%);
+	box-shadow: 0 2px 4px var(--shadow-soft);
+	border: 1px solid color-mix(in oklch, var(--accent) 60%, var(--panel-border));
+	border-radius: 1rem;
+	padding: 1.5rem;
 }
 
 .eyebrow {
@@ -196,8 +232,7 @@ body {
 	color: var(--ink);
 }
 
-.hero h1,
-.page-hero h1 {
+.hero h1 {
 	font-size: clamp(1.5rem, 2vw, 2.2rem);
 	font-family: var(--font-heading);
 	line-height: 1.08;
@@ -206,28 +241,9 @@ body {
 	margin-block: 0;
 }
 
-.hero p,
-.page-hero p {
+.hero p {
 	color: var(--muted-ink);
 	margin-block: 0;
-}
-
-.page-hero--publish {
-	--page-hero-border: color-mix(in oklch, var(--surface-publish-highlight) 64%, var(--surface-publish-border));
-}
-
-.page-hero--schema {
-	--page-hero-border: var(--surface-schema-border);
-	--page-hero-radius: 1.5rem;
-	--page-hero-shadow: 0 6px 8px oklch(0 0 0 / 0.25);
-	--page-hero-padding: 1.3rem;
-}
-
-.page-hero--lua {
-	--page-hero-border: var(--surface-lua-border);
-	--page-hero-radius: 1.5rem;
-	--page-hero-shadow: 0 8px 12px oklch(0 0 0 / 0.25);
-	--page-hero-padding: 1.3rem;
 }
 
 .section-title,
@@ -495,7 +511,6 @@ details > summary::marker {
 	}
 
 	.hero,
-	.page-hero,
 	.surface-panel {
 		padding-inline: 1rem;
 		padding-block: 1rem;

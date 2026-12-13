@@ -20,7 +20,7 @@ const map = "Ethiopia_Map.png";
 // symbols legible even in a small unfurl.
 const toolArt = {
 	"/mod-doctor": [join(captures, "mod-doctor.jpg")],
-	"/civ5mod-ziper": [join(captures, "civ5mod-ziper.jpg")],
+	"/civ5mod-packager": [join(captures, "civ5mod-packager.jpg")],
 	"/guided-planner": [join(captures, "guided-planner.jpg")],
 	"/template-generators": [join(captures, "template-generators.jpg")],
 	"/pattern-library": [join(captures, "pattern-library.jpg")],

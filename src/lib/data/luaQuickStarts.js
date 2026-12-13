@@ -117,7 +117,7 @@ end
 capital:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_ROYAL_ARCHIVE, 1)`,
 	},
 	"methods:player-cities-84": {
-		summary: "Iterate over every city a player owns when you need to refresh an empire-wide city effect.",
+		summary: "Loop through all cities a player owns to refresh a bonus across the empire.",
 		code: `local player = Players[ePlayer]
 if not player then
 \treturn
@@ -173,7 +173,7 @@ local owner = Players[ownerID]
 		summary: "Use a simple yes or no check before adding a building effect to the city.",
 		code: `local dummyBuildingID = GameInfoTypes.BUILDING_DUMMY_CARAVAN_HOUSE
 
-if city:IsHasBuilding(dummyBuildingID) then
+if city:GetNumBuilding(dummyBuildingID) > 0 then
 \treturn
 end
 
@@ -205,15 +205,24 @@ end
 
 city:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_MERCHANT_QUARTER, 1)`,
 	},
-	"methods:CanTrain": {
-		summary: "Use the regular training rules before spawning or gifting a unit through a unique ability.",
-		code: `local unitTypeID = GameInfoTypes.UNIT_GREAT_GENERAL
+	"methods:player-cantrain-42": {
+		summary: "Check whether the active player can train an Archer.",
+		code: `local player = Players[Game.GetActivePlayer()]
+local unitType = GameInfoTypes.UNIT_ARCHER
 
-if not city:CanTrain(unitTypeID, false, false, true, false) then
-\treturn
-end
+if player and player:CanTrain(unitType, false, false, false, false) then
+    print("Player can train an Archer")
+end`,
+	},
+	"methods:city-cantrain-24": {
+		summary: "Check whether the active player’s capital can train an Archer.",
+		code: `local player = Players[Game.GetActivePlayer()]
+local city = player and player:GetCapitalCity()
+local unitType = GameInfoTypes.UNIT_ARCHER
 
-player:InitUnit(unitTypeID, city:GetX(), city:GetY())`,
+if city and city:CanTrain(unitType, false, false, false, false) then
+    print(city:GetName(), "can train an Archer")
+end`,
 	},
 	"methods:CanAirliftAt": {
 		summary: "Check whether a city pair qualifies before scripting a free redeploy effect for an airport style unique.",
@@ -358,7 +367,7 @@ end)`,
 end)`,
 	},
 	"game-events:PlayerCanConstruct": {
-		summary: "Apply empire-wide build gates for national unique content tied to policy or tech state.",
+		summary: "Check policy or technology requirements for unique buildings across the empire.",
 		code: `GameEvents.PlayerCanConstruct.Add(function(ePlayer, eBuilding)
 \tif eBuilding ~= GameInfoTypes.BUILDING_ROYAL_LIBRARY then
 \t\treturn true
@@ -561,7 +570,7 @@ end)`,
 end)`,
 	},
 	"game-events:PlayerDoTurn": {
-		summary: "Run a compact per-turn pass to refresh city or unit markers from your unique rules.",
+		summary: "Refresh city or unit markers each turn using your civilization’s rules.",
 		code: `GameEvents.PlayerDoTurn.Add(function(ePlayer)
 \tlocal player = Players[ePlayer]
 \tif not player:IsAlive() then
@@ -588,7 +597,7 @@ end)`,
 end)`,
 	},
 	"game-events:PlayerAdoptPolicyBranch": {
-		summary: "Use branch adoption or completion to unlock empire-wide uniques.",
+		summary: "Unlock unique effects across the empire when a player opens or completes a policy branch.",
 		code: `GameEvents.PlayerAdoptPolicyBranch.Add(function(ePlayer, eBranch)
 \tif eBranch ~= GameInfoTypes.POLICY_BRANCH_COMMERCE then
 \t\treturn
@@ -690,12 +699,214 @@ end)`,
 end)`,
 	},
 	"game-events:MinorFriendsChanged": {
-		summary: "Track city-state friendship thresholds for diplomacy-driven uniques.",
+		summary: "Track changes in friendship with a city-state to trigger unique diplomatic effects.",
 		code: `GameEvents.MinorFriendsChanged.Add(function(eMinor, ePlayer, bGainedLost, iOldValue, iNewValue)
 \tlocal player = Players[ePlayer]
 \tfor city in player:Cities() do
 \t\tcity:SetNumRealBuilding(GameInfoTypes.BUILDING_DUMMY_PATRONAGE_TRADE, player:GetNumMinorCivsFriends() >= 3 and 1 or 0)
 \tend
+end)`,
+	},
+};
+
+export const LUA_PATTERN_SEE_ALSO = {
+	"game-events:game-event-playerdoturn-72": [
+		{
+			type: "pattern",
+			label: "Per-Turn City Scanner",
+			note: "Loop over a player’s cities at the start of their turn.",
+			href: "/pattern-library?pattern=per-turn-city-scanner",
+		},
+		{
+			type: "pattern",
+			label: "SaveData Cooldown / Once Per City / Once Per Player",
+			note: "Save a cooldown or record whether a reward has already been granted.",
+			href: "/pattern-library?pattern=savedata-cooldown-once-per-city-once-per-player",
+		},
+	],
+	"game-events:game-event-canhavepromotion-5": [
+		{
+			type: "pattern",
+			label: "Promotion Chain Setup",
+			note: "Set up prerequisites for a promotion chain.",
+			href: "/pattern-library?pattern=promotion-chain-setup",
+		},
+	],
+	"game-events:game-event-cityboughtplot-17": [
+		{
+			type: "pattern",
+			label: "City Bought Plot Trigger",
+			note: "Grant a reward when a player buys a plot.",
+			href: "/pattern-library?pattern=city-bought-plot-trigger",
+		},
+	],
+	"methods:city-getnumbuilding-178": [
+		{
+			type: "pattern",
+			label: "Dummy Building Scaffold",
+			note: "Use a hidden building to track a city bonus.",
+			href: "/pattern-library?pattern=dummy-building-scaffold",
+		},
+	],
+	"methods:player-getcapitalcity-141": [
+		{
+			type: "pattern",
+			label: "Holy City / Largest City Reward Resolver",
+			note: "Choose a capital, holy city or large city to receive a reward.",
+			href: "/pattern-library?pattern=holy-city-largest-city-reward-resolver",
+		},
+	],
+	"game-events:game-event-citycanconstruct-22": [
+		{
+			type: "pattern",
+			label: "Requirements Gate Pattern",
+			note: "Check several rules before allowing a city to construct a building.",
+			href: "/pattern-library?pattern=requirements-gate-pattern",
+		},
+	],
+	"game-events:game-event-playercanconstruct-62": [
+		{
+			type: "pattern",
+			label: "Requirements Gate Pattern",
+			note: "Apply construction requirements across an empire.",
+			href: "/pattern-library?pattern=requirements-gate-pattern",
+		},
+	],
+};
+
+// These lookups commonly follow a shortcut, such as CityTrained or UnitSetXY.
+// Keep the setup in the copied example so each snippet has the context it needs.
+const playerSetup = `local player = Players[Game.GetActivePlayer()]
+if not player then return end`;
+const capitalSetup = `${playerSetup}
+local city = player:GetCapitalCity()
+if not city then return end`;
+const unitSetup = `${playerSetup}
+for unit in player:Units() do`;
+const plotSetup = `${capitalSetup}
+local plot = Map.GetPlot(city:GetX(), city:GetY())`;
+
+export const LOOKUP_EXAMPLES = {
+	"Player:IsAlive": {
+		summary: "Skip players who are no longer in the game.",
+		code: `GameEvents.PlayerDoTurn.Add(function(ePlayer)
+    local player = Players[ePlayer]
+    if not player or not player:IsAlive() then return end
+    print("Taking a turn", ePlayer)
+end)`,
+	},
+	"Player:GetUnitByID": {
+		summary: "Resolve the new unit from the player and unit IDs passed to CityTrained.",
+		code: `GameEvents.CityTrained.Add(function(ePlayer, iCity, iUnit)
+    local unit = Players[ePlayer]:GetUnitByID(iUnit)
+    if unit then print(unit:GetUnitType()) end
+end)`,
+	},
+	"Player:GetTeam": {
+		summary: "Look up research shared by everyone on the active player’s team.",
+		code: `${playerSetup}
+local team = Teams[player:GetTeam()]
+print(team:IsHasTech(GameInfoTypes.TECH_ARCHERY))`,
+	},
+	"Player:GetCivilizationType": {
+		summary: "Find the civilization identifier to use in a script or database query.",
+		code: `${playerSetup}
+local civ = GameInfo.Civilizations[player:GetCivilizationType()]
+if civ then print(civ.Type) end`,
+	},
+	"City:GetPopulation": {
+		summary: "Print the population of each city owned by the active player.",
+		code: `${playerSetup}
+for city in player:Cities() do
+    print(city:GetName(), city:GetPopulation())
+end`,
+	},
+	"City:GetID": {
+		summary: "Retrieve the capital again using its owner and city ID.",
+		code: `${capitalSetup}
+local cityID = city:GetID()
+local capital = player:GetCityByID(cityID)
+if capital then print(capital:GetName()) end`,
+	},
+	"Unit:GetID": {
+		summary: "Identify each unit within the active player’s units.",
+		code: `${unitSetup}
+    print(unit:GetOwner(), unit:GetID())
+end`,
+	},
+	"Unit:GetOwner": {
+		summary: "Look up the civilization of the player who controls each unit.",
+		code: `${unitSetup}
+    local owner = Players[unit:GetOwner()]
+    print(unit:GetID(), owner:GetCivilizationType())
+end`,
+	},
+	"Unit:GetPlot": {
+		summary: "Read the map coordinates of each unit.",
+		code: `${unitSetup}
+    local plot = unit:GetPlot()
+    if plot then print(unit:GetID(), plot:GetX(), plot:GetY()) end
+end`,
+	},
+	"Unit:IsHasPromotion": {
+		summary: "List units with the Medic promotion.",
+		code: `${unitSetup}
+    if unit:IsHasPromotion(GameInfoTypes.PROMOTION_MEDIC) then
+        print(unit:GetID())
+    end
+end`,
+	},
+	"Map.GetPlot": {
+		summary: "Resolve a plot from the coordinates supplied by UnitSetXY.",
+		code: `GameEvents.UnitSetXY.Add(function(ePlayer, iUnit, iPlotX, iPlotY)
+    if iPlotX < 0 or iPlotY < 0 then return end
+    local plot = Map.GetPlot(iPlotX, iPlotY)
+    if plot then print(iUnit, plot:GetOwner()) end
+end)`,
+	},
+	"Plot:GetPlotCity": {
+		summary: "Find the city at a newly founded city’s coordinates.",
+		code: `GameEvents.PlayerCityFounded.Add(function(ePlayer, iPlotX, iPlotY)
+    local plot = Map.GetPlot(iPlotX, iPlotY)
+    local city = plot and plot:GetPlotCity()
+    if city then print(city:GetName()) end
+end)`,
+	},
+	"Plot:GetImprovementType": {
+		summary: "Check the improvement on the plot under each unit.",
+		code: `${unitSetup}
+    local plot = unit:GetPlot()
+    if plot and plot:GetImprovementType() == GameInfoTypes.IMPROVEMENT_FARM then
+        print("On a farm", unit:GetID())
+    end
+end`,
+	},
+	"Plot:GetResourceType": {
+		summary: "Look up the resource visible to the active team beneath its capital.",
+		code: `${plotSetup}
+local resourceID = plot:GetResourceType(player:GetTeam())
+if resourceID >= 0 then print(GameInfo.Resources[resourceID].Type) end`,
+	},
+	"GameEvents.CityCanTrain": {
+		summary: "Require a population of three to train a Settler. Leave other tests unchanged.",
+		code: `GameEvents.CityCanTrain.Add(function(ePlayer, iCity, eUnit)
+    if eUnit ~= GameInfoTypes.UNIT_SETTLER then return true end
+    local city = Players[ePlayer]:GetCityByID(iCity)
+    return city ~= nil and city:GetPopulation() >= 3
+end)`,
+	},
+	"GameEvents.PlayerCanResearch": {
+		summary: "Require two cities before a player can research Writing.",
+		code: `GameEvents.PlayerCanResearch.Add(function(ePlayer, eTech)
+    if eTech ~= GameInfoTypes.TECH_WRITING then return true end
+    return Players[ePlayer]:GetNumCities() >= 2
+end)`,
+	},
+	"GameEvents.UnitKilledInCombat": {
+		summary: "Look up the defeated unit’s type directly from the Units table.",
+		code: `GameEvents.UnitKilledInCombat.Add(function(ePlayer, eKilledPlayer, eKilledUnit)
+    local unitType = GameInfo.Units[eKilledUnit]
+    if unitType then print(ePlayer, eKilledPlayer, unitType.Type) end
 end)`,
 	},
 };

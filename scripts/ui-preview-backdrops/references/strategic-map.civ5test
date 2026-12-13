@@ -1,0 +1,47 @@
+seed 20261007
+start playnow
+wait-game
+wait 60
+set sx (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetX() end end end)()
+set sy (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetY() end end end)()
+click plot:$sx,$sy
+wait 20
+key B
+wait-until Players[Game.GetActivePlayer()]:GetNumCities() == 1 timeout 300
+wait 240
+ui-lua /InGame Events.SerialEventExitCityScreen()
+wait 60
+lua for u in Players[Game.GetActivePlayer()]:Units() do u:FinishMoves() end UI.ClearSelectionList()
+wait-events timeout 600
+move 1170,460
+ui-lua /InGame Controls.ScreenEdgeScrolling:SetHide(true)
+ui-lua /InGame/WorldView/Advisors ContextPtr:SetUpdate(function() if not ContextPtr:IsHidden() then AdvisorClose() end end)
+wait 30
+ui-lua /InGame Events.ClearHexHighlights(); Controls.UnitFlagManager:SetHide(true); Controls.CityBannerManager:SetHide(true)
+ui-lua /InGame/WorldView/ActionInfoPanel Controls.NotificationPanel:SetHide(true)
+lua UI.LookAt(Map.GetPlot($sx, $sy), 0)
+move 1777,949
+wait 135
+screenshot normal
+reveal-map
+wait 100
+screenshot revealed
+ui-lua /InGame ToggleStrategicView()
+wait 30
+expect-ui-lua /InGame InStrategicView()
+ui-lua /InGame SetStrategicViewIconSetting(2)
+lua UI.LookAt(Map.GetPlot($sx, $sy), 0)
+wait 100
+screenshot center
+lua Map.GetPlot($sx+1, $sy):SetImprovementType(GameInfoTypes.IMPROVEMENT_FARM)
+ui-lua /InGame SetStrategicViewIconSetting(1)
+wait 65
+screenshot together
+ui-lua /InGame SetStrategicViewIconSetting(3)
+wait 65
+screenshot units
+ui-lua /InGame SetStrategicViewIconSetting(5)
+wait 65
+screenshot farms
+wait 2
+end

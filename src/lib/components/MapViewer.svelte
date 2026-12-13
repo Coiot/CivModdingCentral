@@ -1,6 +1,19 @@
 <script>
-	import { tick } from "svelte";
+	import PageState from "./PageState.svelte";
+	import ConfirmDialog from "./ConfirmDialog.svelte";
+	let confirmation;
+	import { onDestroy, tick } from "svelte";
+	import MapBrowser from "./MapBrowser.svelte";
+	import MapCode from "./MapCode.svelte";
+	import UndoRedoIcon from "./UndoRedoIcon.svelte";
+	import { normalizeSearchText } from "../utils/searchText.js";
+	import { hasPediaCloudConfig, loadPediaEntriesFromCloud } from "../utils/pediaCloud.js";
+	import { BUILTIN_MODDED_CIVS } from "../data/moddedCivsPedia.js";
+	import { describeMap, mapHref, civDefine, validDefine } from "../map/catalog.js";
+	import { buildYnaempInsertSql, normalizeYnaempRows, rowError } from "../map/ynaemp.js";
+	import { afterRouteLayout, followSection } from "../utils/sectionNavigation.js";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
+	import { mapLinks } from "../data/helpfulLinks.js";
 	import { buildHexVertices, computeMapMetrics, tileCenter } from "../map/hex.js";
 	import { resolveTerrainColor } from "../map/colors.js";
 	import { computeTooltipBridgeRect, computeTooltipCoords } from "../map/tooltip.js";
@@ -32,15 +45,13 @@
 	const LAST_MAP_STORAGE_KEY = `${STORAGE_PREFIX}:last-map-id`;
 	const PIN_EDIT_TARGET_STORAGE_KEY = `${STORAGE_PREFIX}:pin-edit-target`;
 	const YNAEMP_SESSION_STORAGE_KEY = `${STORAGE_PREFIX}:ynaemp-support`;
+	const TSL_LIST_KEY = `${STORAGE_PREFIX}:quick-tsl`;
+	const TSL_MODE_KEY = `${STORAGE_PREFIX}:tsl-mode`;
 	const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
 	const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 	const SUPABASE_PINS_TABLE = import.meta.env.VITE_SUPABASE_PINS_TABLE || "cmc_map_pins";
 	const SUPABASE_LABELS_TABLE = import.meta.env.VITE_SUPABASE_LABELS_TABLE || "cmc_map_labels";
 	const DEFAULT_GAME_DEFINE_PREFIX = "CIVILIZATION_";
-	const PANEL_COLLAPSED_ICON_PATH =
-		"M544 512C526.3 512 512 497.7 512 480L512 160C512 142.3 526.3 128 544 128C561.7 128 576 142.3 576 160L576 480C576 497.7 561.7 512 544 512zM71 337C61.6 327.6 61.6 312.4 71 303.1L215 159C221.9 152.1 232.2 150.1 241.2 153.8C250.2 157.5 256 166.3 256 176L256 256L400 256C426.5 256 448 277.5 448 304L448 336C448 362.5 426.5 384 400 384L256 384L256 464C256 473.7 250.2 482.5 241.2 486.2C232.2 489.9 221.9 487.9 215 481L71 337z";
-	const PANEL_EXPANDED_ICON_PATH =
-		"M96 128C113.7 128 128 142.3 128 160L128 480C128 497.7 113.7 512 96 512C78.3 512 64 497.7 64 480L64 160C64 142.3 78.3 128 96 128zM569 303C578.4 312.4 578.4 327.6 569 336.9L425 481C418.1 487.9 407.8 489.9 398.8 486.2C389.8 482.5 384 473.7 384 464L384 384L240 384C213.5 384 192 362.5 192 336L192 304C192 277.5 213.5 256 240 256L384 256L384 176C384 166.3 389.8 157.5 398.8 153.8C407.8 150.1 418.1 152.2 425 159L569 303z";
 	const DEFAULT_SETTINGS = {
 		showPins: true,
 		showLabels: true,
@@ -50,121 +61,19 @@
 		flattenLandWater: false,
 		grayscaleTerrain: false,
 	};
-	const schemaHref = (table, tab = "rows") => `/schema-browser?table=${encodeURIComponent(table)}&tab=${encodeURIComponent(tab)}`;
-	const luaHref = (entryId, dataset = "gameEvents") => `/lua-api-explorer?${new URLSearchParams({ dataset, entry: entryId }).toString()}`;
-	const MAP_RELATED_TOOLS = [
-		{
-			label: "Terrains Table",
-			description: "Lookup base terrain rows when the map effect depends on land, water, hills, or terrain-class filtering.",
-			href: schemaHref("Terrains", "rows"),
-		},
-		{
-			label: "Resources Table",
-			description: "Lookup resource rows before debugging scripted reveals, placement, or placement eligibility.",
-			href: schemaHref("Resources", "rows"),
-		},
-		{
-			label: "Improvements Table",
-			description: "Useful when map logic or worker effects need the improvement row behind a plot mutation.",
-			href: schemaHref("Improvements", "rows"),
-		},
-		{
-			label: "Plot:SetResourceType",
-			description: "Lua resource placement helper for map rewards, discoveries, and scenario setup.",
-			href: luaHref("plot-setresourcetype-179", "methods"),
-		},
-		{
-			label: "Plot:SetImprovementType",
-			description: "Lua improvement helper for scripted swaps, cleanup, and plot setup.",
-			href: luaHref("plot-setimprovementtype-172", "methods"),
-		},
-		{
-			label: "Plot Search Pattern",
-			description: "Pattern handoff for finding a legal nearby tile before placing a unit, improvement, or resource.",
-			href: "/pattern-library?pattern=plot-search-pattern",
-		},
-		{
-			label: "Build Finished Trigger",
-			description: "Use this when map effects should resolve from completed worker builds instead of direct plot writes.",
-			href: "/pattern-library?pattern=build-finished-trigger",
-		},
-	];
+	const icons = {
+		chevron:"m6 9 6 6 6-6", minus:"M5 12h14", plus:"M5 12h14M12 5v14",
+		tools:"M3 4h18v16H3zM14 4v16", full:"M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6",
+		exit:"M3 9h6V3M15 3v6h6M21 15h-6v6M9 21v-6H3", close:"M5 5l14 14M19 5 5 19",
+		edit:"M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+		labels:"M4 8V5h16v3M12 5v15m-4 0h8", notes:"M4 3h16v12l-6 6H4ZM14 21v-6h6M8 8h8m-8 4h5",
+		export:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+		ynaemp:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20Z",
+		settings:"m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5",
+	};
+	const toolTitles = { edit:"Civilization Pins", labels:"Map Labels", notes:"Tile Notes", export:"TSL Export", ynaemp:"YnAEMP", settings:"Layers & Settings" };
+	const layerTitles = { showPins:"Civilization pins", showLabels:"Map labels", showRiverLabels:"Rivers", showRegionLabels:"Regions", hideDecorations:"Hide decorations", grayscaleTerrain:"Grayscale terrain" };
 	const PANEL_TAB_ORDER = ["edit", "labels", "notes", "export", "ynaemp", "settings"];
-	const YNAEMP_MAP_PREFIXES = [
-		"Adriatic",
-		"Aegean",
-		"AfriAsiaAust",
-		"AfriGiant",
-		"AfriSouthEuro",
-		"AfricaLarge",
-		"Americas",
-		"AmericasGiant",
-		"Apennine",
-		"Asia",
-		"AsiaSmall",
-		"AsiaSteppeGiant",
-		"AtlanticGiant",
-		"AustralasiaGiant",
-		"Australia",
-		"BritishIsles",
-		"Caribbean",
-		"CaribbeanHuge",
-		"Caucasus",
-		"CentralAfricaLarge",
-		"CentralAsia",
-		"Cordiform",
-		"Denmark",
-		"EarthMk3",
-		"EastAsia",
-		"EuroEastern",
-		"EuroGiant",
-		"EuroLarge",
-		"EuroLargeNew",
-		"GermanyHuge",
-		"GreatestEarth",
-		"Iberia",
-		"India",
-		"IndiaGiant",
-		"IndianOcean",
-		"Indonesia",
-		"JapanHuge",
-		"Levant",
-		"Mediterranean",
-		"MediterraneanHuge",
-		"Mesopotamia",
-		"MesopotamiaGiant",
-		"Netherlands",
-		"NileValley",
-		"NorthAmericaGiant",
-		"NorthAmericaHuge",
-		"NorthAtlantic",
-		"NorthEastAsia",
-		"NorthSeaEurope",
-		"NorthSeaGiant",
-		"NorthWestEurope",
-		"Orient",
-		"Pacific",
-		"Patagonia",
-		"RussiaLarge",
-		"ScotlandIrelandHuge",
-		"SeaOfJapan",
-		"SouthAmericaCentralGiant",
-		"SouthAmericaCentralHuge",
-		"SouthAmericaGiant",
-		"SouthAmericaLarge",
-		"SouthAsiaHuge",
-		"SouthPacific",
-		"SouthPacificGiant",
-		"SouthernAfrica",
-		"Texcoco",
-		"Vietnam",
-		"Wales",
-		"WestAfrica",
-		"Yagem",
-		"Yahem",
-	];
-	const YNAEMP_MAP_PREFIX_LOOKUP = new Set(YNAEMP_MAP_PREFIXES);
-	const YNAEMP_MAP_PREFIX_ORDER = new Map(YNAEMP_MAP_PREFIXES.map((prefix, index) => [prefix, index]));
 	const KNOWN_NATURAL_WONDER_FEATURES = new Set([
 		"FEATURE_CRATER",
 		"FEATURE_FUJI",
@@ -187,6 +96,7 @@
 
 	let viewportEl = $state();
 	let canvasEl = $state();
+	let miniature = $state();
 	let resizeObserver;
 
 	let baseData = $state(null);
@@ -212,7 +122,11 @@
 	let pinViewMode = $state("combined");
 	let pinEditTarget = $state("local");
 
-	let panelTab = $state("edit");
+	function requestedPanel() {
+		const panel = typeof window !== "undefined" && new URLSearchParams(location.search).get("panel");
+		return PANEL_TAB_ORDER.includes(panel) ? panel : "";
+	}
+	let panelTab = $state(requestedPanel() || "edit");
 	let panelCollapsed = $state(true);
 	let panelCollapsedPreference = $state(true);
 	let selectedTileKey = $state("");
@@ -270,6 +184,7 @@
 	let labelStatus = $state("");
 	let notesDraft = $state("");
 	let notesStatus = $state("");
+	let previewTab = $state("SQL");
 	let exportSortMode = $state("civ");
 	let exportSqlText = $state("");
 	let exportLuaText = $state("");
@@ -305,10 +220,35 @@
 	const basePayloadMemoryCache = new Map();
 	const baseLayerRenderCache = new Map();
 	let lastInitializedMapId = "";
-	let activeMapId = $state("");
+	let activeMapId = $state(typeof window === "undefined" ? "" : new URLSearchParams(location.search).get("map") || "");
 	let mapLoadToken = 0;
 	let mapPinCounts = $state({});
-	let mapSortMode = $state("pins");
+	let browser = $state(), viewer = $state(), layerMenu = $state();
+	let narrow = $state(false), fullscreen = $state(false), sheet = $state("");
+	let smallScreen = $state(false);
+	const compact = $derived(narrow || smallScreen);
+	let sheetExpanded = $state(false);
+	let nativeFull = false;
+	let pendingTile = null;
+	const catalog = $derived(maps.map(describeMap));
+	const supported = $derived(catalog.filter(map => map.supported).sort((a,b) => a.title.localeCompare(b.title)));
+	$effect(() => {
+		if (!viewer || !compact || !sheet || fullscreen) return;
+		const root = viewer;
+		return afterRouteLayout(root, () => {
+			root.scrollIntoView({block:"start", behavior:"instant"});
+		});
+	});
+	$effect(() => {
+		if (!viewer || !compact || sheet !== "tools") return;
+		const tab = panelTab;
+		const root = viewer;
+		return afterRouteLayout(root, () => {
+			const active = root.querySelector("#map-tools-tab-" + tab);
+			if (active) active.parentElement.scrollLeft = active.offsetLeft - 12;
+		});
+	});
+	const currentInfo = $derived(catalog.find(map => map.id === currentMap?.id));
 
 	const maps = $derived.by(() => (Array.isArray(providedMaps) && providedMaps.length ? providedMaps : defaultMaps));
 	const preferredDefaultMapId = $derived.by(() => {
@@ -317,85 +257,6 @@
 		}
 		const cbrx = maps.find((entry) => entry?.id === "cbrx");
 		return String(cbrx?.id || maps[0]?.id || "");
-	});
-	const mapSelectCurrentId = $derived.by(() => {
-		const normalizedId = String(activeMapId || "").trim();
-		if (normalizedId) {
-			return normalizedId;
-		}
-		const providedId = String(providedMapItem?.id || "").trim();
-		if (providedId) {
-			return providedId;
-		}
-		return preferredDefaultMapId;
-	});
-	const mapsForSelect = $derived.by(() => {
-		if (!maps.length) {
-			return [];
-		}
-
-		const currentId = mapSelectCurrentId;
-		const items = maps
-			.map((entry, index) => {
-				const id = String(entry?.id || "").trim();
-				const rawCount = mapPinCounts?.[entry?.id];
-				const hasCount = Number.isFinite(rawCount);
-				const title = String(entry?.title || entry?.id || `Map ${index + 1}`).trim();
-				return {
-					entry,
-					id,
-					title,
-					index,
-					count: hasCount ? Number(rawCount) : -1,
-					hasCount,
-				};
-			})
-			.sort((a, b) => {
-				if (mapSortMode === "za") {
-					const reverseTitle = b.title.localeCompare(a.title, undefined, { sensitivity: "base" });
-					return reverseTitle || a.index - b.index;
-				}
-				if (mapSortMode === "az") {
-					const titleCompare = a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
-					return titleCompare || a.index - b.index;
-				}
-				if (a.hasCount && b.hasCount && a.count !== b.count) {
-					return b.count - a.count;
-				}
-				if (a.hasCount !== b.hasCount) {
-					return a.hasCount ? -1 : 1;
-				}
-				const titleCompare = a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
-				return titleCompare || a.index - b.index;
-			})
-			.map((item) => ({
-				...item.entry,
-				optionLabel: item.hasCount ? `${item.title} (${item.count})` : item.title,
-				count: item.count,
-				hasCount: item.hasCount,
-			}));
-
-		if (!currentId || items.some((item) => item.id === currentId)) {
-			return items;
-		}
-
-		const currentItem = maps.find((entry) => String(entry?.id || "").trim() === currentId);
-		if (!currentItem) {
-			return items;
-		}
-
-		const rawCount = mapPinCounts?.[currentItem?.id];
-		const hasCount = Number.isFinite(rawCount);
-		const title = String(currentItem?.title || currentItem?.id || "Current map").trim();
-		return [
-			{
-				...currentItem,
-				optionLabel: hasCount ? `${title} (${Number(rawCount)})` : title,
-				count: hasCount ? Number(rawCount) : -1,
-				hasCount,
-			},
-			...items,
-		];
 	});
 	const currentMap = $derived.by(() => {
 		const normalizedId = String(activeMapId || "").trim();
@@ -414,28 +275,19 @@
 		}
 		return maps[0] || null;
 	});
-	const currentMapPrefix = $derived.by(() => deriveYnaempMapPrefix(currentMap));
-	const currentMapSupportsYnaemp = $derived.by(() => YNAEMP_MAP_PREFIX_LOOKUP.has(currentMapPrefix));
+	const currentMapPrefix = $derived(currentInfo?.prefix);
+	const currentMapSupportsYnaemp = $derived(currentInfo?.supported);
 
 	const selectedTile = $derived(selectedTileKey ? tileLookup.get(selectedTileKey) || null : null);
 	const hoveredTile = $derived(hoveredTileKey ? tileLookup.get(hoveredTileKey) || null : null);
 	const selectedTilePins = $derived.by(() => (selectedTile ? pinsForTile(selectedTile) : []));
 	const selectedTileCustomLabels = $derived.by(() => (selectedTile ? labelsForTile(selectedTile) : []));
 	const hoveredTilePins = $derived.by(() => (hoveredTile ? pinsForTile(hoveredTile) : []));
-	const selectedCivToken = $derived.by(() => normalizeToken(editPinCivInput));
-	const matchedSelectedPin = $derived.by(() => {
-		if (!selectedTilePins.length || !editPinId) {
-			return null;
-		}
-		return selectedTilePins.find((pin) => String(pin.id || "") === String(editPinId)) || null;
-	});
+	const selectedCivToken = $derived(editPinCivInput.trim());
+	const matchedSelectedPin = $derived(editPinId && (pinEditTarget === "shared" ? sharedPins : localPins).find(pin => pin.id === editPinId));
 	const inspectedTilePin = $derived.by(() => {
 		if (!selectedTilePins.length) {
 			return null;
-		}
-		const editorTarget = editPinId ? selectedTilePins.find((pin) => String(pin.id || "") === String(editPinId)) || null : null;
-		if (editorTarget) {
-			return editorTarget;
 		}
 		const inspectedTarget = inspectedPinId ? selectedTilePins.find((pin) => String(pin.id || "") === String(inspectedPinId)) || null : null;
 		if (inspectedTarget) {
@@ -446,7 +298,64 @@
 	const inspectedTilePinSource = $derived.by(() => (inspectedTilePin ? resolvePinSource(inspectedTilePin) : ""));
 	const inspectedTilePinPrimaryDisplay = $derived.by(() => formatColorDisplay(inspectedTilePin?.primary, "#243746"));
 	const inspectedTilePinSecondaryDisplay = $derived.by(() => formatColorDisplay(inspectedTilePin?.secondary, "#f3d37f"));
-	const ynaempCivilizationType = $derived.by(() => String(ynaempCivilizationTypeInput || editPinGameDefineInput || inspectedTilePin?.gameDefineName || "").trim());
+	const ynaempCivilizationType = $derived(ynaempCivilizationTypeInput.trim());
+	const ynaempError = $derived(rowError(ynaempCivilizationType, ynaempAltXInput, ynaempAltYInput, baseData?.width, baseData?.height));
+	const civOptions = $derived([...new Set([
+		...ynaempSavedRows.map(r => r.civilizationType),
+		...[...localPins,...sharedPins].map(pin => validDefine(pin.gameDefineName) ? pin.gameDefineName : civDefine(pin.civ)),
+	])].filter(validDefine).sort());
+	let showSql = $state(loadSessionJson(TSL_MODE_KEY, "quick") === "sql");
+	let quickTiles = $state.raw(loadQuickTiles());
+	const keptTile = $derived(quickTiles.find(point => point.id === activeMapId));
+	const alreadyKept = $derived(keptTile && keptTile.x === selectedTile?.col && keptTile.y === selectedTile?.sourceRow);
+	let copyNotice = $state("");
+	let manualCopy = $state("");
+	let copyTimer;
+	onDestroy(() => clearTimeout(copyTimer));
+
+	function loadQuickTiles() {
+		const rows = loadSessionJson(TSL_LIST_KEY, []);
+		if (!Array.isArray(rows)) return [];
+		return rows.filter(row => row && typeof row.id === "string" && Number.isInteger(row.x) && Number.isInteger(row.y));
+	}
+
+	function updateQuickTiles(rows) {
+		quickTiles = rows;
+		saveSessionJson(TSL_LIST_KEY, rows);
+		manualCopy = copyNotice = "";
+	}
+
+	function keepTile() {
+		if (!selectedTile) return;
+		const point = { id: activeMapId, x: selectedTile.col, y: selectedTile.sourceRow };
+		updateQuickTiles(keptTile ? quickTiles.map(item => item.id === point.id ? point : item) : [...quickTiles, point]);
+	}
+
+	function setTslMode(sql) {
+		showSql = sql;
+		saveSessionJson(TSL_MODE_KEY, sql ? "sql" : "quick");
+		manualCopy = copyNotice = "";
+	}
+
+	async function copyCoordinates(text, message) {
+		clearTimeout(copyTimer);
+		manualCopy = "";
+		try {
+			await navigator.clipboard.writeText(text);
+			copyNotice = message;
+			copyTimer = setTimeout(() => copyNotice = "", 1800);
+		} catch {
+			copyNotice = "";
+			manualCopy = text;
+		}
+	}
+
+	const quickRows = $derived(quickTiles.flatMap(point => {
+		const map = catalog.find(item => item.id === point.id);
+		return map ? [{ ...point, title: map.title, label: map.supported ? map.prefix : map.title }] : [];
+	}));
+	const listText = $derived(quickRows.map(point => [point.label, point.x, point.y].join("\t")).join("\n"));
+	let showAlternate = $state(false);
 	const ynaempCurrentSavedRow = $derived.by(() => {
 		if (!ynaempCivilizationType || !currentMapPrefix) {
 			return null;
@@ -454,7 +363,7 @@
 		return ynaempSavedRows.find((row) => row.civilizationType === ynaempCivilizationType && row.mapPrefix === currentMapPrefix) || null;
 	});
 	const ynaempCurrentRow = $derived.by(() => {
-		if (!selectedTile || !ynaempCivilizationType || !currentMapPrefix || !currentMapSupportsYnaemp) {
+		if (!selectedTile || ynaempError || !currentMapPrefix || !currentMapSupportsYnaemp) {
 			return null;
 		}
 		return {
@@ -473,22 +382,11 @@
 			if (civCompare) {
 				return civCompare;
 			}
-			const aOrder = Number(YNAEMP_MAP_PREFIX_ORDER.get(a.mapPrefix) ?? Number.MAX_SAFE_INTEGER);
-			const bOrder = Number(YNAEMP_MAP_PREFIX_ORDER.get(b.mapPrefix) ?? Number.MAX_SAFE_INTEGER);
-			if (aOrder !== bOrder) {
-				return aOrder - bOrder;
-			}
-			return a.mapPrefix.localeCompare(b.mapPrefix, undefined, { sensitivity: "base" });
+			return a.mapPrefix.localeCompare(b.mapPrefix);
 		}),
 	);
 	const ynaempCurrentSqlText = $derived.by(() => buildYnaempInsertSql(ynaempCurrentRow ? [ynaempCurrentRow] : []));
 	const ynaempSavedSqlText = $derived.by(() => buildYnaempInsertSql(ynaempSavedRowsSorted));
-	const ynaempCurrentCoverage = $derived.by(() => {
-		if (!ynaempCivilizationType) {
-			return 0;
-		}
-		return ynaempSavedRows.filter((row) => row.civilizationType === ynaempCivilizationType).length;
-	});
 	const pinEditorMode = $derived.by(() => {
 		if (matchedSelectedPin) {
 			return "edit";
@@ -515,8 +413,6 @@
 	});
 	const canEditPins = $derived.by(() => (pinEditTarget === "shared" ? canEdit : true));
 	const canPastePin = $derived.by(() => Boolean(copiedPinTemplate) && Boolean(selectedTile) && canEditPins);
-	const pinEditorHint = $derived.by(() => (canEditPins ? "" : "Sign in from the user menu to edit shared pins."));
-	const pinEditorBadge = $derived.by(() => (pinEditTarget === "shared" ? (canEdit ? "Editing shared pins" : "") : "Editing local pins"));
 	const editorHint = $derived(canEdit ? "" : "Sign in from the user menu to make edits.");
 	const canZoomIn = $derived(scale < maxScale - 0.0001);
 	const canZoomOut = $derived(scale > minScale + 0.0001);
@@ -540,15 +436,98 @@
 	const secondaryColorDisplay = $derived.by(() => formatColorDisplay(editPinSecondaryInput, "#f3d37f"));
 	const upsertCivButtonLabel = $derived.by(() => (pinEditorMode === "edit" ? "Update Pin" : "Add Pin"));
 	const upsertLabelButtonLabel = $derived.by(() => (labelEditorMode === "edit" ? "Update Label" : "Add Label"));
-	const pinEditorStatus = $derived.by(() => {
-		if (pinEditorMode === "edit" && matchedSelectedPin) {
-			return `Editing "${pinDisplayName(matchedSelectedPin)}". Click "New Entry" to add another pin on this tile.`;
+	let undoPins = $state.raw([]), redoPins = $state.raw([]);
+	let moveDestination = $state("");
+	const moving = $derived(!!moveDestination);
+	const moveTile = $derived(tileLookup.get(moveDestination));
+	let pinBaseline = $state("");
+	let pediaQuery = $state("");
+	let civs = $state.raw(BUILTIN_MODDED_CIVS);
+	let pediaRequested = false;
+	async function loadCivSuggestions() {
+		if (pediaRequested || !hasPediaCloudConfig()) return;
+		pediaRequested = true;
+		try {
+			const { entries, deletedEntryIds } = await loadPediaEntriesFromCloud(authAccessToken);
+			const local = ["localhost","127.0.0.1","::1"].includes(location.hostname);
+			const sources = local ? [...entries,...BUILTIN_MODDED_CIVS] : [...BUILTIN_MODDED_CIVS,...entries];
+			const records = new Map(sources.map(civ => [civ.id, civ]));
+			for (const id of deletedEntryIds) records.delete(id);
+			civs = [...records.values()];
+		} catch {
+			// The bundled Pedia is also available offline.
+			pediaRequested = false;
 		}
-		if (pinEditorMode === "add") {
-			return `Ready to add "${String(editPinCivInput || "").trim()}". Click "Add Pin" to save.`;
-		}
-		return "Type a civilization name to add a pin, or load one below to edit it.";
+	}
+	const pediaMatches = $derived.by(() => {
+		const query = normalizeSearchText(pediaQuery);
+		if (!query) return [];
+		return civs.filter(civ => normalizeSearchText([civ.title, civ.leader, civ.identity?.capital, ...(civ.authors ?? [])].join(" ")).includes(query))
+			.sort((a,b) => Number(normalizeSearchText(b.title).startsWith(query)) - Number(normalizeSearchText(a.title).startsWith(query))).slice(0, 6);
 	});
+	const pinDirty = $derived(!!pinBaseline && (moving || pinDraft() !== pinBaseline));
+
+	function pinDraft() {
+		return JSON.stringify([editPinCivInput, editPinLeaderInput, editPinAuthorInput, editPinCapitalInput,
+			editPinGameDefineInput, editPinIsIsland, editPinPrimaryHexInput.toUpperCase(), editPinSecondaryHexInput.toUpperCase()]);
+	}
+
+	async function allowPinDiscard() {
+		if (!pinDirty) return true;
+		if (!(await confirmation.ask("Discard pin changes?", "This pin has unsaved edits.", "Discard Changes", "Keep Editing"))) return false;
+		cancelPin();
+		return true;
+	}
+
+	function cancelPin() {
+		if (matchedSelectedPin) applyPinToEditor(matchedSelectedPin);
+		else resetPinEditor();
+		pinStatus = "";
+	}
+
+	function suggestName(name) {
+		if (!editPinGameDefineInput || editPinGameDefineInput === DEFAULT_GAME_DEFINE_PREFIX || editPinGameDefineInput === civDefine(editPinCivInput)) {
+			editPinGameDefineInput = civDefine(name);
+		}
+		editPinCivInput = name;
+	}
+
+	function usePediaCiv(entry) {
+		pediaQuery = "";
+		editPinCivInput = entry.title;
+		editPinLeaderInput = entry.leader || "";
+		editPinGameDefineInput = civDefine(entry.title);
+		editPinCapitalInput = entry.identity?.capital || "";
+		editPinAuthorInput = entry.authors?.join(", ") || "";
+		updatePinColorFromPicker("primary", sanitizeHexColor(entry.presentation?.colors?.background, "#243746"));
+		updatePinColorFromPicker("secondary", sanitizeHexColor(entry.presentation?.colors?.icon, "#f3d37f"));
+	}
+
+	function recordPins(source, before, after) {
+		undoPins = [...undoPins.slice(-29), { source, before, after: normalizePins(after) }];
+		redoPins = [];
+	}
+
+	async function replayPins(redo) {
+		const stack = redo ? redoPins : undoPins;
+		const change = stack.at(-1);
+		if (!change || (change.source === "shared" && !canEdit) || !(await allowPinDiscard())) return;
+		const current = change.source === "shared" ? sharedPins : localPins;
+		// Never restore a snapshot over newer shared edits.
+		if (JSON.stringify(current) !== JSON.stringify(redo ? change.before : change.after)) {
+			undoPins = redoPins = [];
+			pinStatus = "The pins changed since this edit. History was cleared.";
+			return;
+		}
+		const pins = redo ? change.after : change.before;
+		resetPinEditor();
+		if (change.source === "shared") setSharedPins(pins, { queueSync:true });
+		else setLocalPins(pins);
+		undoPins = redo ? [...undoPins, change] : stack.slice(0,-1);
+		redoPins = redo ? stack.slice(0,-1) : [...redoPins, change];
+		pinStatus = (redo ? "Redid " : "Undid ") + change.source + " pin edit.";
+	}
+
 	const labelEditorStatus = $derived.by(() => {
 		if (labelEditorMode === "edit" && matchedSelectedCustomLabel) {
 			return `Editing "${matchedSelectedCustomLabel.name}" anchored on this tile.`;
@@ -784,18 +763,24 @@
 	});
 
 	$effect(() => {
-		if (!viewportWidth) {
-			return;
+		const media = matchMedia("(max-width: 1024px)");
+		const short = matchMedia("(max-height: 580px)");
+		function resize() {
+			narrow = media.matches;
+			smallScreen = short.matches;
 		}
-		if (viewportWidth <= 640) {
-			if (panelCollapsed) {
-				setPanelCollapsed(false, { persist: false });
-			}
-			return;
+		function fullChange() {
+			if (nativeFull && !document.fullscreenElement) fullscreen = nativeFull = false;
 		}
-		if (panelCollapsed !== panelCollapsedPreference) {
-			panelCollapsed = panelCollapsedPreference;
-		}
+		resize();
+		media.addEventListener("change", resize);
+		short.addEventListener("change", resize);
+		document.addEventListener("fullscreenchange", fullChange);
+		return () => {
+			media.removeEventListener("change", resize);
+			short.removeEventListener("change", resize);
+			document.removeEventListener("fullscreenchange", fullChange);
+		};
 	});
 
 	$effect(() => {
@@ -827,11 +812,19 @@
 		error = "";
 		debugInfo = "";
 		selectedTileKey = "";
+		manualCopy = copyNotice = "";
 		hoveredTileKey = "";
 		hoverPointer = null;
 		inspectedPinId = "";
-		panelTab = "edit";
-		panelCollapsed = true;
+		panelTab = requestedPanel() || "edit";
+		panelCollapsed = !requestedPanel();
+		sheet = panelCollapsed ? "" : "tools";
+		sheetExpanded = false;
+		undoPins = [];
+		redoPins = [];
+		resetPinEditor();
+		ynaempStatus = "";
+		setAlternates(pendingTile?.row);
 		notesStatus = "";
 		labelStatus = "";
 		pinCloudSyncNeedsFeedback = false;
@@ -915,8 +908,9 @@
 			saveStorageJson(storageKey("pin-view-mode"), pinViewMode);
 			pinEditTarget = canEdit ? normalizePinEditTarget(storedPinEditTarget) : "local";
 			saveStorageJson(PIN_EDIT_TARGET_STORAGE_KEY, pinEditTarget);
-			panelCollapsedPreference = typeof storedPanelCollapsed === "boolean" ? storedPanelCollapsed : true;
+			panelCollapsedPreference = requestedPanel() ? false : typeof storedPanelCollapsed === "boolean" ? storedPanelCollapsed : true;
 			panelCollapsed = panelCollapsedPreference;
+			sheet = panelCollapsed ? "" : "tools";
 			localPins = normalizePins(Array.isArray(localPinsStored) ? localPinsStored : []);
 			sharedPins = normalizePins(migratedSharedPins);
 			saveStorageJson(storageKey("pins-shared"), sharedPins);
@@ -939,6 +933,10 @@
 				return;
 			}
 			fitToView(true);
+			if (pendingTile?.mapId === targetMapId) {
+				focusTile(pendingTile.x, pendingTile.y);
+				pendingTile = null;
+			}
 			drawMap();
 			startPinCloudSyncLoop();
 			scheduleBasePrefetch();
@@ -993,7 +991,7 @@
 			const normalizedStaticLabels = normalizeMapLabels(Array.isArray(labelsPayload) ? labelsPayload : labelsPayload?.labels);
 			staticMapLabelDefs = normalizedStaticLabels;
 			refreshMapLabels();
-			syncEditorsFromSelection();
+			if (!pinDirty) syncEditorsFromSelection();
 
 			await Promise.allSettled([pullCloudPins({ mapId }), pullCloudLabels({ mapId })]);
 		} catch {
@@ -1052,6 +1050,14 @@
 			hoveredTileKey = "";
 		}
 	}
+
+	$effect(() => {
+		if (!miniature || !canvasEl || !mapMetrics) return;
+		const ratio = mapMetrics.width / mapMetrics.height;
+		miniature.width = Math.round(360 * Math.min(1, ratio));
+		miniature.height = Math.round(360 * Math.min(1, 1 / ratio));
+		miniature.getContext("2d").drawImage(canvasEl, 0, 0, miniature.width, miniature.height);
+	});
 
 	function drawMap() {
 		if (!canvasEl || !mapMetrics || !mapTiles.length) {
@@ -1213,6 +1219,9 @@
 			if (!entry) {
 				return;
 			}
+			const cx = (viewportWidth / 2 - translateX) / scale;
+			const cy = (viewportHeight / 2 - translateY) / scale;
+			const ratio = scale / fitScaleLimit;
 			viewportWidth = Math.max(1, Math.floor(entry.contentRect.width));
 			viewportHeight = Math.max(1, Math.floor(entry.contentRect.height));
 			if (mapMetrics) {
@@ -1220,7 +1229,9 @@
 				fitScaleLimit = fitScale;
 				minScale = fitScaleLimit;
 				maxScale = fitScaleLimit * 6;
-				scale = clamp(scale || fitScale, minScale, maxScale);
+				scale = clamp(ratio * fitScale, minScale, maxScale);
+				translateX = viewportWidth / 2 - cx * scale;
+				translateY = viewportHeight / 2 - cy * scale;
 			}
 
 			if (mapMetrics && !hasUserViewportInteraction) {
@@ -1311,6 +1322,7 @@
 		const worldX = (focusX - translateX) / current;
 		const worldY = (focusY - translateY) / current;
 
+		hasUserViewportInteraction = true;
 		scale = nextScale;
 		translateX = focusX - worldX * nextScale;
 		translateY = focusY - worldY * nextScale;
@@ -1341,7 +1353,7 @@
 	}
 
 	function onViewportWheel(event) {
-		if (!mapMetrics) {
+		if (!mapMetrics || !(fullscreen || event.ctrlKey || event.metaKey)) {
 			return;
 		}
 		event.preventDefault();
@@ -1392,9 +1404,8 @@
 	}
 
 	function onViewportPointerDown(event) {
-		if (!viewportEl) {
-			return;
-		}
+		if (!viewportEl) return;
+		viewportEl.focus({preventScroll:true});
 		if (event.pointerType === "mouse" && event.button !== 0) {
 			return;
 		}
@@ -1579,24 +1590,110 @@
 		});
 	}
 
-	function handleSelectMap(nextMapId) {
-		const normalized = String(nextMapId || "").trim();
-		if (!normalized || normalized === activeMapId) {
+	async function handleSelectMap(id, target = null) {
+		if (id === activeMapId) return true;
+		if (!maps.some(m => m.id === id) || !(await allowPinDiscard())) return false;
+		pendingTile = target;
+		history.replaceState({ ...history.state, viewerMap: activeMapId }, "");
+		history.pushState({ viewerMap: id }, "", mapHref(id, panelCollapsed ? "" : panelTab));
+		activeMapId = id;
+		onSelectMap?.(id);
+		return true;
+	}
+
+	async function selectTile(tileKey) {
+		if (moving && tileKey && tileLookup.has(tileKey)) {
+			moveDestination = tileKey;
+			sheet = "tools";
+			return true;
+		}
+		if (tileKey === selectedTileKey && tileKey) {
+			if (compact || fullscreen) sheet = panelCollapsed ? "details" : "tools";
+			return true;
+		}
+		if (!(await allowPinDiscard())) return false;
+		pinStatus = "";
+		inspectedPinId = "";
+		selectedTileKey = tileKey;
+		manualCopy = copyNotice = "";
+		syncEditorsFromSelection();
+		if (!ynaempCivilizationType && validDefine(inspectedTilePin?.gameDefineName)) {
+			ynaempCivilizationTypeInput = inspectedTilePin.gameDefineName;
+		}
+		if (tileKey && (compact || fullscreen)) {
+			sheet = panelCollapsed ? "details" : "tools";
+			sheetExpanded = false;
+		}
+		return true;
+	}
+
+	function centerAt(x, y) {
+		hasUserViewportInteraction = true;
+		translateX = viewportWidth / 2 - x * scale;
+		translateY = viewportHeight / 2 - y * scale;
+		clampTranslate();
+	}
+
+	async function focusTile(x, y) {
+		const key = x + "," + (baseData.height - y - 1);
+		const tile = tileLookup.get(key);
+		if (!tile || !(await selectTile(key))) return false;
+		scale = Math.max(scale, fitScaleLimit * 2.5);
+		centerAt(tile.x, tile.y);
+		return true;
+	}
+
+	function navigateTile(id, x, y, row) {
+		if (id === activeMapId) return focusTile(x, y);
+		return handleSelectMap(id, { mapId:id, x, y, row });
+	}
+
+	async function mapKeys(event) {
+		if (event.defaultPrevented || browser?.isOpen() || (!viewer?.contains(event.target) && event.target !== document.body)) return;
+		if (event.key !== "Escape" && event.target.closest("input,textarea,select,[contenteditable]")) return;
+		if (event.key === "Escape") {
+			if (layerMenu?.open) layerMenu.open = false;
+			else if (moving) moveDestination = "";
+			else if (sheet && compact) setPanelCollapsed(true);
+			else if (fullscreen) toggleFullscreen();
+			else if (selectedTileKey) selectTile("");
+			else if (!panelCollapsed) setPanelCollapsed(true);
 			return;
 		}
-		activeMapId = normalized;
-		if (typeof onSelectMap === "function") {
-			onSelectMap(normalized);
+		if (!event.target.closest(".viewport") || event.metaKey || event.altKey || event.ctrlKey) return;
+		const step = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]}[event.key];
+		if (!step) return;
+		event.preventDefault();
+		const from = moveTile || selectedTile;
+		const tile = from ? tileLookup.get((from.col + step[0]) + "," + (from.row + step[1]))
+			: findTileAt((viewportWidth / 2 - translateX) / scale, (viewportHeight / 2 - translateY) / scale);
+		if (!tile || !(await selectTile(tile.key))) return;
+		hoveredTileKey = "";
+		const x = tile.x * scale + translateX, y = tile.y * scale + translateY;
+		if (x < 20 || x > viewportWidth - 20 || y < 20 || y > viewportHeight - 20) centerAt(tile.x, tile.y);
+	}
+
+	async function toggleFullscreen() {
+		if (document.fullscreenElement === viewer) return document.exitFullscreen();
+		fullscreen = !fullscreen;
+		if (fullscreen && viewer.requestFullscreen) {
+			try { await viewer.requestFullscreen(); nativeFull = true; }
+			catch { /* CSS fills the window on browsers without native fullscreen. */ }
 		}
 	}
 
-	function selectTile(tileKey) {
-		if (selectedTileKey !== tileKey) {
-			pinStatus = "";
-			inspectedPinId = "";
-		}
-		selectedTileKey = tileKey;
-		syncEditorsFromSelection();
+	function updateZoom(input) {
+		const value = Number(input.value.replace("%", ""));
+		if (value > 0) zoomBy(value / 100 / zoomRatio);
+		input.value = zoomPercent + "%";
+	}
+
+	function panOverview(event) {
+		const el = event.currentTarget;
+		if (event.type === "pointerdown") el.setPointerCapture(event.pointerId);
+		if (!el.hasPointerCapture(event.pointerId)) return;
+		const rect = el.getBoundingClientRect();
+		centerAt((event.clientX - rect.left) / rect.width * mapMetrics.width, (event.clientY - rect.top) / rect.height * mapMetrics.height);
 	}
 
 	function resetLabelEditor() {
@@ -1636,6 +1733,8 @@
 		editPinPrimaryHexInput = "#243746";
 		editPinSecondaryHexInput = "#f3d37f";
 		editPinIsIsland = false;
+		pediaQuery = moveDestination = "";
+		pinBaseline = pinDraft();
 		if (options.clearStatus !== false) {
 			pinStatus = "";
 		}
@@ -1653,6 +1752,8 @@
 		editPinPrimaryHexInput = editPinPrimaryInput.toUpperCase();
 		editPinSecondaryHexInput = editPinSecondaryInput.toUpperCase();
 		editPinIsIsland = Boolean(pin.isIsland);
+		pediaQuery = moveDestination = "";
+		pinBaseline = pinDraft();
 	}
 
 	function pinDisplayName(pin) {
@@ -1664,8 +1765,8 @@
 		return leader ? `${civ} (${leader})` : civ;
 	}
 
-	function startNewPinEntry() {
-		if (!selectedTile || !canEditPins) {
+	async function startNewPinEntry() {
+		if (!selectedTile || !canEditPins || !(await allowPinDiscard())) {
 			return;
 		}
 		resetPinEditor({ clearStatus: false });
@@ -1689,8 +1790,8 @@
 		pinStatus = `Copied "${pinDisplayName(matchedSelectedPin)}". Select another tile and paste.`;
 	}
 
-	function pastePin() {
-		if (!canPastePin || !copiedPinTemplate || !selectedTile) {
+	async function pastePin() {
+		if (!canPastePin || !copiedPinTemplate || !selectedTile || !(await allowPinDiscard())) {
 			return;
 		}
 
@@ -1711,6 +1812,7 @@
 			isIsland: copiedPinTemplate.isIsland,
 		};
 		nextPins.push(nextPin);
+		recordPins(pinEditTarget, editablePins, nextPins);
 
 		if (pinEditTarget === "shared") {
 			setSharedPins(nextPins, { queueSync: true });
@@ -1743,7 +1845,8 @@
 
 		notesDraft = notesByKey[tile.key] || "";
 
-		const activePin = editPinId ? pinsForTile(tile).find((pin) => String(pin.id || "") === String(editPinId)) || null : null;
+		const activePin = matchedSelectedPin && matchedSelectedPin.col === tile.col && matchedSelectedPin.row === tile.sourceRow
+			? matchedSelectedPin : null;
 		if (activePin) {
 			applyPinToEditor(activePin);
 		} else {
@@ -1909,12 +2012,9 @@
 	}
 
 	function addOrUpdatePin() {
-		if (!canEditPins) {
-			return;
-		}
-
-		const tile = selectedTile;
-		if (!tile) {
+		if (!canEditPins || (editPinId && !matchedSelectedPin)) return;
+		const tile = moveTile || selectedTile;
+		if (!tile || (moving && !moveTile) || !validDefine(editPinGameDefineInput.trim())) {
 			return;
 		}
 
@@ -1923,7 +2023,7 @@
 			return;
 		}
 
-		const gameDefineName = String(editPinGameDefineInput || "").trim() || DEFAULT_GAME_DEFINE_PREFIX;
+		const gameDefineName = editPinGameDefineInput.trim();
 		const leader = String(editPinLeaderInput || "").trim();
 		const capital = String(editPinCapitalInput || "").trim();
 		const author = String(editPinAuthorInput || "").trim();
@@ -1953,6 +2053,10 @@
 		} else {
 			nextPins.push(nextPin);
 		}
+		recordPins(pinEditTarget, editablePins, nextPins);
+		selectedTileKey = tile.key;
+		inspectedPinId = nextPin.id;
+		moveDestination = "";
 
 		if (pinEditTarget === "shared") {
 			setSharedPins(nextPins, { queueSync: true });
@@ -1969,7 +2073,7 @@
 			setLocalPins(nextPins);
 		}
 		if (existingIndex >= 0) {
-			editPinId = nextPin.id;
+			applyPinToEditor(nextPin);
 			if (pinEditTarget !== "shared") {
 				pinStatus = "Pin updated.";
 			}
@@ -1988,7 +2092,7 @@
 		removePinById(editPinId, pinEditTarget);
 	}
 
-	function removePinById(pinId, source) {
+	async function removePinById(pinId, source) {
 		if (!pinId) {
 			return;
 		}
@@ -1997,7 +2101,9 @@
 			return;
 		}
 		const editablePins = target === "shared" ? sharedPins : localPins;
+		if (!(await allowPinDiscard()) || !(await confirmation.ask("Remove pin?", "This will remove the selected " + target + " pin from the map.", "Remove Pin"))) return;
 		const nextPins = editablePins.filter((pin) => String(pin.id || "") !== String(pinId));
+		recordPins(target, editablePins, nextPins);
 		if (target === "shared") {
 			setSharedPins(nextPins, { queueSync: true });
 			const blocker = sharedPinSyncBlockerReason();
@@ -2018,13 +2124,13 @@
 		}
 	}
 
-	function loadPinIntoEditor(pin, source) {
-		if (!pin) {
+	async function loadPinIntoEditor(pin, source) {
+		if (!pin || !(await allowPinDiscard())) {
 			return;
 		}
 		const target = normalizePinEditTarget(source || resolvePinSource(pin));
 		if (target === "local" || canEdit) {
-			setPinEditTarget(target);
+			await setPinEditTarget(target);
 		}
 		applyPinToEditor(pin);
 		inspectedPinId = String(pin.id || "");
@@ -2185,11 +2291,12 @@
 	}
 
 	function selectedOutlinePoints() {
-		if (!selectedTile || !mapMetrics) {
+		const tile = moveTile || selectedTile;
+		if (!tile || !mapMetrics) {
 			return "";
 		}
 		const vertices = buildHexVertices(Number(currentMap.mapConfig.hexSize || 14));
-		return vertices.map((v) => `${selectedTile.x + v.x},${selectedTile.y + v.y}`).join(" ");
+		return vertices.map((v) => `${tile.x + v.x},${tile.y + v.y}`).join(" ");
 	}
 
 	function hoveredOutlinePoints() {
@@ -2268,7 +2375,7 @@
 		const shouldSync = options.syncEditors !== false;
 		const shouldDraw = options.draw !== false;
 		mapPins = normalizePins(getVisiblePins());
-		if (shouldSync) {
+		if (shouldSync && !pinDirty) {
 			syncEditorsFromSelection();
 		}
 		if (shouldDraw) {
@@ -2282,7 +2389,8 @@
 		refreshVisiblePins({ syncEditors: false, draw: false });
 	}
 
-	function setPinEditTarget(nextTarget) {
+	async function setPinEditTarget(nextTarget) {
+		if (canEdit && !(await allowPinDiscard())) return;
 		const normalized = normalizePinEditTarget(nextTarget);
 		pinEditTarget = canEdit ? normalized : "local";
 		saveStorageJson(PIN_EDIT_TARGET_STORAGE_KEY, pinEditTarget);
@@ -2296,8 +2404,40 @@
 		return PANEL_TAB_ORDER.includes(normalized) ? normalized : "edit";
 	}
 
+	async function restorePanel() {
+		if (location.pathname !== "/map-viewer") return;
+		const map = new URLSearchParams(location.search).get("map") || history.state?.viewerMap;
+		if (layerMenu) layerMenu.open = false;
+		if (map && map !== activeMapId && maps.some(m => m.id === map)) {
+			if (!(await allowPinDiscard())) {
+				history.pushState({viewerMap:activeMapId}, "", mapHref(activeMapId, panelCollapsed ? "" : panelTab));
+				return;
+			}
+			pendingTile = null;
+			activeMapId = map;
+		}
+		const panel = requestedPanel();
+		panelTab = panel || "edit";
+		panelCollapsedPreference = panel ? false : loadStorageJson(storageKey("panel-collapsed"), true) !== false;
+		panelCollapsed = panelCollapsedPreference;
+		sheet = panelCollapsed ? "" : "tools";
+		sheetExpanded = false;
+	}
+
+	function writePanel(tab) {
+		const url = new URL(location.href);
+		if (activeMapId) url.searchParams.set("map", activeMapId);
+		if (tab) url.searchParams.set("panel", tab);
+		else url.searchParams.delete("panel");
+		window.history.replaceState(window.history.state, "", url);
+	}
+
 	function selectPanelTab(nextTab) {
 		panelTab = normalizePanelTab(nextTab);
+		if (panelTab !== "edit") moveDestination = "";
+		sheet = "tools";
+		sheetExpanded = compact;
+		writePanel(panelTab);
 	}
 
 	function focusPanelTab(tab) {
@@ -2341,8 +2481,11 @@
 
 	function setPanelCollapsed(nextValue, options = {}) {
 		panelCollapsed = Boolean(nextValue);
+		sheet = panelCollapsed ? "" : "tools";
+		sheetExpanded = false;
 		if (options.persist !== false) {
 			panelCollapsedPreference = panelCollapsed;
+			writePanel(panelCollapsed ? "" : panelTab);
 			saveStorageJson(storageKey("panel-collapsed"), panelCollapsedPreference);
 		}
 	}
@@ -2357,7 +2500,10 @@
 		}
 	}
 
-	function resetLocalPins() {
+	async function resetLocalPins() {
+		if (!(await confirmation.ask("Reset local pins?", `This will clear all local pins for ${currentMap?.title || "this map"}.`, "Reset Local Pins"))) return;
+		if (!(await allowPinDiscard())) return;
+		recordPins("local", localPins, []);
 		setLocalPins([]);
 		if (typeof localStorage !== "undefined") {
 			localStorage.removeItem(storageKey("pins-local"));
@@ -2503,76 +2649,13 @@
 		window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
 
-	function deriveYnaempMapPrefix(mapEntry) {
-		const sourceUrl = String(mapEntry?.mapConfig?.sourceUrl || "").trim();
-		const fileName = sourceUrl.split("/").pop() || "";
-		return fileName.replace(/\.Civ5Map$/i, "").trim();
-	}
-
-	function normalizeYnaempRows(value) {
-		if (!Array.isArray(value)) {
-			return [];
-		}
-		return value
-			.map((row) => {
-				const civilizationType = String(row?.civilizationType || "").trim();
-				const mapPrefix = String(row?.mapPrefix || "").trim();
-				const x = Number(row?.x);
-				const y = Number(row?.y);
-				if (!civilizationType || !mapPrefix || !Number.isFinite(x) || !Number.isFinite(y)) {
-					return null;
-				}
-				return {
-					civilizationType,
-					mapPrefix,
-					x: Math.round(x),
-					y: Math.round(y),
-					altX: Number.isFinite(Number(row?.altX)) ? Math.round(Number(row.altX)) : null,
-					altY: Number.isFinite(Number(row?.altY)) ? Math.round(Number(row.altY)) : null,
-					altCapitalName: String(row?.altCapitalName || "").trim() || null,
-				};
-			})
-			.filter(Boolean);
-	}
-
-	function sqlStringLiteral(value) {
-		return `'${String(value || "").replace(/'/g, "''")}'`;
-	}
-
-	function sqlNumberOrNull(value) {
-		return Number.isFinite(Number(value)) ? String(Math.round(Number(value))) : "null";
-	}
-
-	function sqlStringOrNull(value) {
-		return String(value || "").trim() ? sqlStringLiteral(value) : "null";
-	}
-
-	function buildYnaempInsertSql(rows) {
-		if (!Array.isArray(rows) || !rows.length) {
-			return "";
-		}
-
-		const values = rows
-			.map(
-				(row) =>
-					`\t(${sqlStringLiteral(row.civilizationType)}, ${sqlStringLiteral(row.mapPrefix)}, ${sqlNumberOrNull(row.x)}, ${sqlNumberOrNull(row.y)}, ${sqlNumberOrNull(row.altX)}, ${sqlNumberOrNull(row.altY)}, ${sqlStringOrNull(row.altCapitalName)})`,
-			)
-			.join(",\n");
-
-		return `INSERT INTO\n\tCivilizations_YnAEMP (CivilizationType, MapPrefix, X, Y, AltX, AltY, AltCapitalName)\nVALUES\n${values};`;
-	}
-
 	function upsertYnaempCurrentRow() {
 		if (!currentMapPrefix || !currentMapSupportsYnaemp) {
 			ynaempStatus = "This map is not in the YnAEMP support list.";
 			return;
 		}
-		if (!selectedTile || !ynaempCurrentRow) {
-			ynaempStatus = "Select a tile first to generate a YnAEMP row.";
-			return;
-		}
-		if (!ynaempCivilizationType) {
-			ynaempStatus = "Enter a CivilizationType or use the pin editor game define.";
+		if (!ynaempCurrentRow) {
+			ynaempStatus = ynaempError || "Choose a starting tile.";
 			return;
 		}
 
@@ -2588,14 +2671,6 @@
 		ynaempSavedRows = normalizeYnaempRows(nextRows);
 	}
 
-	function removeCurrentYnaempRow() {
-		if (!ynaempCurrentSavedRow) {
-			ynaempStatus = "No saved YnAEMP row for this civilization on the current map.";
-			return;
-		}
-		removeYnaempSavedRow(ynaempCurrentSavedRow);
-	}
-
 	function removeYnaempSavedRow(targetRow) {
 		if (!targetRow) {
 			return;
@@ -2604,42 +2679,36 @@
 		ynaempStatus = `Removed ${targetRow.civilizationType} on ${targetRow.mapPrefix}.`;
 	}
 
-	function clearYnaempSavedRows() {
+	async function clearYnaempSavedRows() {
+		if (!(await confirmation.ask("Clear saved rows?", "This clears saved YnAEMP rows for every civilization in this tab.", "Clear All Rows"))) return;
 		ynaempSavedRows = [];
 		ynaempStatus = "Cleared all session YnAEMP rows.";
 	}
 
-	function loadYnaempSavedRow(targetRow) {
-		if (!targetRow) {
-			return;
-		}
-		ynaempCivilizationTypeInput = targetRow.civilizationType;
-		ynaempAltXInput = Number.isFinite(Number(targetRow.altX)) ? String(targetRow.altX) : "";
-		ynaempAltYInput = Number.isFinite(Number(targetRow.altY)) ? String(targetRow.altY) : "";
-		ynaempAltCapitalNameInput = String(targetRow.altCapitalName || "");
-		const matchingMap = maps.find((entry) => deriveYnaempMapPrefix(entry) === targetRow.mapPrefix);
-		if (matchingMap?.id && matchingMap.id !== activeMapId) {
-			handleSelectMap(matchingMap.id);
-		}
-		ynaempStatus = `Loaded ${targetRow.civilizationType} on ${targetRow.mapPrefix}.`;
+	function setAlternates(row) {
+		ynaempAltXInput = row?.altX == null ? "" : String(row.altX);
+		ynaempAltYInput = row?.altY == null ? "" : String(row.altY);
+		ynaempAltCapitalNameInput = row?.altCapitalName || "";
+		showAlternate = !!(ynaempAltXInput || ynaempAltYInput || ynaempAltCapitalNameInput);
 	}
 
-	function downloadYnaempSql() {
-		if (!ynaempSavedSqlText) {
-			return;
-		}
-		downloadTextFile("Civilizations_YnAEMP.sql", ynaempSavedSqlText);
+	async function loadYnaempSavedRow(row) {
+		const map = supported.find(m => m.prefix === row.mapPrefix);
+		if (!map || !(await navigateTile(map.id, row.x, row.y, row))) return;
+		ynaempCivilizationTypeInput = row.civilizationType;
+		setAlternates(row);
+		ynaempStatus = "Loaded " + row.civilizationType + " on " + map.title + ".";
 	}
 
 	function rebuildExportPayload() {
-		const exportSourcePins = exportPinScope === "local" ? localPins : [...localPins, ...sharedPins];
+		const exportSourcePins = exportPinScope === "local" ? localPins : exportPinScope === "shared" ? sharedPins : [...localPins, ...sharedPins];
 		const normalizedPins = normalizePinsForExport(exportSourcePins);
 		const width = Number(baseData?.width || 0);
 		const height = Number(baseData?.height || 0);
 		const warnings = [];
 		const baseName = "TSLs";
 		const sqlFile = `${baseName}.sql`;
-		const luaFile = `${baseName}_updated.lua`;
+		const luaFile = `${baseName}.lua`;
 		const modinfoFile = `${baseName}.modinfo`;
 
 		exportPinCount = normalizedPins.length;
@@ -2648,22 +2717,22 @@
 			exportModId = generateModId();
 		}
 
-		const duplicates = findDuplicateCivs(normalizedPins);
-		if (duplicates.length) {
-			warnings.push(`Duplicate civ entries: ${duplicates.map((entry) => `${entry.label || entry.civ} (${entry.count})`).join(", ")}`);
-		}
-
 		const normalizedTableName = DEFAULT_TSL_TABLE_NAME;
-
-		if (width > 0 && height > 0) {
-			const outOfBounds = normalizedPins.filter((pin) => pin.col < 0 || pin.col >= width || pin.row < 0 || pin.row >= height);
-			if (outOfBounds.length) {
-				warnings.push(`${outOfBounds.length} pin(s) are outside the map bounds (${width}x${height}).`);
-			}
-		} else {
-			warnings.push("Map dimensions are unavailable; Lua export will use 0x0.");
+		const duplicates = findDuplicateCivs(normalizedPins);
+		const defineCounts = new Map();
+		for (const {gameDefineName} of normalizedPins) {
+			defineCounts.set(gameDefineName, (defineCounts.get(gameDefineName) || 0) + 1);
 		}
-
+		for (const pin of normalizedPins) {
+			const reasons = [];
+			const outside = pin.col < 0 || pin.col >= width || pin.row < 0 || pin.row >= height;
+			if (outside) reasons.push("Outside map");
+			if (!validDefine(pin.gameDefineName)) reasons.push("Check game define");
+			if (defineCounts.get(pin.gameDefineName) > 1 || duplicates.some(item => item.civ.toLowerCase() === pin.civ.toLowerCase() && item.leader.toLowerCase() === pin.leader.toLowerCase())) reasons.push("Duplicate");
+			if (!reasons.length) continue;
+			const original = exportSourcePins.find(p => p.col === pin.col && p.row === pin.row && p.civ === pin.civ && p.leader === pin.leader && p.capital === pin.capital);
+			warnings.push({ pin: original || pin, outside, source: localPins.includes(original) ? "local" : "shared", message: reasons.join(" · ") });
+		}
 		exportWarnings = warnings;
 
 		exportSqlText = buildCbrxTslSql({
@@ -2684,11 +2753,26 @@
 			luaContent: exportLuaText,
 		});
 
-		if (!normalizedPins.length) {
-			exportStatus = "No pins available yet. Add civilization pins to generate rows.";
-		} else {
-			exportStatus = `Ready: ${normalizedPins.length} pin(s).`;
-		}
+		exportStatus = !normalizedPins.length ? "Add pins to this scope to enable export."
+			: warnings.length ? "Review flagged pins before exporting." : "Ready to export";
+	}
+
+	async function locateWarning(issue) {
+		const { pin, source, outside } = issue;
+		if (!(await allowPinDiscard())) return;
+		if (!settings.showPins) toggleSetting("showPins");
+		setPinViewMode("combined");
+		await focusTile(clamp(pin.col, 0, baseData.width - 1), clamp(pin.row, 0, baseData.height - 1));
+		inspectedPinId = pin.id;
+		selectPanelTab("edit");
+		if (source === "local" || canEdit) {
+			await loadPinIntoEditor(pin, source);
+			if (outside) {
+				moveDestination = "pick";
+				sheetExpanded = false;
+				pinStatus = "Start outside map at " + pin.col + ", " + pin.row + ". Select a valid destination.";
+			}
+		} else pinStatus = "Shared pin at " + pin.col + ", " + pin.row + ". Sign in to edit.";
 	}
 
 	function downloadExportSql() {
@@ -3082,7 +3166,7 @@
 			customMapLabelDefs = nextLabels;
 			saveStorageJson(storageKey("labels"), customMapLabelDefs);
 			refreshMapLabels();
-			syncEditorsFromSelection();
+			if (!pinDirty) syncEditorsFromSelection();
 		} catch (pullError) {
 			console.error(pullError);
 		} finally {
@@ -4309,22 +4393,31 @@
 	}
 </script>
 
+<ConfirmDialog bind:this={confirmation} />
+
+<svelte:window onpopstate={restorePanel} onkeydown={mapKeys}
+	onpointerdown={event => { if (layerMenu?.open && !layerMenu.contains(event.target)) layerMenu.open = false; }}
+	onbeforeunload={event => { if (pinDirty) { event.preventDefault(); event.returnValue = true; } }} />
+
+{#snippet icon(name)}
+	<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d={icons[name]} /></svg>
+{/snippet}
+
 <section class="viewer-page tile-map themed-controls" aria-live="polite">
-	<header class="hero">
-		<h1>Interactive Map Viewer</h1>
+	<header class="page-header">
+		<h1>Map Viewer</h1>
 		<p>Browse community Civ5 maps with modded Civilization starting location pins.</p>
 	</header>
 
 	{#if loading}
-		<p class="status status-loading" role="status" aria-live="polite">
-			<span class="status-spinner" aria-hidden="true"></span>
-			<span>{loadingMessage}</span>
-		</p>
+		<PageState path="/map-viewer" loading={loadingMessage} embedded />
 	{:else if error}
-		<p class="status error">{error}</p>
-		{#if debugInfo}
-			<p class="status debug">{debugInfo}</p>
-		{/if}
+		<PageState path="/map-viewer" error retry={initializeMap} embedded />
+		<details>
+			<summary>Technical details</summary>
+			<p class="status error">{error}</p>
+			{#if debugInfo}<p class="status debug">{debugInfo}</p>{/if}
+		</details>
 	{:else if baseData && mapMetrics}
 		{#if mapTransitioning}
 			<p class="status status-loading status-transition" role="status" aria-live="polite">
@@ -4332,68 +4425,54 @@
 				<span>{loadingMessage}</span>
 			</p>
 		{/if}
-		<div class="viewer-header inline flex-wrap">
-			<div class="map-meta">
-				<h2>{currentMap?.title || "Map Viewer"}</h2>
-				<p class="meta-line">
-					{baseData.width}x{baseData.height} tiles, {mapPins.length} Civilization pins
-				</p>
-			</div>
-
-			<div class="tile-map-controls inline half flex-wrap" role="toolbar" aria-label="Map controls">
-				<div class="tile-map-control-group">
-					<span class="tile-map-control-label">Map</span>
-					<select class="tile-map-select" value={mapSelectCurrentId || currentMap?.id || ""} onchange={(event) => handleSelectMap(event.currentTarget.value)} aria-label="Select map">
-						{#each mapsForSelect as option (option.id)}
-							<option value={option.id}>{option.optionLabel || option.title}</option>
-						{/each}
-					</select>
-				</div>
-				<div class="tile-map-control-group">
-					<span class="tile-map-control-label">Sort</span>
-					<select class="tile-map-select tile-map-select-compact" value={mapSortMode} onchange={(event) => (mapSortMode = event.currentTarget.value)} aria-label="Sort maps">
-						<option value="pins">Pins then A-Z</option>
-						<option value="az">A-Z</option>
-						<option value="za">Z-A</option>
-					</select>
-				</div>
-				<div class="tile-map-toolbar-divider" aria-hidden="true"></div>
-				<div class="tile-map-control-group">
-					<span class="tile-map-control-label">Zoom</span>
-					<div class="tile-map-scale">
-						<button type="button" class="tile-map-control tile-map-control-ghost" onclick={() => zoomBy(1 / 1.12)} disabled={!canZoomOut} aria-label="Zoom out"> - </button>
-						<span class="tile-map-control-pill" aria-live="polite">{zoomPercent}%</span>
-						<button type="button" class="tile-map-control tile-map-control-ghost" onclick={() => zoomBy(1.12)} disabled={!canZoomIn} aria-label="Zoom in"> + </button>
+		<div class="map-shell" bind:this={viewer} class:fullscreen class:compact class:sheet-open={compact && !!sheet}>
+			<MapBrowser bind:this={browser} maps={catalog} current={activeMapId} counts={mapPinCounts} panel={panelCollapsed ? "" : panelTab} choose={handleSelectMap} />
+			<div class="viewer-header">
+				<div class="map-meta">
+					<div>
+						<h2>{currentMap?.title}</h2>
+						<p class="meta-line">{baseData.width} × {baseData.height} tiles · {mapPins.length} {mapPins.length === 1 ? "pin" : "pins"}</p>
 					</div>
+					<button class="change-map" onclick={() => browser.open(panelTab === "ynaemp" && showSql && !panelCollapsed)}>Change map {@render icon("chevron")}</button>
 				</div>
-				<div class="tile-map-control-group">
-					<button type="button" class="tile-map-control" onclick={resetView}>Fit</button>
-				</div>
-				<div class="tile-map-toolbar-divider" aria-hidden="true"></div>
-				<div class="tile-map-control-group">
-					<button
-						type="button"
-						class="tile-map-control tile-map-control-collapse"
-						onclick={() => setPanelCollapsed(!panelCollapsed)}
-						aria-expanded={!panelCollapsed}
-						aria-controls="map-tools-panel"
-						aria-label={panelCollapsed ? "Open editing interface" : "Collapse editing interface"}
-						title={panelCollapsed ? "Open editing interface" : "Collapse editing interface"}
-					>
-						<svg class="tile-map-control-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true">
-							<path d={panelCollapsed ? PANEL_COLLAPSED_ICON_PATH : PANEL_EXPANDED_ICON_PATH} />
-						</svg>
-					</button>
+				<div class="tile-map-controls" role="group" aria-label="Map controls">
+					<div class="zoom-group">
+						<button onclick={() => zoomBy(1/1.2)} disabled={!canZoomOut} aria-label="Zoom out">{@render icon("minus")}</button>
+						<input aria-label="Zoom percentage" inputmode="numeric" value={zoomPercent + "%"} title="Enter 100% to 600%. Hold Ctrl or ⌘ and scroll to zoom."
+							onfocus={e => e.currentTarget.select()} onclick={e => e.currentTarget.select()} onchange={e => updateZoom(e.currentTarget)}
+							onkeydown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+						<button onclick={() => zoomBy(1.2)} disabled={!canZoomIn} aria-label="Zoom in">{@render icon("plus")}</button>
+						<button onclick={resetView}>Fit</button>
+					</div>
+					<details class="layers" bind:this={layerMenu}>
+						<summary title="Layers" aria-label="Layers">{@render icon("settings")}<span>Layers</span></summary>
+						<div>
+							{#each Object.entries(layerTitles) as [key, label]}
+								<label><input type="checkbox" checked={settings[key]} onchange={() => toggleSetting(key)}
+									disabled={!settings.showLabels && ["showRiverLabels","showRegionLabels"].includes(key)} />{label}</label>
+							{/each}
+							<button onclick={() => { layerMenu.open = false; setPanelCollapsed(false); selectPanelTab("settings"); }}>Layers & Settings</button>
+						</div>
+					</details>
+					<button class="tools-trigger" aria-controls="map-tools-panel" aria-expanded={!panelCollapsed && (!compact || sheet === "tools")}
+						onclick={() => setPanelCollapsed(!panelCollapsed && sheet === "tools")}>{@render icon("tools")}<span>Map </span>Tools</button>
+					<button onclick={toggleFullscreen} title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}>{@render icon(fullscreen ? "exit" : "full")}</button>
 				</div>
 			</div>
-		</div>
 
-		<div class="workspace stack" class:panel-collapsed={panelCollapsed}>
+		<div class="workspace" class:panel-collapsed={panelCollapsed} inert={mapTransitioning}>
 			<div class="stage-wrap">
+				<div class="map-stage">
+				<span class="control-help" id="map-control-help">Arrow keys move the selection. Double click or hold Ctrl or Command and scroll to zoom.</span>
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (The map is a keyboard controlled application.) -->
 				<div
 					class="viewport relative overflow-hidden"
-					role="region"
-					aria-label="Interactive hex map viewport"
+					role="application" tabindex="0"
+					aria-label="Interactive hex map viewport" aria-describedby="map-control-help"
+					ondblclick={event => {
+						const rect = viewportEl.getBoundingClientRect();
+						zoomBy(1.6, {x:event.clientX - rect.left, y:event.clientY - rect.top});
+					}}
 					use:mountViewport
 					onwheel={onViewportWheel}
 					onpointerdown={onViewportPointerDown}
@@ -4569,7 +4648,24 @@
 					{/if}
 				</div>
 
-				<section class="tile-pin-inspector" aria-live="polite" aria-label="Selected tile pin details">
+				{#if zoomRatio >= 1.75 && currentInfo?.thumbnail}
+					<button class="overview" aria-label="Pan overview map" title="Drag to pan"
+						style:aspect-ratio={mapMetrics.width / mapMetrics.height} style:--map-ratio={mapMetrics.width / mapMetrics.height}
+						onpointerdown={panOverview} onpointermove={panOverview}>
+						<canvas bind:this={miniature} aria-hidden="true"></canvas>
+						<span style:left={-translateX / scale / mapMetrics.width * 100 + "%"} style:top={-translateY / scale / mapMetrics.height * 100 + "%"}
+							style:width={viewportWidth / scale / mapMetrics.width * 100 + "%"} style:height={viewportHeight / scale / mapMetrics.height * 100 + "%"}></span>
+					</button>
+				{/if}
+				{#if moving}<span class="map-hint">{moveTile ? "Move to " + tileLabel(moveTile) + " · Save to confirm" : "Choose a destination tile"}</span>{/if}
+				</div>
+				<section class="tile-pin-inspector" class:visible-sheet={sheet === "details"} class:expanded={sheetExpanded} aria-live="polite" aria-label="Selected tile pin details">
+					{#if compact || fullscreen}
+						<div class="sheet-head">
+							<button onclick={() => setPanelCollapsed(false)}>Map Tools</button>
+							<button aria-label="Close tile details" onclick={() => sheet = ""}>{@render icon("close")}</button>
+						</div>
+					{/if}
 					{#if selectedTile}
 						<div class="tile-pin-inspector-head inline half flex-wrap">
 							<h3>Tile {selectedTile.col}, {selectedTile.sourceRow}</h3>
@@ -4625,115 +4721,85 @@
 				</section>
 			</div>
 
-			<aside id="map-tools-panel" class="side-panel" class:is-collapsed={panelCollapsed} aria-label="Map tools" aria-hidden={panelCollapsed}>
-				<div class="tab-row" role="tablist" tabindex="0" aria-label="Map tool tabs" onkeydown={onPanelTabListKeydown}>
-					<button
-						id="map-tools-tab-edit"
-						type="button"
-						role="tab"
-						class:active={panelTab === "edit"}
-						aria-selected={panelTab === "edit"}
-						aria-controls="map-tools-panel-edit"
-						tabindex={panelTab === "edit" ? 0 : -1}
-						onclick={() => selectPanelTab("edit")}
-					>
-						Pins
-					</button>
-					<button
-						id="map-tools-tab-labels"
-						type="button"
-						role="tab"
-						class:active={panelTab === "labels"}
-						aria-selected={panelTab === "labels"}
-						aria-controls="map-tools-panel-labels"
-						tabindex={panelTab === "labels" ? 0 : -1}
-						onclick={() => selectPanelTab("labels")}
-					>
-						Labels
-					</button>
-					<button
-						id="map-tools-tab-notes"
-						type="button"
-						role="tab"
-						class:active={panelTab === "notes"}
-						aria-selected={panelTab === "notes"}
-						aria-controls="map-tools-panel-notes"
-						tabindex={panelTab === "notes" ? 0 : -1}
-						onclick={() => selectPanelTab("notes")}
-					>
-						Notes
-					</button>
-
-					<button
-						id="map-tools-tab-settings"
-						type="button"
-						role="tab"
-						class:active={panelTab === "settings"}
-						aria-selected={panelTab === "settings"}
-						aria-controls="map-tools-panel-settings"
-						tabindex={panelTab === "settings" ? 0 : -1}
-						onclick={() => selectPanelTab("settings")}
-					>
-						Settings
-					</button>
-					<button
-						id="map-tools-tab-export"
-						type="button"
-						role="tab"
-						class="span-2"
-						class:active={panelTab === "export"}
-						aria-selected={panelTab === "export"}
-						aria-controls="map-tools-panel-export"
-						tabindex={panelTab === "export" ? 0 : -1}
-						onclick={() => selectPanelTab("export")}
-					>
-						Export CPU Game
-					</button>
-					<button
-						id="map-tools-tab-ynaemp"
-						type="button"
-						role="tab"
-						class="span-2"
-						class:active={panelTab === "ynaemp"}
-						aria-selected={panelTab === "ynaemp"}
-						aria-controls="map-tools-panel-ynaemp"
-						tabindex={panelTab === "ynaemp" ? 0 : -1}
-						onclick={() => selectPanelTab("ynaemp")}
-					>
-						YnAEMP Support
-					</button>
+			<aside use:followSection={"panel"} id="map-tools-panel" class="side-panel" class:is-collapsed={panelCollapsed || (compact && sheet !== "tools")} class:expanded={sheetExpanded} aria-label="Map tools" aria-hidden={panelCollapsed || (compact && sheet !== "tools")}>
+				{#if compact}
+					<div class="sheet-head">
+						<button onclick={() => sheetExpanded = !sheetExpanded} aria-expanded={sheetExpanded}>{sheetExpanded ? "Show map" : "Expand tools"}</button>
+						{#if selectedTile}<button onclick={() => sheet = "details"}>Tile {tileLabel(selectedTile)}</button>{/if}
+						<button aria-label="Close map tools" onclick={() => setPanelCollapsed(true)}>{@render icon("close")}</button>
+					</div>
+				{/if}
+				<div class="tab-row" role="tablist" data-section={panelTab} tabindex="-1" aria-label="Map tool tabs" onkeydown={onPanelTabListKeydown}>
+					{#each PANEL_TAB_ORDER as tab}
+						<button id={"map-tools-tab-" + tab} type="button" role="tab" class:active={panelTab === tab}
+							aria-selected={panelTab === tab} aria-controls={"map-tools-panel-" + tab}
+							tabindex={panelTab === tab ? 0 : -1} onclick={() => selectPanelTab(tab)}>
+							{@render icon(tab)}{toolTitles[tab]}
+						</button>
+					{/each}
 				</div>
 
 				{#if panelTab === "edit"}
 					<div id="map-tools-panel-edit" class="panel-body" role="tabpanel" aria-labelledby="map-tools-tab-edit">
-						<h3>Civilization Pins</h3>
-						<div class="pin-edit-target">
-							<p class="pin-edit-title">Edit Target</p>
-							<div class="pin-edit-buttons" role="group" aria-label="Pin edit target">
-								<button type="button" class:active={pinEditTarget === "shared"} onclick={() => setPinEditTarget("shared")} disabled={!canEdit}>
-									Shared
-									{#if !canEdit}
-										<span class="pin-edit-tooltip">Sign in to edit shared pins.</span>
-									{/if}
-								</button>
-								<button type="button" class:active={pinEditTarget === "local"} onclick={() => setPinEditTarget("local")} disabled={!canEdit}> Local </button>
-							</div>
+						<div class="tool-line">
+							<h3>Civilization Pins</h3>
+							<button aria-label="Undo pin edit" title="Undo pin edit" disabled={!undoPins.length || (!canEdit && undoPins.at(-1)?.source === "shared")} onclick={() => replayPins(false)}><UndoRedoIcon /></button>
+							<button aria-label="Redo pin edit" title="Redo pin edit" disabled={!redoPins.length || (!canEdit && redoPins.at(-1)?.source === "shared")} onclick={() => replayPins(true)}><UndoRedoIcon redo /></button>
 						</div>
-						{#if pinEditorBadge}
-							<p class="auth-active">{pinEditorBadge}</p>
+						{#if canEdit}
+							<div class="pin-edit-buttons" role="group" aria-label="Pin edit target">
+								{#each ["local", "shared"] as source}
+									<button class:active={pinEditTarget === source} aria-pressed={pinEditTarget === source} onclick={() => setPinEditTarget(source)}>{source === "local" ? "Local" : "Shared"}</button>
+								{/each}
+							</div>
+						{:else}
+							<p class="panel-intro">Local pins stay in this browser. Sign in to edit shared pins.</p>
 						{/if}
+						{#if pinStatus}<p role="status" class="status-inline">{pinStatus}</p>{/if}
 						{#if selectedTile}
-							{#if !canEditPins}
-								<p class="auth-hint">{pinEditorHint}</p>
+							<div class="actions pinned">
+								<button class="primary" onclick={addOrUpdatePin}
+									disabled={!canEditPins || !editPinCivInput.trim() || !validDefine(editPinGameDefineInput.trim()) || (moving && !moveTile) || (!!editPinId && !matchedSelectedPin)}>
+									{moving ? "Move pin" : upsertCivButtonLabel} · {pinEditTarget === "local" ? "Local" : "Shared"}
+								</button>
+								<button onclick={cancelPin} disabled={!pinDirty}>Cancel</button>
+								<small>{tileLabel(moveTile || selectedTile)}</small>
+							</div>
+							{#if moving}<p class="panel-intro">{moveTile ? "Save to move the pin to " + tileLabel(moveTile) + "." : "Pick a new tile on the map."}</p>{/if}
+							{#if selectedTilePins.length}
+								<div class="actions tile-choices">
+									{#each selectedTilePins as pin (pin.viewId)}
+										{@const source = resolvePinSource(pin)}
+										<button disabled={source === "shared" && !canEdit} class:active={editPinId === pin.id && source === pinEditTarget}
+											onclick={() => loadPinIntoEditor(pin, source)}>
+											<span class="tile-pin-swatch" style={pinStyle(pin)}></span>{pinDisplayName(pin)} · {source}
+										</button>
+									{/each}
+								</div>
 							{/if}
-							<p class="tile-id">Selected: {tileLabel(selectedTile)}</p>
-
-							<p class="pin-editor-state" data-mode={pinEditorMode}>{pinEditorStatus}</p>
-							<h4>Pin Colors</h4>
+							<div class="actions">
+								{#if matchedSelectedPin}
+									<button onclick={startNewPinEntry}>New pin</button>
+									<button onclick={copyPin}>Copy pin</button>
+									<button onclick={() => { moveDestination = moving ? "" : "pick"; sheetExpanded = false; }}>{moving ? "Stop moving" : "Move"}</button>
+								{/if}
+								{#if canPastePin}<button onclick={pastePin}>Paste pin</button>{/if}
+							</div>
+							<h4>Civilization</h4>
+							<label>Find in Civ Mod Pedia
+								<input type="search" placeholder="Civilization, leader or author" bind:value={pediaQuery} onfocus={loadCivSuggestions} />
+							</label>
+							{#if pediaQuery.trim()}
+								<div class="pedia-results">
+									{#each pediaMatches as entry}
+										<button onclick={() => usePediaCiv(entry)}>{entry.title} · {entry.leader}</button>
+									{:else}<small>No matches. Enter the details below.</small>{/each}
+								</div>
+							{/if}
 							<div class="pin-meta-row">
 								<label class="pin-meta-field ui-tooltip-anchor">
 									Civilization
-									<input type="text" value={editPinCivInput} oninput={(event) => (editPinCivInput = event.currentTarget.value)} disabled={!canEditPins} />
+									<input type="text" value={editPinCivInput} oninput={(event) => suggestName(event.currentTarget.value)} disabled={!canEditPins} />
 									{#if !canEditPins}
 										<span class="ui-tooltip">Sign in or switch to Local edit target to edit pins.</span>
 									{/if}
@@ -4773,16 +4839,14 @@
 										<span class="ui-tooltip">Sign in or switch to Local edit target to edit pins.</span>
 									{/if}
 								</label>
-								<label class="pin-meta-field pin-meta-check ui-tooltip-anchor">
-									Island Start
-									<span class="pin-meta-toggle">
-										<input type="checkbox" checked={editPinIsIsland} onchange={(event) => (editPinIsIsland = event.currentTarget.checked)} disabled={!canEditPins} />
-										<span class="pin-meta-hint">Grant Optics + Boats in Lua</span>
-									</span>
-									{#if !canEditPins}
-										<span class="ui-tooltip">Sign in or switch to Local edit target to edit pins.</span>
-									{/if}
-								</label>
+							</div>
+							{#if editPinCivInput}
+								<p class="panel-intro">{validDefine(editPinGameDefineInput.trim()) ? "Check the game define against your mod before exporting." : "Enter a complete game define such as CIVILIZATION_TIBET."}</p>
+							{/if}
+							<div class="tool-line">
+								<h4>Appearance</h4>
+								<span class="pin-preview" style={pinStyle({primary: editPinPrimaryInput,secondary: editPinSecondaryInput})}></span>
+								<strong>{editPinCivInput || "Pin preview"}</strong>
 							</div>
 							<div class="color-row">
 								<label class="ui-tooltip-anchor">
@@ -4850,124 +4914,21 @@
 									{/if}
 								</label>
 							</div>
-							<div class="button-row pin-action-row inline half flex-wrap">
-								<span class="ui-tooltip-wrap relative">
-									<button type="button" onclick={addOrUpdatePin} disabled={!canEditPins || pinEditorMode === "idle"}>{upsertCivButtonLabel}</button>
-									{#if !canEditPins}
-										<span class="ui-tooltip">Sign in or switch to local to edit pins.</span>
-									{:else if pinEditorMode === "idle"}
-										<span class="ui-tooltip">Enter a name before saving.</span>
-									{/if}
-								</span>
-
-								<span class="ui-tooltip-wrap relative">
-									<button type="button" onclick={copyPin} disabled={!matchedSelectedPin}>Copy Pin</button>
-									{#if !matchedSelectedPin}
-										<span class="ui-tooltip">Load a pin first to copy it.</span>
-									{/if}
-								</span>
-
-								<span class="ui-tooltip-wrap relative">
-									<button type="button" onclick={startNewPinEntry} disabled={!canEditPins}>New Pin</button>
+							<h4>Starting conditions</h4>
+							<div class="pin-meta-row">
+								<label class="pin-meta-field pin-meta-check ui-tooltip-anchor">
+									Island Start
+									<span class="pin-meta-toggle">
+										<input type="checkbox" checked={editPinIsIsland} onchange={(event) => (editPinIsIsland = event.currentTarget.checked)} disabled={!canEditPins} />
+										<span class="pin-meta-hint">Grant Optics + Boats in Lua</span>
+									</span>
 									{#if !canEditPins}
 										<span class="ui-tooltip">Sign in or switch to Local edit target to edit pins.</span>
 									{/if}
-								</span>
-
-								<span class="ui-tooltip-wrap relative">
-									<button type="button" onclick={pastePin} disabled={!canPastePin}>Paste Pin</button>
-									{#if !copiedPinTemplate}
-										<span class="ui-tooltip">Copy a pin first.</span>
-									{:else if !canEditPins}
-										<span class="ui-tooltip">Sign in or switch to Local edit target to paste pins.</span>
-									{:else if !selectedTile}
-										<span class="ui-tooltip">Select a tile before pasting.</span>
-									{/if}
-								</span>
-
-								<button
-									type="button"
-									class="danger-icon-button"
-									onclick={removePin}
-									disabled={!canEditPins || !matchedSelectedPin}
-									aria-label="Remove civilization"
-									title="Remove civilization"
-								>
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="18"
-										height="18"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-									>
-										<path d="M10 11v6" />
-										<path d="M14 11v6" />
-										<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-										<path d="M3 6h18" />
-										<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-									</svg>
-								</button>
+								</label>
 							</div>
-							{#if pinStatus}
-								<p class="status-inline">{pinStatus}</p>
-							{/if}
-							{#if selectedTilePins.length}
-								<div class="tile-pin-list">
-									<p class="tile-pin-list-title">Civilizations on tile ({selectedTilePins.length})</p>
-									{#each selectedTilePins as pin (pin.viewId || pin.id)}
-										{@const source = resolvePinSource(pin)}
-										{@const canEditSource = source === "shared" ? canEdit : true}
-										<div class="tile-pin-item">
-											<span class="ui-tooltip-wrap relative">
-												<button type="button" class="tile-pin-load" onclick={() => loadPinIntoEditor(pin, source)} disabled={!canEditSource}>
-													<span class="tile-pin-swatch" style={pinStyle(pin)}></span>
-													<span>{pinDisplayName(pin)}</span>
-													<span class="tile-pin-meta">{source === "shared" ? "Shared" : "Local"}</span>
-												</button>
-												{#if !canEditSource}
-													<span class="ui-tooltip">Sign in to edit shared pins.</span>
-												{/if}
-											</span>
-											<span class="ui-tooltip-wrap relative">
-												<button
-													type="button"
-													class="tile-pin-remove danger-icon-button"
-													onclick={() => removePinById(pin.id, source)}
-													disabled={!canEditSource}
-													aria-label={`Remove ${pinDisplayName(pin)}`}
-													title={`Remove ${pinDisplayName(pin)}`}
-												>
-													<svg
-														xmlns="http://www.w3.org/2000/svg"
-														width="15"
-														height="15"
-														viewBox="0 0 24 24"
-														fill="none"
-														stroke="currentColor"
-														stroke-width="2"
-														stroke-linecap="round"
-														stroke-linejoin="round"
-														aria-hidden="true"
-													>
-														<path d="M10 11v6" />
-														<path d="M14 11v6" />
-														<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-														<path d="M3 6h18" />
-														<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-													</svg>
-												</button>
-												{#if !canEditSource}
-													<span class="ui-tooltip">Sign in to edit shared pins.</span>
-												{/if}
-											</span>
-										</div>
-									{/each}
-								</div>
+							{#if matchedSelectedPin}
+								<div class="delete-row"><button class="danger-text-button" onclick={removePin}>Remove civilization</button></div>
 							{/if}
 						{:else}
 							<p>Select a tile on the map to edit pin data.</p>
@@ -5247,197 +5208,162 @@
 
 				{#if panelTab === "export"}
 					<div id="map-tools-panel-export" class="panel-body" role="tabpanel" aria-labelledby="map-tools-tab-export">
-						<h3>TSL Exporting</h3>
-						<p class="panel-intro">Generate SQL or TSL mod from the map's pins.</p>
-						<div class="export-summary">
-							<div class="export-metric">
-								<span class="export-label">Map Size</span>
-								<span class="export-value">{baseData ? `${baseData.width} x ${baseData.height}` : "-"}</span>
-							</div>
-							<div class="export-metric">
-								<span class="export-label">Pins</span>
-								<span class="export-value">{exportPinCount}</span>
-							</div>
+						<h3>TSL Export</h3>
+						<div class="actions pinned">
+							<button class="primary" onclick={downloadExportSql} disabled={!exportPinCount}>Download SQL</button>
+							<button onclick={downloadExportZip} disabled={!exportPinCount}>Download ZIP</button>
 						</div>
-						<label>
-							Export Pins
-							<select value={exportPinScope} onchange={(event) => (exportPinScope = event.currentTarget.value)}>
-								<option value="all">All pins (shared + local)</option>
+						<div class="progress-block">
+							<strong>{exportStatus}</strong>
+							<span>{exportPinCount} {exportPinCount === 1 ? "pin" : "pins"} · {baseData.width} × {baseData.height} tiles · {exportWarnings.length} flagged</span>
+						</div>
+						<label>Export pins
+							<select bind:value={exportPinScope}>
+								<option value="all">Local and shared</option>
 								<option value="local">Local only</option>
+								<option value="shared">Shared only</option>
 							</select>
 						</label>
-						<label>
-							Sort Order
-							<select value={exportSortMode} onchange={(event) => (exportSortMode = event.currentTarget.value)}>
-								<option value="civ">Civilization (A-Z)</option>
-								<option value="coords">Coordinates (X,Y)</option>
-								<option value="none">No Sorting</option>
+						<label>Sort order
+							<select bind:value={exportSortMode}>
+								<option value="civ">Civilization (A to Z)</option>
+								<option value="coords">Coordinates (X, Y)</option>
+								<option value="none">Original order</option>
 							</select>
 						</label>
-						{#if exportWarnings.length}
-							<div class="export-warnings">
-								<p class="export-warning-title">Checks</p>
-								<ul class="export-warning-list">
-									{#each exportWarnings as warning}
-										<li>{warning}</li>
-									{/each}
-								</ul>
+						{#each exportWarnings as issue}
+							<button class="flagged" onclick={() => locateWarning(issue)}>
+								<strong>{issue.message}</strong><br />{pinDisplayName(issue.pin)} · {issue.pin.col}, {issue.pin.row} · Locate
+							</button>
+						{/each}
+						<p class="panel-intro">The ZIP contains TSLs.sql, TSLs.lua and TSLs.modinfo for a true starting locations mod.</p>
+						{#if exportPinCount}
+							<div class="actions" role="group" aria-label="Preview files">
+								{#each ["SQL", "Lua", ".modinfo"] as tab}
+									<button class:active={previewTab === tab} aria-pressed={previewTab === tab} onclick={() => previewTab = tab}>{tab}</button>
+								{/each}
 							</div>
+							{#key previewTab}
+								<MapCode label={"TSLs" + (previewTab === ".modinfo" ? previewTab : "." + previewTab.toLowerCase())}
+									language={previewTab} text={previewTab === "SQL" ? exportSqlText : previewTab === "Lua" ? exportLuaText : exportModInfoText} />
+							{/key}
+						{:else}
+							<button onclick={() => selectPanelTab("edit")}>Open Civilization Pins</button>
 						{/if}
-						{#if exportStatus}
-							<p class="status-inline">{exportStatus}</p>
-						{/if}
-						<div class="export-actions button-row inline half flex-wrap">
-							<span class="ui-tooltip-wrap relative">
-								<button type="button" onclick={downloadExportSql} disabled={!exportSqlText}>Download SQL</button>
-								{#if !exportSqlText}
-									<span class="ui-tooltip">Add pins to enable SQL export.</span>
-								{/if}
-							</span>
-							<span class="ui-tooltip-wrap relative">
-								<button type="button" onclick={downloadExportZip} disabled={!exportLuaText || !exportModInfoText}>Download Zip</button>
-								{#if !exportLuaText || !exportModInfoText}
-									<span class="ui-tooltip">Add pins to enable zip export.</span>
-								{/if}
-							</span>
-						</div>
-						<div class="export-preview">
-							<label>
-								SQL Preview
-								<textarea class="export-textarea" rows="8" readonly wrap="off" value={exportSqlText} spellcheck="false"></textarea>
-							</label>
-							<label>
-								Lua Preview
-								<textarea class="export-textarea" rows="8" readonly wrap="off" value={exportLuaText} spellcheck="false"></textarea>
-							</label>
-							<label>
-								Modinfo Preview
-								<textarea class="export-textarea" rows="8" readonly wrap="off" value={exportModInfoText} spellcheck="false"></textarea>
-							</label>
-						</div>
 					</div>
 				{/if}
 
 				{#if panelTab === "ynaemp"}
 					<div id="map-tools-panel-ynaemp" class="panel-body" role="tabpanel" aria-labelledby="map-tools-tab-ynaemp">
-						<h3>YnAEMP Support</h3>
-						<p class="panel-intro">Generate `Civilizations_YnAEMP` rows from the selected tile and store a collection across multiple maps for export.</p>
-						<!-- <div class="export-summary">
-							<div class="export-metric inline">
-								<span class="export-label">Map Prefix</span>
-								<span class="export-value">{currentMapPrefix || "-"}</span>
+						<div role="group" class="tsl-modes" aria-label="Starting locations">
+							<button class:active={!showSql} aria-pressed={!showSql} onclick={() => setTslMode(false)}>Quick TSL</button>
+							<button class:active={showSql} aria-pressed={showSql} onclick={() => setTslMode(true)}>YnAEMP SQL</button>
+						</div>
+						{#if !showSql}
+							<div class="quick-tsl">
+								<button class="quick-map" aria-label="Choose map for coordinates" onclick={() => browser.open()}>
+									<strong>{currentMap.title}</strong>{@render icon("chevron")}
+								</button>
+								{#if selectedTile}
+									<div class="coordinate-pair" aria-live="polite">
+										<span>X <strong>{selectedTile.col}</strong></span>
+										<span>Y <strong>{selectedTile.sourceRow}</strong></span>
+									</div>
+									<div class="tsl-modes">
+										<button class="primary" onclick={() => copyCoordinates(tileLabel(selectedTile), "Coordinates copied")}>Copy X, Y</button>
+										<button disabled={alreadyKept} onclick={keepTile}>{alreadyKept ? "In list" : keptTile ? "Update list" : "Add to list"}</button>
+									</div>
+								{:else}
+									<p class="panel-intro">Select a tile to copy its coordinates or add them to a list for several maps.</p>
+								{/if}
 							</div>
-							<div class="export-metric">
-								<span class="export-label">Coverage</span>
-								<span class="export-value">{ynaempCivilizationType ? `${ynaempCurrentCoverage}/${YNAEMP_MAP_PREFIXES.length}` : `0/${YNAEMP_MAP_PREFIXES.length}`}</span>
-							</div>
-						</div> -->
-						{#if !currentMapSupportsYnaemp}
-							<p class="auth-hint">This map is not in the tracked YnAEMP support set.</p>
-						{/if}
-						{#if selectedTile}
-							<p class="tile-id">Selected: {tileLabel(selectedTile)}</p>
-							<div class="pin-meta-row">
-								<label class="pin-meta-field">
-									CivilizationType
-									<input
-										type="text"
-										value={ynaempCivilizationTypeInput}
-										oninput={(event) => (ynaempCivilizationTypeInput = event.currentTarget.value)}
-										placeholder={editPinGameDefineInput || DEFAULT_GAME_DEFINE_PREFIX}
-									/>
+							{#if copyNotice}<small class="copy-feedback" role="status">{copyNotice}</small>{/if}
+							{#if manualCopy}
+								<label>Copy these coordinates
+									<textarea readonly rows={Math.min(6, manualCopy.split("\n").length)} value={manualCopy} onfocus={event => event.currentTarget.select()}></textarea>
 								</label>
-								<label class="pin-meta-field">
-									Alt Capital Name
-									<input type="text" value={ynaempAltCapitalNameInput} oninput={(event) => (ynaempAltCapitalNameInput = event.currentTarget.value)} placeholder="Optional override" />
-								</label>
-								<label class="pin-meta-field">
-									Alt X
-									<input type="number" value={ynaempAltXInput} oninput={(event) => (ynaempAltXInput = event.currentTarget.value)} placeholder="Optional" />
-								</label>
-								<label class="pin-meta-field">
-									Alt Y
-									<input type="number" value={ynaempAltYInput} oninput={(event) => (ynaempAltYInput = event.currentTarget.value)} placeholder="Optional" />
-								</label>
-							</div>
-							<div class="button-row inline half flex-wrap">
-								<button type="button" onclick={upsertYnaempCurrentRow} disabled={!ynaempCurrentRow}>Save Current Tile</button>
-								<!-- <button type="button" onclick={removeCurrentYnaempRow} disabled={!ynaempCurrentSavedRow}>Remove Current Map Row</button>
-								<button type="button" onclick={downloadYnaempSql} disabled={!ynaempSavedSqlText}>Download SQL</button> -->
-								<button type="button" class="danger-text-button" onclick={clearYnaempSavedRows} disabled={!ynaempSavedRows.length}>Clear Session</button>
-							</div>
-							{#if ynaempStatus}
-								<p class="status-inline">{ynaempStatus}</p>
 							{/if}
-							<div class="export-preview">
-								<label>
-									Current Map SQL
-									<textarea
-										class="export-textarea"
-										rows="6"
-										readonly
-										wrap="off"
-										value={ynaempCurrentSqlText || "-- Select a supported map tile and enter a CivilizationType."}
-										spellcheck="false"
-									></textarea>
-								</label>
-								<label>
-									Session SQL
-									<textarea
-										class="export-textarea"
-										rows="10"
-										readonly
-										wrap="off"
-										value={ynaempSavedSqlText || "-- Save one or more map rows to build the combined INSERT."}
-										spellcheck="false"
-									></textarea>
-								</label>
-							</div>
-							{#if ynaempSavedRowsSorted.length}
-								<div class="tile-pin-list">
-									<p class="tile-pin-list-title">Saved YnAEMP Rows</p>
-									{#each ynaempSavedRowsSorted as row (`${row.civilizationType}-${row.mapPrefix}`)}
-										<div class="tile-pin-item">
-											<button type="button" class="tile-pin-load" onclick={() => loadYnaempSavedRow(row)}>
-												<span>{row.civilizationType}</span>
-												<span class="tile-pin-meta">{row.mapPrefix} @ {row.x}, {row.y}</span>
-											</button>
-											<button
-												type="button"
-												class="danger-icon-button tile-pin-remove"
-												onclick={() => removeYnaempSavedRow(row)}
-												aria-label={`Remove ${row.civilizationType} on ${row.mapPrefix}`}
-											>
-												<svg
-													xmlns="http://www.w3.org/2000/svg"
-													viewBox="0 0 24 24"
-													fill="none"
-													stroke="currentColor"
-													stroke-width="1.8"
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													aria-hidden="true"
-												>
-													<path d="M10 11v6" />
-													<path d="M14 11v6" />
-													<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-													<path d="M3 6h18" />
-													<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-												</svg>
-											</button>
-										</div>
-									{/each}
+							{#if quickRows.length}
+								<div class="tool-line">
+									<h4>My coordinates</h4>
+									<button onclick={() => copyCoordinates(listText, "Map names and coordinates copied")}>Copy list</button>
 								</div>
+								{#each quickRows as point (point.id)}
+									<div class="saved-start quick-point">
+										<button onclick={() => navigateTile(point.id, point.x, point.y)} title={"Show tile on " + point.title}>
+											<span>{point.label}</span><strong>{point.x}, {point.y}</strong>
+										</button>
+										<button aria-label={"Remove " + point.title + " coordinates"} onclick={() => updateQuickTiles(quickTiles.filter(row => row.id !== point.id))}>{@render icon("close")}</button>
+									</div>
+								{/each}
+								<small class="panel-intro">One start per map, kept in this tab. Select a row to revisit its tile.</small>
 							{/if}
 						{:else}
-							<p>Select a tile first, then save the YnAEMP row for this map.</p>
+							<div class="tool-line"><small>{ynaempSavedRows.length} saved in this tab</small><button onclick={() => browser.open(true)}>Supported maps</button></div>
+							<label>CivilizationType
+								<input value={ynaempCivilizationTypeInput} list="ynaemp-civs" placeholder="CIVILIZATION_TIBET" autocomplete="off" spellcheck="false"
+									oninput={event => { ynaempCivilizationTypeInput = event.currentTarget.value; ynaempStatus = ""; setAlternates(null); }} />
+								<datalist id="ynaemp-civs">
+									{#each civOptions as id}<option value={id}></option>{/each}
+								</datalist>
+							</label>
+							{#if localPins.length || sharedPins.length}
+								<label>Use an existing pin
+									<select value="" onchange={async event => {
+										const pin = [...localPins,...sharedPins][Number(event.currentTarget.value)];
+										event.currentTarget.value = "";
+										if (pin && await focusTile(pin.col, pin.row)) {
+											ynaempCivilizationTypeInput = validDefine(pin.gameDefineName) ? pin.gameDefineName : civDefine(pin.civ);
+											setAlternates(null);
+										}
+									}}>
+										<option value="" disabled>Choose civilization</option>
+										{#each [...localPins,...sharedPins] as pin,i}<option value={i}>{pinDisplayName(pin)} · {pin.col}, {pin.row}</option>{/each}
+									</select>
+								</label>
+							{/if}
+							{#if !currentMapSupportsYnaemp}
+								<p class="auth-hint">{currentMap.title} is outside the YnAEMP set. Choose a supported map to place a start.</p>
+							{:else}
+								<h4>{currentMap.title} · {selectedTile ? tileLabel(selectedTile) : "Select a tile"}</h4>
+								{#if ynaempCurrentSavedRow}
+									<button onclick={() => loadYnaempSavedRow(ynaempCurrentSavedRow)}>Go to saved start ({ynaempCurrentSavedRow.x}, {ynaempCurrentSavedRow.y})</button>
+								{/if}
+								{#if selectedTile}
+									<details bind:open={showAlternate}>
+										<summary>Alternate start (optional)</summary>
+										<div class="alternates">
+											<label>Alt X<input inputmode="numeric" bind:value={ynaempAltXInput} /></label>
+											<label>Alt Y<input inputmode="numeric" bind:value={ynaempAltYInput} /></label>
+											<label>Alternate capital<input bind:value={ynaempAltCapitalNameInput} /></label>
+										</div>
+									</details>
+								{/if}
+								{#if ynaempError && (selectedTile || ynaempCivilizationType)}<p class="auth-hint">{ynaempError}</p>{/if}
+								<button class="primary" onclick={upsertYnaempCurrentRow} disabled={!ynaempCurrentRow}>{ynaempCurrentSavedRow ? "Update saved start" : "Save current tile"}</button>
+							{/if}
+							{#if ynaempStatus}<p class="status-inline" role="status">{ynaempStatus}</p>{/if}
+							{#if ynaempCurrentSqlText}
+								<MapCode label="Current map" text={ynaempCurrentSqlText} />
+							{/if}
+							{#if ynaempSavedRowsSorted.length}
+								<MapCode label="Session SQL" text={ynaempSavedSqlText} />
+								<h4>Saved starts</h4>
+								{#each ynaempSavedRowsSorted as row (row.civilizationType + "/" + row.mapPrefix)}
+									<div class="saved-start">
+										<button onclick={() => loadYnaempSavedRow(row)}><strong>{row.civilizationType}</strong><br />{row.mapPrefix} · {row.x}, {row.y}</button>
+										<button aria-label={"Remove " + row.civilizationType + " on " + row.mapPrefix} onclick={() => removeYnaempSavedRow(row)}>{@render icon("close")}</button>
+									</div>
+								{/each}
+								<div class="delete-row"><button class="danger-text-button" onclick={clearYnaempSavedRows}>Clear session</button></div>
+							{/if}
 						{/if}
 					</div>
 				{/if}
 
 				{#if panelTab === "settings"}
 					<div id="map-tools-panel-settings" class="panel-body" role="tabpanel" aria-labelledby="map-tools-tab-settings">
-						<h3>Settings</h3>
+						<h3>Layers & Settings</h3>
 						<p class="panel-intro">Adjust map visibility and rendering options for quick focus while reviewing tiles.</p>
 						<div class="settings-group stack half">
 							<label class="check-row">
@@ -5510,11 +5436,7 @@
 								<button
 									type="button"
 									class="danger-text-button"
-									onclick={() => {
-										if (window.confirm(`Reset all local pins for ${currentMap?.title || "this map"}? This cannot be undone.`)) {
-											resetLocalPins();
-										}
-									}}
+									onclick={resetLocalPins}
 									disabled={!localPins.length}
 								>
 									Reset Local Pins
@@ -5532,9 +5454,10 @@
 				{/if}
 			</aside>
 		</div>
+		</div>
 	{/if}
 
-	<HelpfulLinksPanel ariaLabel="Related map tools" links={MAP_RELATED_TOOLS} tone="support" />
+	<HelpfulLinksPanel ariaLabel="Related map tools" links={mapLinks(selectedTile)} tone="support" />
 </section>
 
 <style>
@@ -5543,7 +5466,6 @@
 		gap: 1.25rem;
 	}
 
-	.tile-map .hero,
 	.tile-map .tile-map-controls,
 	.tile-map .tile-pin-inspector,
 	.tile-map .side-panel {
@@ -5556,19 +5478,6 @@
 			0 8px 12px color-mix(in oklch, var(--shadow-soft) 64%, transparent);
 	}
 
-	.tile-map .hero {
-		background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-support-highlight) 18%, transparent) 0%, transparent 34%),
-			linear-gradient(
-				135deg,
-				color-mix(in oklch, var(--surface-support-panel) 84%, var(--panel-bg) 16%) 0%,
-				color-mix(in oklch, var(--surface-support-panel) 72%, var(--surface-support-highlight) 8%) 100%
-			);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, var(--surface-support-highlight) 12%, transparent),
-			0 8px 20px color-mix(in oklch, var(--shadow-soft) 64%, transparent);
-	}
-
 	.tile-map {
 		--control-accent: var(--surface-support-highlight);
 		& .viewport {
@@ -5576,42 +5485,11 @@
 			box-shadow: 0 18px 32px hsl(35deg 22% 4% / 0.38);
 		}
 
-		& .tile-map-control-group {
-			background: transparent;
-			border-color: transparent;
-		}
-
 		& .tile-map-controls {
 			background:
 				radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-support-highlight) 12%, transparent) 0%, transparent 30%),
 				color-mix(in oklch, var(--surface-support-panel) 78%, var(--panel-bg) 22%);
 			border-color: color-mix(in oklch, var(--surface-support-border) 74%, var(--panel-border));
-		}
-
-		& .tile-map-control {
-			color: oklch(0.95 0.004 85);
-			background: color-mix(in oklch, var(--control-bg) 82%, var(--surface-support-panel) 18%);
-			border-color: color-mix(in oklch, var(--surface-support-border) 70%, var(--panel-border));
-
-			&:hover {
-				background: color-mix(in oklch, var(--control-bg) 68%, var(--surface-support-highlight) 16%);
-			}
-		}
-
-		& .tile-map-select {
-			color: oklch(0.95 0.004 85);
-			background: color-mix(in oklch, var(--control-bg) 82%, var(--surface-support-panel) 18%);
-			border-color: color-mix(in oklch, var(--surface-support-border) 70%, var(--panel-border));
-		}
-
-		& .tile-map-toolbar-divider {
-			background: color-mix(in oklch, var(--surface-support-border) 70%, transparent);
-		}
-
-		& .tile-map-control-pill {
-			color: oklch(0.97 0.006 85);
-			background: color-mix(in oklch, var(--surface-support-highlight) 18%, var(--surface-support-panel));
-			border-color: color-mix(in oklch, var(--surface-support-highlight) 54%, var(--surface-support-border));
 		}
 
 		& .tile-tooltip {
@@ -5668,174 +5546,6 @@
 		padding-block: 0.1rem;
 	}
 
-	.viewer-header {
-		/*position: sticky;*/
-		/*inset-block-start: 0.75rem;*/
-		z-index: 6;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		/*background: color-mix(in oklch, var(--panel-bg) 90%, black 10%);*/
-		backdrop-filter: blur(10px);
-		/*border: 1px solid color-mix(in oklch, var(--surface-support-border) 55%, transparent);
-		border-radius: 1rem;*/
-		/*padding-block: 0.75rem;
-		padding-inline: 0.85rem;*/
-	}
-
-	.map-meta {
-		display: flex;
-		align-items: baseline;
-		gap: 0.5rem;
-
-		& h2 {
-			font-size: clamp(2rem, 2vw, 3rem);
-			letter-spacing: 0.025em;
-			margin-block: 0;
-		}
-
-		& p {
-			color: var(--muted-ink);
-			margin-block: 0;
-		}
-	}
-
-	.meta-line {
-		color: var(--muted-ink);
-		font-size: 0.9rem;
-	}
-
-	.tile-map-controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 0.5rem;
-		border-radius: 0.75rem;
-		padding-block: 0.25rem;
-		padding-inline: 0.5rem;
-	}
-
-	.tile-map-control-group {
-		min-block-size: 3rem;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding-block: 0;
-		padding-inline: 0;
-	}
-
-	.tile-map-control-label {
-		color: var(--muted-ink);
-		text-transform: uppercase;
-		font-size: 0.75rem;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		padding-inline-start: 0.2rem;
-		text-box: trim-both cap alphabetic;
-	}
-
-	.tile-map-select {
-		max-inline-size: min(22rem, 48vw);
-		color: var(--ink);
-		font: inherit;
-		background: var(--input-bg);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.55rem;
-		padding-block: 0.36rem;
-		padding-inline: 0.5rem;
-	}
-
-	.tile-map-select-compact {
-		max-inline-size: min(10rem, 30vw);
-	}
-
-	.tile-map-toolbar-divider {
-		inline-size: 1px;
-		block-size: 1.8rem;
-		background: color-mix(in oklch, var(--panel-border) 78%, transparent);
-		margin-inline: 0.15rem;
-	}
-
-	.tile-map-scale {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-	}
-
-	.tile-pin-inspector-tabs button {
-		min-inline-size: 0;
-		color: var(--ink);
-		font: inherit;
-		font-size: 0.72rem;
-		background: var(--control-bg);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.48rem;
-		padding-block: 0.28rem;
-		padding-inline: 0.45rem;
-		cursor: pointer;
-	}
-
-	.tile-pin-inspector-tabs button.active {
-		color: color-mix(in oklch, #fff 80%, var(--accent) 20%);
-		background: color-mix(in oklch, var(--accent) 90%, var(--control-bg));
-		border-color: color-mix(in oklch, var(--accent) 90%, var(--panel-border));
-		text-shadow: 1px 1px color-mix(in oklch, #000 60%, var(--accent) 30%);
-	}
-
-	.tile-map-control {
-		color: var(--ink);
-		font: inherit;
-		line-height: 1;
-		background: var(--control-bg);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.6rem;
-		padding-block: 0.42rem;
-		padding-inline: 0.7rem;
-		cursor: pointer;
-
-		&:hover {
-			background: color-mix(in oklch, var(--accent) 14%, var(--control-bg));
-		}
-
-		&:disabled {
-			opacity: 0.48;
-			cursor: not-allowed;
-		}
-	}
-
-	.tile-map-control-ghost {
-		min-inline-size: 2.2rem;
-		font-size: 1rem;
-		font-weight: 700;
-		padding-inline: 0.45rem;
-	}
-
-	.tile-map-control-pill {
-		min-inline-size: 3.25rem;
-		display: inline-flex;
-		justify-content: center;
-		align-items: center;
-		color: var(--ink);
-		font-variant-numeric: tabular-nums;
-		font-size: 0.82rem;
-		font-weight: 700;
-		background: color-mix(in oklch, var(--accent) 12%, var(--input-bg));
-		border: 1px solid color-mix(in oklch, var(--accent) 44%, var(--panel-border));
-		border-radius: 999px;
-		padding-block: 0.35rem;
-		padding-inline: 0.55rem;
-	}
-
-	.tile-map-control-collapse {
-		min-inline-size: 2.2rem;
-		display: inline-flex;
-		justify-content: center;
-		align-items: center;
-		padding-inline: 0.45rem;
-	}
-
 	.danger-icon-button svg {
 		inline-size: 1rem;
 		block-size: 1rem;
@@ -5843,12 +5553,6 @@
 		fill: none;
 		stroke: currentColor;
 		pointer-events: none;
-	}
-
-	.tile-map-control-icon {
-		inline-size: 0.95rem;
-		block-size: 0.95rem;
-		fill: currentColor;
 	}
 
 	.workspace {
@@ -6073,7 +5777,7 @@
 
 	.tile-pin-inspector-head h3 {
 		color: var(--ink);
-		font-size: 1, 05rem;
+		font-size: 1.05rem;
 		margin: 0;
 	}
 
@@ -6192,9 +5896,6 @@
 			}
 		}
 
-		& .span-2 {
-			grid-column: span 2;
-		}
 	}
 
 	.panel-body {
@@ -6258,89 +5959,7 @@
 		}
 	}
 
-	.pin-edit-target {
-		display: grid;
-		gap: 0.4rem;
-		background: color-mix(in oklch, var(--panel-bg) 86%, var(--accent) 6%);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.65rem;
-		padding: 0.6rem;
-	}
-
-	.pin-edit-title {
-		color: var(--muted-ink);
-		text-transform: uppercase;
-		font-size: 0.8rem;
-		letter-spacing: 0.08em;
-		margin-block: 0;
-	}
-
-	.pin-edit-buttons {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
-		gap: 0.4rem;
-
-		& button {
-			position: relative;
-			color: var(--ink);
-			font: inherit;
-			background: var(--control-bg);
-			border: 1px solid var(--panel-border);
-			border-radius: 0.55rem;
-			padding-block: 0.45rem;
-			padding-inline: 0.5rem;
-			cursor: pointer;
-
-			&.active {
-				color: oklch(0.99 0.004 85);
-				background: linear-gradient(145deg, var(--accent), var(--accent-strong));
-				border-color: transparent;
-				text-shadow: 0 1px 2px oklch(0.19 0.2 85);
-			}
-
-			&:disabled:hover .pin-edit-tooltip {
-				opacity: 1;
-				transform: translate(-50%, -0.6rem);
-			}
-		}
-	}
-
-	.pin-edit-tooltip {
-		position: absolute;
-		z-index: 10;
-		inset-block-end: 100%;
-		inset-inline-start: 50%;
-		color: var(--ink);
-		opacity: 0;
-		white-space: nowrap;
-		font-size: 0.75rem;
-		font-weight: 600;
-		background: var(--panel-bg);
-		box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
-		border: 1px solid color-mix(in oklch, var(--accent) 25%, var(--panel-border));
-		border-radius: 0.4rem;
-		padding-block: 0.45rem;
-		padding-inline: 0.6rem;
-		transition:
-			opacity 0.2s ease,
-			transform 0.2s ease;
-		transform: translate(-50%, -0.4rem);
-		pointer-events: none;
-	}
-
-	.pin-edit-tooltip::after {
-		position: absolute;
-		inset-block-start: 100%;
-		inset-inline-start: 50%;
-		inline-size: 0;
-		block-size: 0;
-		filter: drop-shadow(0 1px 0px color-mix(in oklch, var(--accent) 25%, var(--panel-border)));
-		border-left: 5px solid transparent;
-		border-right: 5px solid transparent;
-		border-top: 5px solid var(--panel-bg);
-		transform: translateX(-50%);
-		content: "";
-	}
+	.pin-edit-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; }
 
 	.auth-active {
 		color: oklch(0.45 0.08 165);
@@ -6546,18 +6165,6 @@
 		gap: 0.4rem;
 	}
 
-	.pin-action-row {
-		inline-size: stretch;
-
-		.ui-tooltip-wrap {
-			flex: 1;
-		}
-
-		button:not(.danger-icon-button) {
-			flex: 1;
-			text-wrap: nowrap;
-		}
-	}
 
 	.ui-tooltip-wrap {
 		position: relative;
@@ -6665,82 +6272,6 @@
 		text-transform: uppercase;
 		font-size: 0.72rem;
 		letter-spacing: 0.03em;
-	}
-
-	.export-summary {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-		gap: 0.5rem;
-		background: color-mix(in oklch, var(--panel-bg) 82%, var(--accent) 6%);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.6rem;
-		padding: 0.6rem;
-	}
-
-	.export-metric {
-		display: grid;
-		gap: 0.25rem;
-	}
-
-	.export-label {
-		color: var(--muted-ink);
-		text-transform: uppercase;
-		font-size: 0.7rem;
-		letter-spacing: 0.08em;
-	}
-
-	.export-value {
-		color: var(--ink);
-		font-size: 0.92rem;
-		font-weight: 600;
-	}
-
-	.export-warnings {
-		display: grid;
-		gap: 0.4rem;
-		background: color-mix(in oklch, oklch(0.8 0.18 30) 15%, var(--panel-bg));
-		border: 1px solid color-mix(in oklch, oklch(0.62 0.2 28) 40%, var(--panel-border));
-		border-radius: 0.6rem;
-		padding-block: 0.55rem;
-		padding-inline: 0.6rem;
-	}
-
-	.export-warning-title {
-		color: oklch(0.5 0.17 28);
-		text-transform: uppercase;
-		font-size: 0.78rem;
-		font-weight: 700;
-		letter-spacing: 0.06em;
-		margin-block: 0;
-	}
-
-	.export-warning-list {
-		color: var(--ink);
-		font-size: 0.8rem;
-		padding-inline-start: 1rem;
-		margin: 0;
-	}
-
-	.export-warning-list li + li {
-		margin-top: 0.2rem;
-	}
-
-	.export-preview {
-		display: grid;
-		gap: 0.65rem;
-	}
-
-	.export-textarea {
-		min-block-size: 8rem;
-		padding-inline-end: 0.75rem;
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-		font-size: 0.75rem;
-		line-height: 1.4;
-		white-space: pre;
-		overflow-wrap: normal;
-		overflow: auto;
-		tab-size: 2;
-		resize: vertical;
 	}
 
 	.settings-group {
@@ -6921,89 +6452,159 @@
 		opacity: 0.88;
 	}
 
-	@media (max-width: 1024px) {
-		.viewer-header {
-			inset-block-start: 0.5rem;
-		}
-
-		.workspace {
-			grid-template-columns: 1fr;
-		}
-
-		.side-panel {
-			max-block-size: none;
-			min-height: auto;
-		}
-
-		.tab-row {
-			inset-block-start: 0.5rem;
-		}
-
-		.viewport {
-			min-block-size: 500px;
-		}
+	.control-help { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+	.map-shell {
+		--map-green: #c9e795;
+		--map-border: color-mix(in srgb, var(--surface-support-border) 68%, var(--panel-border));
+		min-width:0;
+		display:grid;
+		gap:1rem;
+		grid-template-columns:minmax(0,1fr);
 	}
-
-	@media (max-width: 640px) {
-		.viewer-header {
-			flex-direction: column;
-			align-items: stretch;
-			gap: 0.75rem;
-			padding-block: 0.7rem;
-			padding-inline: 0.75rem;
-		}
-
-		.tile-map-controls {
-			inline-size: 100%;
-			/*position: sticky;*/
-			inset-block-start: 0;
-			z-index: 1;
-			padding-block: 0.5rem;
-			padding-inline: 0.6rem;
-			overflow-x: auto;
-			overscroll-behavior-x: contain;
-			scrollbar-width: none;
-
-			&::-webkit-scrollbar {
-				display: none;
-			}
-		}
-
-		.tile-map-select {
-			inline-size: 100%;
-			max-inline-size: 100%;
-		}
-
-		.tile-map-control-group {
-			flex: 1 1 100%;
-			min-inline-size: 0;
-			flex-wrap: wrap;
-		}
-
-		.tile-map-toolbar-divider {
-			display: none;
-		}
-
-		.tab-row {
-			inset-block-start: 0;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
-		.panel-body {
-			padding-block: 0.8rem;
-			padding-inline: 0.8rem;
-		}
-
-		.pin-action-row button:not(.danger-icon-button) {
-			text-wrap: wrap;
-		}
-
-		.export-textarea {
-			min-block-size: 11rem;
-		}
-
-		.viewport {
-			min-block-size: 420px;
-		}
+	.viewer-header, .map-meta, .tile-map-controls, .zoom-group, .actions, .tool-line, .sheet-head {
+		display:flex; align-items:center; gap:.5rem;
+	}
+	.viewer-header { justify-content:space-between; flex-wrap:wrap; gap:.85rem; z-index:7; }
+	.map-meta { gap:1rem; flex:1; min-width:min(22rem,100%); }
+	.map-meta h2 { margin:0; font-size:clamp(1.2rem,2.15vw,1.85rem); line-height:1.1; overflow-wrap:anywhere; }
+	.meta-line { color:var(--muted-ink); margin:.18rem 0 0; font-size:.88rem; }
+	.tile-map-controls { border-radius:.9rem; padding:.38rem; }
+	.viewer-header button, .layers summary, .sheet-head button, .overview {
+		display:inline-flex; align-items:center; justify-content:center; gap:.36rem;
+		color:var(--ink); background:var(--control-bg); border:1px solid var(--map-border);
+		font:inherit; font-size:.9rem; font-weight:750; line-height:1.2; cursor:pointer;
+		border-radius:.55rem; padding:.55rem .75rem; min-height:2.55rem; white-space:nowrap;
+	}
+	.viewer-header button:hover, .layers summary:hover, .sheet-head button:hover { border-color:var(--map-green); }
+	.viewer-header .change-map, .tools-trigger[aria-expanded=true], .layers[open] summary {
+		background:#374329; color:#e2f6b8; border-color:#81965c;
+	}
+	.tools-trigger span { margin-right:-.17rem; }
+	.zoom-group { gap:0; }
+	.zoom-group input { font:inherit; color:var(--map-green); background:#171912; border:none; font-weight:800; font-size:.88rem; text-align:center; width:3.6rem; height:2.5rem; border-radius:0; padding:0; }
+	.zoom-group button { padding:.45rem; min-width:2.45rem; }
+	.zoom-group button:first-child { border-radius:.5rem 0 0 .5rem; }
+	.zoom-group button:nth-of-type(2) { border-radius:0 .5rem .5rem 0; }
+	.zoom-group button:last-child { margin-left:.45rem; }
+	.layers { position:relative; }
+	.layers summary::before, .layers summary::marker, .layers summary::after { content:none; display:none; }
+	.layers > div { position:absolute; right:0; top:calc(100% + .65rem); width:15rem; border:1px solid var(--map-border); border-radius:.85rem; padding:.65rem; background:#211f1a; box-shadow:0 10px 24px #0006; display:grid; }
+	.layers label { display:flex; align-items:center; gap:.55rem; padding:.53rem; cursor:pointer; }
+	.layers input { accent-color:var(--map-green); }
+	.map-stage { position:relative; min-height:0; min-width:0; }
+	.overview { position:absolute; right:.8rem; bottom:.8rem; width:clamp(7rem,16%,12rem); max-height:11rem; padding:0; min-height:0; background:#161813; box-shadow:0 3px 12px #000a; border:2px solid #ececd7; overflow:hidden; touch-action:none; cursor:crosshair; }
+	.map-stage .overview { width:min(16%,12rem,calc(var(--map-ratio) * 11rem)); }
+	.overview canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+	.overview span { position:absolute; border:2px solid #fff; background:#fff1; box-shadow:0 0 0 500px #15160f70; pointer-events:none; }
+	.map-hint { position:absolute; top:.75rem; left:50%; transform:translateX(-50%); padding:.55rem; background:#171912ee; color:var(--map-green); border-radius:.5rem; pointer-events:none; text-align:center; }
+	.workspace { grid-template-columns:minmax(0,1fr) clamp(23rem,29vw,28rem); min-height:0; }
+	.map-stage .viewport { min-block-size:0; height:clamp(28rem,65dvh,54rem); }
+	.workspace .side-panel { max-block-size:clamp(33rem,75dvh,60rem); min-height:0; align-self:start; }
+	.side-panel .tab-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; }
+	.side-panel .tab-row button { display:flex; justify-content:center; align-items:center; gap:.35rem; min-height:2.55rem; font-weight:750; font-size:.9rem; }
+	.tab-row svg { flex:none; }
+	.panel-body { min-height:0; grid-template-columns:minmax(0,1fr); }
+	.panel-body button { font-size:.9rem; font-weight:700; overflow-wrap:anywhere; min-height:2.4rem; }
+	.panel-body button:disabled,.viewer-header button:disabled { opacity:.52; cursor:not-allowed; }
+	.pin-meta-field:last-child { grid-column:1/-1; }
+	.panel-body .primary, .panel-body .primary:not(:disabled):hover { background:var(--map-green); border-color:var(--map-green); color:#17200f; text-shadow:none; font-weight:850; }
+	.panel-body button.active { background:#394329; border-color:#9cb573; color:#e2f6b8; text-shadow:none; }
+	.panel-body .auth-hint, .panel-body .flagged { background:#392e21; color:#f3cf9a; border:1px solid #715736; text-align:left; font-size:.9rem; }
+	.panel-body .status-inline, .panel-body .auth-active { color:#dfefc1; background:#303925; font-weight:600; padding:.55rem; border-radius:.5rem; margin:0; }
+	.tool-line > :first-child, .sheet-head > :first-child { margin-right:auto; }
+	.tool-line strong { overflow-wrap:anywhere; }
+	.actions { flex-wrap:wrap; }
+	.actions:empty { display:none; }
+	.actions small, .tool-line small { color:var(--muted-ink); }
+	.actions.pinned { position:sticky; top:-.9rem; margin:-.2rem -.4rem; padding:.5rem .4rem; z-index:3; background:#211f19; border-bottom:1px solid var(--map-border); }
+	.pin-preview { display:block; flex:none; width:2rem; height:2rem; border-radius:50%; border:3px solid var(--primary); background:var(--secondary); box-shadow:inset 0 0 0 5px var(--primary),0 0 0 1px #ffffff5c; }
+	.tile-choices button { display:flex; align-items:center; gap:.45rem; }
+	.pedia-results,.progress-block { display:grid; gap:.55rem; }
+	.pedia-results button { text-align:left; }
+	.delete-row { padding-top:.7rem; border-top:1px solid var(--map-border); }
+	.delete-row .danger-text-button { color:#f6aea3; background:#402923; border-color:#79493d; }
+	.progress-block { padding:.7rem; background:#191914; border-radius:.65rem; border:1px solid var(--map-border); font-size:.91rem; }
+	.tsl-modes,.coordinate-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+	.quick-tsl { display:grid; gap:.65rem; }
+	.quick-tsl .quick-map,.quick-point button:first-child { display:flex; align-items:center; justify-content:space-between; text-align:left; gap:.5rem; }
+	.quick-map svg,.quick-point strong { flex:none; }
+	.coordinate-pair span { display:flex; justify-content:center; align-items:baseline; gap:.6rem; padding:.65rem; border-radius:.6rem; background:#171812; color:var(--muted-ink); font-size:.9rem; }
+	.coordinate-pair strong { font-size:1.6rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+	.copy-feedback,.coordinate-pair strong,.quick-point strong { color:var(--map-green); }
+	.saved-start,.alternates { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem; }
+	.saved-start button:first-child { text-align:left; }
+	.alternates { grid-template-columns:1fr 1fr; }
+	.alternates label:last-child { grid-column:1/-1; }
+	.sheet-head { justify-content:space-between; }
+	.map-shell.fullscreen { position:fixed; inset:0; z-index:1000; background:#121312; padding:.6rem; height:100dvh; grid-template-rows:auto minmax(0,1fr); gap:.55rem; }
+	:global(html):has(.map-shell.fullscreen, .map-shell dialog[open]) { overflow:hidden; }
+	.fullscreen .stage-wrap { grid-template-rows:minmax(0,1fr); min-height:0; position:relative; }
+	.fullscreen .workspace { min-height:0; grid-template-rows:minmax(0,1fr); }
+	.fullscreen .viewport { height:100%; }
+	.fullscreen .side-panel { height:100%; max-block-size:none; }
+	.fullscreen .tile-pin-inspector { display:none; }
+	.fullscreen:not(.compact) .visible-sheet { display:grid; position:absolute; inset:auto auto 1rem 1rem; width:min(32rem,67%); background:#211e18f7; max-height:42%; overflow:auto; }
+	.compact .workspace { grid-template-columns:minmax(0,1fr); }
+	.compact .tile-pin-inspector:not(.visible-sheet) { display:none; }
+	.compact .workspace :is(.side-panel,.visible-sheet) {
+		position:fixed; z-index:32; inset:auto 0 0; margin:auto; width:min(100%,44rem); background:#211e18;
+		border-radius:1rem 1rem 0 0; box-shadow:0 -8px 32px #0007; max-block-size:46dvh; height:auto;
+		padding-bottom:env(safe-area-inset-bottom);
+	}
+	.compact .workspace .visible-sheet { overflow:auto; }
+	.compact .workspace .side-panel { grid-template-rows:auto auto minmax(0,1fr); height:46dvh; }
+	.compact .workspace .side-panel.expanded { max-block-size:84dvh; height:84dvh; }
+	.compact .side-panel .sheet-head { padding:.5rem .65rem .15rem; }
+	.compact .tab-row { grid-template-columns:repeat(6,max-content); overflow:auto; scrollbar-width:thin; top:0; }
+	.compact .tab-row button { padding-inline:.65rem; }
+	.compact .panel-body { padding:.8rem; }
+	.compact:not(.fullscreen) .viewport { height:clamp(24rem,62dvh,42rem); }
+	.compact.sheet-open:not(.fullscreen) { padding-bottom:46dvh; }
+	@media (min-height:581px), (orientation:portrait) {
+		.compact.sheet-open:not(.fullscreen) .viewport { height:max(12rem,calc(54dvh - 8rem)); }
+		.compact.sheet-open.fullscreen { padding-bottom:47dvh; }
+	}
+	.compact .map-stage .overview { width:min(6.5rem,calc(var(--map-ratio) * 6rem)); }
+	.compact .sheet-head button,.compact .panel-body button { min-height:2.6rem; }
+	@media(max-width:740px) {
+		.viewer-header { gap:.6rem; }
+		.map-meta,.tile-map-controls { width:100%; justify-content:space-between; gap:.35rem; }
+		.map-meta { min-width:100%; }
+		.map-meta h2 { font-size:1.22rem; }
+		.meta-line { font-size:.78rem; }
+		.tile-map-controls { padding:.3rem; }
+		.viewer-header button,.layers summary { min-height:2.65rem; padding:.48rem .55rem; }
+		.layers > div { right:-4rem; }
+		.layers summary span,.tools-trigger span { display:none; }
+		.overview { max-height:6rem; }
+	}
+	@media(max-width:410px) {
+		.viewer-header button, .layers summary { padding:.34rem; font-size:.86rem; }
+		.zoom-group button { min-width:2rem; }
+		.zoom-group input { width:3rem; }
+		.zoom-group button:last-child { margin-left:.22rem; }
+		.tile-map-controls { gap:.18rem; padding:.15rem; }
+		.tools-trigger svg,.change-map svg { display:none; }
+	}
+	@media(max-height:580px) and (orientation:landscape) {
+		.fullscreen .meta-line { display:none; }
+		.fullscreen .map-meta { min-width:0; }
+		.fullscreen .map-meta h2 { font-size:1rem; }
+		.fullscreen .viewer-header { flex-wrap:nowrap; }
+		.fullscreen .tile-map-controls { width:auto; }
+		.compact .workspace .side-panel,.compact .workspace .visible-sheet { inset:0 0 0 auto; width:min(48vw,26rem); border-radius:1rem 0 0 1rem; height:100dvh; max-block-size:100dvh; }
+		.compact .workspace .side-panel.expanded { height:100dvh; max-block-size:100dvh; width:min(80vw,35rem); }
+		.compact.sheet-open { padding-right:min(48vw,26rem); }
+		.compact.sheet-open:not(.fullscreen) { padding-bottom:0; }
+		.compact.sheet-open .map-meta { min-width:0; width:100%; }
+		.compact.sheet-open .tile-map-controls { width:100%; justify-content:space-between; }
+		.compact.sheet-open .layers summary span, .compact.sheet-open .tools-trigger span { display:none; }
+		.compact.sheet-open .viewer-header { flex-wrap:wrap; gap:.22rem; }
+		.compact.sheet-open .viewer-header button, .compact.sheet-open .layers summary { padding:.35rem; min-height:2.25rem; }
+		.compact.sheet-open .zoom-group button { min-width:2rem; }
+		.compact.sheet-open .tile-map-controls { padding:.15rem; gap:.25rem; }
+		.compact.sheet-open .tools-trigger svg { display:none; }
+		.compact.sheet-open .zoom-group input { width:3rem; }
+		.compact.sheet-open:not(.fullscreen) .viewport { height:65dvh; }
 	}
 </style>

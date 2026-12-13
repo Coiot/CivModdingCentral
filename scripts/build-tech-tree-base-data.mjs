@@ -67,6 +67,10 @@ function main() {
 		rowCount: selectedTables.reduce((sum, table) => sum + (table.rows?.length || 0), 0),
 		textCount: Object.keys(filteredText).length,
 		tables: Object.fromEntries(selectedTables.map((table) => [table.name, table.rows || []])),
+		variants: Object.fromEntries(schemaData.tables
+			.filter(table => ["Civilization_UnitClassOverrides", "Civilization_BuildingClassOverrides"].includes(table.name))
+			.flatMap(table => table.rows.filter(row => row.UnitType || row.BuildingType)
+				.map(row => [row.UnitType || row.BuildingType, row.CivilizationType]))),
 		textByTag: filteredText,
 	};
 

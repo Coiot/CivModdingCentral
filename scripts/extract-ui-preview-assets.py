@@ -23,6 +23,9 @@ SCREENS = ('SelectCivilization', 'GameSetupScreen', 'LoadScreen',
            'CityBannerManager', 'UnitFlagManager', 'UnitPanel', 'LeaderHeadRoot')
 # Small-UI state switches use assets outside the primary screen XML closure.
 SCREEN_TEXTURES = {'UnitPanel': ('citizenframe128.dds',)}
+# Extra textures referenced directly by the UI helper's BNW popup and HUD
+# previews. Keep the explicit closure small (especially for the tech tree).
+REFERENCE_TEXTURES = (Path(__file__).parent / "ui-preview-textures.txt").read_text().split()
 STOCK_DLC = {'expansion', 'expansion2', 'shared', 'dlc_deluxe',
              *('dlc_%02d' % n for n in range(1, 8))}
 REFERENCES = (
@@ -717,7 +720,7 @@ class Extractor:
         for name in sorted(self.catalog.entries):
             if name.endswith('.ggxml'):
                 self.font(name)
-        for name in extra_textures:
+        for name in sorted(set(REFERENCE_TEXTURES).union(extra_textures)):
             self.texture(name)
         self.defaults()
         self.manifest['packages'] = self.catalog.packages
@@ -816,6 +819,9 @@ def check(assets, rebuilt):
         for name, icon in manifest['icons'].items():
             if str(icon['ch']) not in fonts[icon['font']]['glyphs']:
                 errors.append('Icon missing glyph: ' + name)
+        for name in REFERENCE_TEXTURES:
+            if key(name) not in manifest['textures']:
+                errors.append('Missing additional preview texture: ' + name)
         for screen in SCREENS:
             record = manifest['screens'][screen]
             if record['missing']:

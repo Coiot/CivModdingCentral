@@ -1,4 +1,4 @@
-import { inspectPackagePaths, normalizeArchivePath, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../civ5mod/modinfo.js";
+import { md5HexBytes, inspectPackagePaths, normalizeArchivePath, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../civ5mod/modinfo.js";
 
 const SEVEN_ZIP_MODULE_URL = "https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js";
 const SEVEN_ZIP_WASM_URL = "https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.wasm";
@@ -98,54 +98,57 @@ async function readArchiveEntries(entries) {
 		if (entriesByPath.has(relativePath)) throw new Error(`Duplicate archive path: ${relativePath}`);
 
 		if (index === 0 || index % 10 === 0 || index === entries.length - 1) {
-			emitStatus(`Loading files into archive workspace (${index + 1}/${entries.length})...`);
+			emitStatus(`Reading files (${index + 1}/${entries.length})...`);
 		}
 
 		entriesByPath.set(relativePath, {
 			path: relativePath,
-			bytes: new Uint8Array(await entry.file.arrayBuffer()),
+			bytes: new Uint8Array(await entry.file.arrayBuffer().catch(() => {
+				throw new Error("Could not read " + relativePath + ". Choose the folder again if this file changed.");
+			})),
 		});
 	}
 
 	return entriesByPath;
 }
 
-async function buildArchive({ archiveName, entries }) {
-	const sevenZip = await loadSevenZip();
+async function buildArchive({ entries }) {
+	emitStatus("Loading the local compression engine…");
+	const sevenZip = await loadSevenZip().catch(() => {
+		throw new Error("Could not load the compression engine. Check your connection or use Workshop Uploader for offline packaging.");
+	});
 	const { FS } = sevenZip;
 	const jobId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 	const workspacePath = `/jobs/${jobId}`;
-	const archivePath = `${workspacePath}/${archiveName}`;
+	const archivePath = `${workspacePath}.7z`;
 	const previousCwd = FS.cwd();
-	const topLevelNames = new Set();
 
 	ensureDirectory(FS, workspacePath);
 
 	try {
-		emitStatus("Preparing browser 7z runtime...");
 		const entriesByPath = await readArchiveEntries(entries);
 		if (entriesByPath.size === 0) {
 			throw new Error("No valid files found to pack.");
 		}
 
-		emitStatus("Synchronizing .modinfo md5 hashes...");
+		emitStatus("Verifying files and refreshing MD5 hashes…");
 		const { error } = inspectPackagePaths([...entriesByPath.keys()]);
 		if (error) throw new Error(error);
-		synchronizeModinfoMd5Entries(entriesByPath);
+		const digests = new WeakMap();
+		const digest = bytes => {
+			if (!digests.has(bytes)) digests.set(bytes, md5HexBytes(bytes));
+			return digests.get(bytes);
+		};
+		synchronizeModinfoMd5Entries(entriesByPath, digest);
 
 		emitStatus("Validating .modinfo file hashes...");
-		const validationIssues = validateModinfoMd5Entries(entriesByPath);
+		const validationIssues = validateModinfoMd5Entries(entriesByPath, digest);
 		if (validationIssues.length > 0) {
 			throw new Error(validationIssues.slice(0, 6).join(" "));
 		}
 
 		for (const entry of entriesByPath.values()) {
 			const relativePath = entry.path;
-			const topLevelName = relativePath.split("/")[0];
-			if (topLevelName) {
-				topLevelNames.add(topLevelName);
-			}
-
 			const targetPath = `${workspacePath}/${relativePath}`;
 			const targetDir = targetPath.slice(0, Math.max(0, targetPath.lastIndexOf("/")));
 			if (targetDir) {
@@ -157,17 +160,21 @@ async function buildArchive({ archiveName, entries }) {
 
 		emitStatus("Compressing .civ5mod locally in your browser...");
 		FS.chdir(workspacePath);
-		sevenZip.callMain(["a", "-t7z", "-m0=lzma", "-md=8m", "-mx=9", "-ms=on", "-bb0", "-bd", "-y", archiveName, ...topLevelNames]);
+		// Keep user filenames out of command arguments and the output outside the selected tree.
+		const status = sevenZip.callMain(["a", "-t7z", "-m0=lzma", "-md=8m", "-mx=9", "-ms=on", "-bb0", "-bd", "-y", archivePath, "."]);
+		if (status) throw new Error("Compression stopped (" + status + "). Check the selected files and try again.");
 
 		if (!FS.analyzePath(archivePath).exists) {
 			throw new Error("7z build completed without producing an archive.");
 		}
 
+		emitStatus("Preparing your download…");
 		const archiveBytes = FS.readFile(archivePath, { encoding: "binary" });
 		return applyCiv5CompatibilityHeader(archiveBytes);
 	} finally {
 		FS.chdir(previousCwd);
 		removeTree(FS, workspacePath);
+		removeTree(FS, archivePath);
 	}
 }
 

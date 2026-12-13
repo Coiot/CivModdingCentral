@@ -1,4 +1,5 @@
 <script>
+	import PageState from "./lib/components/PageState.svelte";
 	import { gameArtGalleryPath } from "./lib/data/gameArtGallery.js";
 	import { onMount, tick } from "svelte";
 	import { fade } from "svelte/transition";
@@ -12,7 +13,7 @@
 	import WorkshopUploader from "./lib/components/WorkshopUploader.svelte";
 	import ModInfoBuilder from "./lib/components/ModInfoBuilder.svelte";
 	import ModdedCivsPedia from "./lib/components/ModdedCivsPedia.svelte";
-	import Civ5ModZiper from "./lib/components/Civ5ModZiper.svelte";
+	import Civ5ModPackager from "./lib/components/Civ5ModPackager.svelte";
 	import PatternLibrary from "./lib/components/PatternLibrary.svelte";
 	import TemplateGenerators from "./lib/components/TemplateGenerators.svelte";
 	import GuidedPlanner from "./lib/components/GuidedPlanner.svelte";
@@ -70,7 +71,7 @@
 	function currentBrowserPath() {
 		const { pathname, search, hash } = window.location;
 		const path = normalizePathname(pathname);
-		if (path === "/guided-planner" && path !== pathname) {
+		if ((path === "/guided-planner" || path === "/civ5mod-packager") && path !== pathname) {
 			window.history.replaceState(window.history.state, "", path + search + hash);
 		}
 		return path;
@@ -90,30 +91,6 @@
 		update();
 	}
 
-	function navigateTo(pathname, options = {}) {
-		if (typeof window === "undefined") {
-			return;
-		}
-
-		const normalizedPath = normalizePathname(pathname);
-		const replace = Boolean(options.replace);
-		const preserveScroll = Boolean(options.preserveScroll);
-		if (normalizedPath === currentPath) {
-			return;
-		}
-
-		shouldFocusRouteHeading = true;
-		shouldResetScroll = !preserveScroll;
-		runPageTransition(() => {
-			if (replace) {
-				window.history.replaceState({}, "", normalizedPath);
-			} else {
-				window.history.pushState({}, "", normalizedPath);
-			}
-			currentPath = normalizedPath;
-		});
-	}
-
 	function jumpToHref(href, options = {}) {
 		if (typeof window === "undefined" || !href) {
 			return;
@@ -127,22 +104,20 @@
 		const preserveScroll = Boolean(options.preserveScroll);
 		const pathChanged = normalizedPath !== currentPath;
 
-		if (nextHref === currentHref) {
-			return;
-		}
+		// Search can reveal an already selected section without adding a history entry.
+		const repeat = nextHref === currentHref;
+		if (repeat && !options.reveal) return;
 
 		shouldFocusRouteHeading = pathChanged;
 		shouldResetScroll = pathChanged && !preserveScroll;
 		const updateLocation = () => {
-			if (replace) {
-				window.history.replaceState(window.history.state, "", nextHref);
-			} else {
-				window.history.pushState(pathChanged ? {} : { previousHref: currentHref }, "", nextHref);
+			if (!repeat) {
+				if (replace) window.history.replaceState(window.history.state, "", nextHref);
+				else window.history.pushState(options.state ?? (pathChanged ? {} : { previousHref: currentHref }), "", nextHref);
 			}
-			if (pathChanged) {
-				currentPath = normalizedPath;
-			}
-			window.dispatchEvent(new PopStateEvent("popstate"));
+			if (pathChanged) currentPath = normalizedPath;
+			else if (options.reveal && !preserveScroll) window.scrollTo({ top: 0, left: 0 });
+			if (!repeat || url.search || url.hash) window.dispatchEvent(new PopStateEvent("popstate"));
 		};
 		if (pathChanged) runPageTransition(updateLocation);
 		else updateLocation();
@@ -264,9 +239,12 @@
 				event.preventDefault();
 				jumpToHref(`${url.pathname}${url.search}${url.hash}`);
 			};
+			const openPublishingTool = event => jumpToHref(event.detail.href, {reveal: true});
+			window.addEventListener("cmc-publish", openPublishingTool);
 			window.addEventListener("popstate", handlePopState);
 			window.addEventListener("click", handleDocumentClick);
 			return () => {
+				window.removeEventListener("cmc-publish", openPublishingTool);
 				window.removeEventListener("popstate", handlePopState);
 				window.removeEventListener("click", handleDocumentClick);
 			};
@@ -302,7 +280,7 @@
 			currentPath === "/workshop-uploader" ||
 			currentPath === "/modinfo-builder" ||
 			isModdedCivsPediaRoute(currentPath) ||
-			currentPath === "/civ5mod-ziper" ||
+			currentPath === "/civ5mod-packager" ||
 			currentPath === "/pattern-library" ||
 			currentPath === "/template-generators" ||
 			currentPath === "/guided-planner" ||
@@ -894,18 +872,18 @@
 
 	<main id="main-content" class="page-shell" tabindex="-1">
 		{#key currentPath}
-			<div class="route-shell" bind:this={routeShellEl} in:fade={{ duration: 180 }} out:fade={{ duration: 130 }}>
+			<div class="route-shell" class:tool-page={currentPath !== "/"} bind:this={routeShellEl} in:fade={{ duration: 180 }} out:fade={{ duration: 130 }}>
 				{#if currentPath === "/community-links"}
 					<CommunityLinks />
 				{:else if currentPath === "/dds-converter"}
 					<DdsConverter />
 				{:else if currentPath === gameArtGalleryPath}
 					{#await import("./lib/components/GameArtGallery.svelte")}
-						<p role="status">Loading Game Art Gallery…</p>
+						<PageState path={currentPath} />
 					{:then gallery}
 						<gallery.default navigate={jumpToHref} />
 					{:catch}
-						<p role="alert">The Game Art Gallery could not load. Reload the page to try again.</p>
+						<PageState path={currentPath} error />
 					{/await}
 				{:else if currentPath === "/civ-icon-maker"}
 					<CivIconMaker />
@@ -916,9 +894,9 @@
 				{:else if currentPath === "/modinfo-builder"}
 					<ModInfoBuilder />
 				{:else if isModdedCivsPediaRoute(currentPath)}
-					<ModdedCivsPedia routePath={currentPath} navigate={navigateTo} {canEdit} {authUser} authAccessToken={authSession.accessToken} authEnabled={AUTH_ENABLED} />
-				{:else if currentPath === "/civ5mod-ziper"}
-					<Civ5ModZiper />
+					<ModdedCivsPedia routePath={currentPath} navigate={jumpToHref} {canEdit} {authUser} authAccessToken={authSession.accessToken} authEnabled={AUTH_ENABLED} />
+				{:else if currentPath === "/civ5mod-packager"}
+					<Civ5ModPackager />
 				{:else if currentPath === "/pattern-library"}
 					<PatternLibrary />
 				{:else if currentPath === "/template-generators"}
@@ -930,41 +908,39 @@
 				{:else if currentPath === "/mod-doctor"}
 					<ModDoctor />
 				{:else if currentPath === "/schema-browser" && schemaBrowserLoadError}
-					<p class="status error">{schemaBrowserLoadError}</p>
+					<PageState path={currentPath} error />
 				{:else if currentPath === "/schema-browser" && SchemaBrowserComponent}
 					<SchemaBrowserComponent />
 				{:else if currentPath === "/schema-browser"}
-					<p class="status">Loading schema browser...</p>
+					<PageState path={currentPath} />
 				{:else if currentPath === "/lua-api-explorer" && luaApiExplorerLoadError}
-					<p class="status error">{luaApiExplorerLoadError}</p>
+					<PageState path={currentPath} error />
 				{:else if currentPath === "/lua-api-explorer" && LuaApiExplorerComponent}
 					<LuaApiExplorerComponent />
 				{:else if currentPath === "/lua-api-explorer"}
-					<p class="status">Loading Lua API explorer...</p>
+					<PageState path={currentPath} />
 				{:else if currentPath === "/map-viewer" && mapViewerLoadError}
-					<p class="status error">{mapViewerLoadError}</p>
+					<PageState path={currentPath} error />
 				{:else if currentPath === "/map-viewer" && MapViewerComponent}
 					<MapViewerComponent {canEdit} {authUser} authAccessToken={authSession.accessToken} />
 				{:else if currentPath === "/map-viewer"}
-					<p class="status">Loading map viewer...</p>
+					<PageState path={currentPath} />
 				{:else if currentPath === "/tech-tree-viewer" && techTreeViewerLoadError}
-					<p class="status error">{techTreeViewerLoadError}</p>
+					<PageState path={currentPath} error />
 				{:else if currentPath === "/tech-tree-viewer" && TechTreeViewerComponent}
 					<TechTreeViewerComponent />
 				{:else if currentPath === "/tech-tree-viewer"}
-					<p class="status">Loading tech tree viewer...</p>
+					<PageState path={currentPath} />
 				{:else if currentPath === "/religion-support" && religionSupportLoadError}
-					<p class="status error">{religionSupportLoadError}</p>
+					<PageState path={currentPath} error />
 				{:else if currentPath === "/religion-support" && ReligionSupportComponent}
 					<div class="themed-controls" style="--control-accent: var(--surface-support-highlight)">
 						<ReligionSupportComponent />
 					</div>
 				{:else if currentPath === "/religion-support"}
-					<p class="status">Loading religion support...</p>
-				{:else if mapViewerLoadError}
-					<p class="status error">Page not found. {mapViewerLoadError}</p>
+					<PageState path={currentPath} />
 				{:else}
-					<p class="status error">Page not found.</p>
+					<PageState path={currentPath} missing />
 				{/if}
 			</div>
 		{/key}
@@ -979,13 +955,11 @@
 			</div>
 
 			<div class="site-footer-meta">
-				<div class="site-footer-tester-block">
-					<span class="site-footer-label">With QA help from</span>
-					<div class="site-footer-chip-row" aria-label="Testers">
-						{#each footerTesters as tester (tester)}
-							<span class="site-footer-chip" style={personHighlightStyle(tester, "--chip-highlight")}>{tester}</span>
-						{/each}
-					</div>
+				<span class="site-footer-label">With QA help from</span>
+				<div class="site-footer-chip-row" aria-label="Testers">
+					{#each footerTesters as tester (tester)}
+						<span class="site-footer-chip" style={personHighlightStyle(tester, "--chip-highlight")}>{tester}</span>
+					{/each}
 				</div>
 			</div>
 		</div>
@@ -1034,7 +1008,8 @@
 	:global(#main-content:focus) {
 		outline: none;
 	}
-	.route-shell {
+	/* The outgoing route still exists while fading out. Only name the incoming view. */
+	.route-shell:last-child {
 		view-transition-name: route-shell;
 	}
 
@@ -1043,20 +1018,11 @@
 	}
 
 	.site-footer-card {
-		display: grid;
-		grid-template-columns: 1fr minmax(0, 1fr);
-		align-items: flex-start;
-		gap: 1rem;
-		background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 5%, transparent) 0%, transparent 32%),
-			linear-gradient(160deg, color-mix(in srgb, var(--panel-bg) 92%, #16100d 8%) 0%, color-mix(in srgb, var(--control-bg) 90%, #120d0b 10%) 100%);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, white 8%, transparent),
-			0 6px 10px color-mix(in srgb, black 74%, transparent);
-		border: 1px solid color-mix(in oklch, var(--panel-border) 80%, transparent);
-		border-radius: 1rem;
-		padding-block: 1.25rem;
-		padding-inline: 1rem;
+		display:grid;
+		grid-template-columns:minmax(0, 2fr) minmax(0, 3fr);
+		gap:1rem 2rem;
+		border-top:1px solid var(--panel-border);
+		padding:.95rem .25rem .25rem;
 	}
 
 	.site-footer-title {
@@ -1088,40 +1054,17 @@
 		margin: 0;
 	}
 
-	.site-footer-meta {
-		align-content: start;
-	}
-
-	.site-footer-meta,
-	.site-footer-tester-block,
 	.site-footer-chip-row {
-		display: grid;
-		gap: 0.55rem;
-	}
-
-	.site-footer-chip-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
+		display:flex;
+		flex-wrap:wrap;
+		gap:.3rem 1rem;
+		margin-top:.45rem;
 	}
 
 	.site-footer-chip {
-		min-inline-size: fit-content;
-		display: inline-flex;
-		justify-content: center;
-		align-items: center;
-		color: color-mix(in srgb, white 82%, var(--chip-highlight, var(--accent)) 18%);
-		font-size: 0.85rem;
-		font-weight: 700;
-		background:
-			radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--chip-highlight, var(--accent)) 8%, transparent) 0%, transparent 72%),
-			color-mix(in srgb, var(--chip-highlight, var(--accent)) 6%, transparent);
-		box-shadow: inset 0 1px 0 color-mix(in srgb, white 10%, transparent);
-		border: 1px solid color-mix(in srgb, var(--chip-highlight, var(--accent)) 40%, var(--panel-border));
-		border-radius: 0.5rem;
-		padding-block: 0.5rem;
-		padding-inline: 1rem;
-		text-shadow: 1px 1px 2px color-mix(in srgb, var(--chip-highlight, var(--accent)) 20%, #000);
+		color:var(--chip-highlight, var(--ink));
+		font-size:.9rem;
+		font-weight:800;
 	}
 
 	:global(::view-transition-new(route-shell)) {
@@ -1143,9 +1086,6 @@
 			grid-template-columns: 1fr;
 		}
 
-		.site-footer-chip-row {
-			grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-		}
 	}
 
 	@keyframes app-route-fade-out {

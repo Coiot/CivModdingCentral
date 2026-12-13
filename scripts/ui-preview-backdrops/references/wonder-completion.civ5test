@@ -1,0 +1,31 @@
+seed 20261007
+start playnow
+wait-game
+wait 60
+set sx (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetX() end end end)()
+set sy (function() for u in Players[Game.GetActivePlayer()]:Units() do if u:IsFound() then return u:GetY() end end end)()
+click plot:$sx,$sy
+wait 20
+key B
+wait-until Players[Game.GetActivePlayer()]:GetNumCities() == 1 timeout 300
+wait 240
+ui-lua /InGame Events.SerialEventExitCityScreen()
+wait 60
+lua for u in Players[Game.GetActivePlayer()]:Units() do u:FinishMoves() end UI.ClearSelectionList()
+wait-events timeout 600
+move 1170,460
+ui-lua /InGame Controls.ScreenEdgeScrolling:SetHide(true)
+ui-lua /InGame/WorldView/Advisors ContextPtr:SetUpdate(function() if not ContextPtr:IsHidden() then AdvisorClose() end end)
+wait 30
+ui-lua /InGame function g_prepareTurn() local p = Players[Game.GetActivePlayer()] for u in p:Units() do u:FinishMoves() end for c in p:Cities() do if c:GetOrderQueueLength() == 0 then c:PushOrder(OrderTypes.ORDER_TRAIN, GameInfoTypes.UNIT_WORKER, -1, false, false, false) end end if p:GetCurrentResearch() == -1 then for t in GameInfo.Technologies() do if p:CanResearch(t.ID) then p:PushResearch(t.ID, true) break end end end end
+ui-lua /InGame g_prepareTurn()
+wait 10
+ui-lua /InGame Game.DoControl(GameInfoTypes.CONTROL_FORCEENDTURN)
+wait-until Game.GetGameTurn() > Game.GetStartTurn() timeout 3000
+wait-game
+wait 100
+ui-lua /InGame Events.SerialEventGameMessagePopup({Type=ButtonPopupTypes.BUTTONPOPUP_WONDER_COMPLETED_ACTIVE_PLAYER,Data1=GameInfo.Buildings.BUILDING_ALHAMBRA.ID})
+wait 320
+screenshot wonder
+wait 2
+end

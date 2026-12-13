@@ -1,0 +1,192 @@
+.tech-viewer {
+	--line: color-mix(in srgb,var(--surface-tool-border) 68%,var(--panel-border));
+	--soft: color-mix(in srgb,var(--accent-soft) 14%,var(--control-bg));
+	--selected-border: color-mix(in srgb,var(--accent-soft) 55%,var(--line));
+	--bar: 4rem;
+	--tech-size: 4rem;
+	--unlock-size: 3.25rem;
+	display:grid;
+	grid-template-columns:minmax(0,1fr);
+	gap:1rem;
+	color:var(--ink);
+}
+.tech-viewer :where(h1,h2,h3,p) {margin:0}
+.tech-viewer :where(button,select) {
+	background:var(--control-bg); color:var(--ink); border:1px solid var(--line); border-radius:.55rem;
+	font:inherit; font-size:.86rem; font-weight:700; line-height:1.25; padding:.54rem .77rem; cursor:pointer;
+}
+.tech-viewer :where(button:disabled) { opacity:.45; cursor:default }
+.tech-viewer :where(button[aria-pressed=true]:not(.node,.star)) {
+	background:var(--soft); color:var(--accent-soft); border-color:var(--selected-border);
+	--button-hover-bg:color-mix(in srgb,var(--accent-soft) 21%,var(--control-bg));
+	--button-hover-border:var(--accent-soft);
+}
+.tech-viewer :where(button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible) { outline:2px solid var(--accent-soft); outline-offset:2px }
+.tech-viewer :where(small) { color:var(--muted-ink); font-size:.8rem; font-weight:500 }
+.tech-viewer .tools,.tech-viewer .page-head,.tech-viewer .controls-top,.tech-viewer .sticky,.tech-viewer .search-row {display:flex; align-items:center; gap:.44rem; flex-wrap:wrap}
+.tech-viewer .page-head,.tech-viewer .controls-top {justify-content:space-between; gap:.75rem}
+.tech-viewer .tabs button { font-size:1rem; padding:.78rem 1.1rem }
+.tech-viewer .controls { display:grid; grid-template-columns:minmax(0,1fr); gap:.8rem; border-radius:1rem; padding:1rem; background:linear-gradient(105deg,var(--surface-tool-panel),var(--panel-bg)); border:1px solid var(--line) }
+.tech-viewer .rules button {font-size:.92rem}
+.tech-viewer .collection button:not([aria-pressed=true]),.tech-viewer .filters button:not([aria-pressed=true]) { background:transparent; color:var(--muted-ink) }
+.tech-viewer .lookup {position:relative; flex:1; min-width:12rem}
+.tech-viewer .lookup input { width:100%; min-width:0; appearance:none; font:inherit; font-size:1rem; padding:.65rem 2.5rem; border-radius:.6rem; color:var(--ink); background:var(--input-bg); border:1px solid var(--line) }
+.tech-viewer .lookup input::-webkit-search-cancel-button { display:none }
+.tech-viewer .lookup > svg,.tech-viewer .lookup > kbd,.tech-viewer .lookup > button {position:absolute; top:50%; transform:translateY(-50%); color:var(--muted-ink)}
+.tech-viewer .lookup > svg { left:.85rem; pointer-events:none }
+.tech-viewer .lookup > kbd {right:.65rem; padding:.05rem .45rem; border:1px solid var(--line); border-radius:.35rem}
+.tech-viewer .lookup > button {right:.25rem; border:0; background:transparent; font-size:1.25rem; padding:.35rem .65rem}
+.tech-viewer #tree-suggestions { position:absolute; top:calc(100% + .35rem); inset-inline:0; z-index:16; background:var(--bg-grad-a); border:1px solid var(--line); border-radius:.65rem; box-shadow:0 8px 30px #0007; padding:.32rem; max-height:38dvh; overflow:auto }
+.tech-viewer #tree-suggestions button { display:flex; align-items:center; gap:.55rem; text-align:left; width:100%; background:transparent; border:0; padding:.4rem }
+.tech-viewer #tree-suggestions button[aria-selected=true] {background:var(--soft)}
+.tech-viewer #tree-suggestions small {margin-left:auto; overflow-wrap:anywhere}
+.tech-viewer .suggest-art {flex:none; width:2.75rem; aspect-ratio:1}
+.tech-viewer .modes button,.tech-viewer .filter-trigger { display:inline-flex; align-items:center; gap:.4rem; min-height:2.6rem }
+.tech-viewer .filter-trigger[aria-expanded=true] {color:var(--accent-soft); border-color:var(--selected-border)}
+.tech-viewer .filters { gap:.32rem }
+.tech-viewer .filters > span { min-width:4.4rem; font-size:.8rem; font-weight:800 }
+.tech-viewer .filters button {font-size:.81rem; padding:.38rem .62rem}
+.tech-viewer .sticky { position:sticky; top:0; z-index:8; min-width:0; gap:.5rem; padding:.45rem .6rem; border:1px solid var(--line); border-radius:.8rem; background:var(--bg-grad-a); box-shadow:0 3px 10px #0003 }
+.tech-viewer .counts {margin-right:auto; font-size:.9rem}
+.tech-viewer .sticky button,.tech-viewer .sticky select {padding:.38rem .56rem; min-height:2.15rem; font-size:.82rem}
+.tech-viewer .jumps button:not(.toggle-all),.tech-viewer .back-top {font-size:1.18rem; line-height:1; width:2.2rem}
+.tech-viewer .jumps select {max-width:15rem; color:var(--accent-soft)}
+.tech-viewer button.text-action {color:var(--accent-soft); border:none; background:transparent; padding:.3rem .2rem; width:fit-content}
+.tech-viewer .empty,.tech-viewer .skeleton {padding:2rem; display:grid; justify-items:center; gap:.65rem; background:var(--bg-grad-a); border-radius:.8rem; text-align:center}
+.tech-viewer .skeleton::after { content:""; width:100%; height:15rem; background:linear-gradient(100deg,var(--control-bg) 35%,var(--soft),var(--control-bg) 65%); border-radius:.75rem; background-size:200% 100%; animation:tech-load 1.5s linear infinite }
+@keyframes tech-load {to {background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.tech-viewer .skeleton::after{animation:none}}
+.tech-viewer .workspace {display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:start}
+.tech-viewer .era,.tech-viewer .tech-card,.tech-viewer .unit {scroll-margin-block:var(--bar) 1rem}
+.tech-viewer .era + .era { margin-top:1.35rem }
+.tech-viewer .era h2 button {display:flex; align-items:center; gap:.8rem; width:100%; padding:.4rem 0 .7rem; border:none; background:transparent; text-align:left; font:700 1.35rem/1.2 var(--font-heading)}
+.tech-viewer .era h2 small {font-family:var(--font-body)}
+.tech-viewer .era h2 b { margin-left:auto; color:var(--accent-soft); padding-right:.4rem }
+.tech-viewer .cards {display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr)); gap:.85rem}
+.tech-viewer .tech-card,.tech-viewer .inspector {display:flex; flex-direction:column; gap:.8rem; border:1px solid var(--line); border-radius:.9rem; background:linear-gradient(135deg,var(--surface-tool-panel),var(--panel-bg) 85%); padding:1rem; min-width:0}
+.tech-viewer .tech-card.chosen,.tech-viewer .inspector { border-color:var(--selected-border) }
+.tech-viewer .tech-card header,.tech-viewer .detail-title,.tech-viewer .tech-card footer { display:flex; align-items:center; gap:.7rem; justify-content:space-between }
+.tech-viewer .open-tech { display:flex; align-items:center; gap:.72rem; flex:1; background:transparent; border:0; text-align:left; padding:0; min-width:0; overflow-wrap:anywhere }
+.tech-viewer .open-tech strong,.tech-viewer .inspector h2 { font:700 1.12rem/1.22 var(--font-heading); display:block; text-wrap:balance }
+.tech-viewer .open-tech:hover strong {color:var(--accent-soft)}
+.tech-viewer .open-tech small { display:block; margin-top:.22rem; font-variant-numeric:tabular-nums }
+.tech-viewer .tech-art { flex:none; width:var(--tech-size); aspect-ratio:1 }
+.tech-viewer .star,.tech-viewer .close { padding:.28rem; font-size:1.45rem; font-weight:500; width:2.3rem; flex:none; color:var(--muted-ink); line-height:1.25; background:transparent; border-color:transparent }
+.tech-viewer .star:is([aria-pressed=true],:hover) {color:var(--accent-soft)}
+.tech-viewer .relations,.tech-viewer .unlocks,.tech-viewer .database,.tech-viewer .summary { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; align-content:start; min-width:0 }
+.tech-viewer .refs {display:grid; grid-template-columns:4rem minmax(0,1fr); align-items:baseline; gap:.45rem; font-size:.84rem}
+.tech-viewer .refs span {color:var(--muted-ink)}
+.tech-viewer .ref-links {display:flex; flex-wrap:wrap; gap:.22rem .85rem; overflow-wrap:anywhere}
+.tech-viewer .mini-pill,.tech-viewer .schema,.tech-viewer .dense-preview a {color:var(--accent-soft); font-weight:650; text-decoration:none}
+.tech-viewer .mini-pill:hover,.tech-viewer .schema:hover {text-decoration:underline}
+.tech-viewer .schema {color:var(--surface-schema-highlight-strong); font-size:.84rem}
+.tech-viewer .effects,.tech-viewer .summary,.tech-viewer .inspector p {font-size:.87rem; color:var(--muted-ink); line-height:1.42}
+.tech-viewer .tech-card .unlocks:not(:empty) {
+	display:flex; flex-wrap:wrap; align-items:flex-start; gap:.75rem 1.15rem;
+	border-top:1px solid var(--line); padding-top:.75rem;
+}
+.tech-viewer .group {display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:.28rem; min-width:0; max-width:100%}
+.tech-viewer .group:has(.named) {width:100%}
+.tech-viewer .group-name {display:flex; align-items:center; gap:.3rem; font-size:.8rem; color:var(--ink); font-weight:700}
+.tech-viewer .group-name b {font-size:.74rem; font-weight:650; color:var(--muted-ink); font-variant-numeric:tabular-nums}
+.tech-viewer .items {display:flex; flex-wrap:wrap; align-items:center; gap:.18rem; min-width:0}
+.tech-viewer .dense-item-row {display:inline-flex; flex:none; gap:.5rem; align-items:center; padding:0; border:1px solid transparent; background:transparent; text-align:left; max-width:100%; font-size:.88rem}
+.tech-viewer .dense-item-row:not(.named) {border-radius:50%}
+.tech-viewer .dense-item-row:hover,.tech-viewer .open-tech:hover {transform:none}
+.tech-viewer .dense-item-row:is(:hover,[aria-expanded=true]) {border-color:var(--selected-border)}
+.tech-viewer .dense-item-row.named {width:100%}
+.tech-viewer .dense-item-copy {display:grid; min-width:0; gap:.12rem; line-height:1.3; overflow-wrap:anywhere}
+.tech-viewer .government-tag {color:var(--surface-schema-highlight-strong); font-weight:700}
+.tech-viewer .dense-item-icon {width:var(--unlock-size); aspect-ratio:1; flex:none}
+.tech-viewer .tech-card footer { margin-top:auto; border-top:1px solid var(--line); padding-top:.62rem }
+.tech-viewer .inspector {
+	position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(25rem,calc(100vw - 24px));
+	max-height:min(44rem,calc(100dvh - 24px)); overflow:auto; overscroll-behavior:contain;
+	background:var(--bg-grad-a); color:var(--ink); gap:1rem; overflow-wrap:anywhere;
+	box-shadow:0 14px 48px #0009,0 3px 10px #0004;
+}
+.tech-viewer .inspector > * {flex:none}
+.tech-viewer dialog.inspector {inset:0; margin:auto; width:min(30rem,calc(100vw - 24px)); max-height:88dvh}
+.tech-viewer dialog.inspector::backdrop {background:rgb(0 0 0 / .64)}
+body:has(.tech-viewer .inspector:modal) {overflow:hidden}
+.tech-viewer .detail-title {position:sticky; top:-1rem; margin:-1rem -1rem 0; padding:.95rem; background:var(--bg-grad-a); z-index:2; border-bottom:1px solid var(--line)}
+.tech-viewer .detail-title div {margin-right:auto; min-width:0}
+.tech-viewer .inspector > section {display:grid; gap:.55rem}
+.tech-viewer .inspector h3 {font-size:1rem; letter-spacing:-.01em}
+.tech-viewer .full .group {border-bottom:1px solid var(--line); padding:.4rem 0}
+.tech-viewer .full .group-name {color:var(--accent-soft)}
+.tech-viewer .identifier {display:inline-flex; gap:.6rem; align-items:center; text-align:left; width:fit-content; max-width:100%; padding:.34rem .45rem; font-weight:500}
+.tech-viewer .identifier svg {flex:none}
+.tech-viewer .identifier code {font-size:.76rem; overflow-wrap:anywhere}
+.tech-viewer .reason {font-size:.84rem; color:var(--accent-soft); overflow-wrap:anywhere}
+.tech-viewer mark {color:inherit; background:color-mix(in srgb,var(--accent) 30%,transparent); border-radius:.15rem}
+.tech-viewer .list .cards {grid-template-columns:minmax(0,1fr); gap:.35rem}
+.tech-viewer .list .tech-card {display:grid; grid-template-columns:minmax(0,1fr); padding:.7rem; gap:.6rem}
+.tech-viewer .list .tech-art {width:3.5rem}
+.tech-viewer .list .tech-card footer {border:0; padding:0}
+.tech-viewer .list .open-tech strong {font-size:1rem}
+.tech-viewer .list {container-type:inline-size}
+@container (max-width:35.99rem) {
+	.tech-viewer .list .tech-card {gap:.5rem}
+	.tech-viewer .list .tech-card .relations,.tech-viewer .list .summary .identifier {display:none}
+	.tech-viewer .list .tech-card footer {border-top:1px solid var(--line); padding-top:.35rem}
+}
+@container (min-width:36rem) and (max-width:49.99rem) {
+	.tech-viewer .list .tech-card {grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:1.25rem; align-items:center}
+	.tech-viewer .list .reason {grid-column:1/-1; grid-row:2}
+}
+@container (min-width:50rem) {
+	.tech-viewer .list .tech-card {grid-template-columns:minmax(16rem,1.25fr) minmax(0,1.2fr) minmax(0,1fr) auto; align-items:center; gap:.95rem}
+	.tech-viewer .list .tech-card footer { margin:0; display:grid }
+	.tech-viewer .list .reason {grid-column:1/-1; grid-row:2}
+}
+.tech-viewer.fullscreen {position:fixed; inset:0; width:auto; height:auto; margin:0; border:0; padding:1rem; background:var(--bg-grad-a); overflow:auto; align-content:start}
+.tech-viewer.fullscreen :is(.page-head,.controls,.sticky,.workspace ~ *:not(.toast)) {display:none}
+.tech-viewer.fullscreen .viewport { height:calc(100dvh - 6rem) }
+body:has(.tech-viewer.fullscreen) {overflow:hidden}
+@media(max-width:960px) {
+	.tech-viewer .tabs button,.tech-viewer .rules button {font-size:.85rem; padding:.6rem .7rem}
+}
+@media(max-width:760px) {
+	.tech-viewer {--bar:7.2rem; --tech-size:3.6rem; --unlock-size:3.05rem; gap:.65rem}
+	.tech-viewer .controls {padding:.7rem; gap:.6rem}
+	.tech-viewer .page-head,.tech-viewer .controls-top {gap:.55rem}
+	.tech-viewer .lookup {flex-basis:100%}
+	.tech-viewer .tabs,.tech-viewer .rules,.tech-viewer .collection {width:100%}
+	.tech-viewer .tabs button,.tech-viewer .rules button,.tech-viewer .collection button {flex:1 1 auto; padding:.48rem .34rem; font-size:.81rem}
+	.tech-viewer .filters > span {width:100%}
+	.tech-viewer .controls button,.tech-viewer .tabs button,.tech-viewer .sticky button,.tech-viewer .sticky select {min-height:2.5rem}
+	.tech-viewer .tools,.tech-viewer .search-row,.tech-viewer .sticky {gap:.28rem}
+	.tech-viewer .modes {flex:1}
+	.tech-viewer .modes button,.tech-viewer .filter-trigger {font-size:.8rem; padding:.43rem .52rem; gap:.26rem; flex:auto}
+	.tech-viewer .filter-trigger {flex:none}
+	.tech-viewer .sticky {padding:.35rem}
+	.tech-viewer .counts {font-size:.81rem}
+	.tech-viewer .jumps {width:100%; order:3}
+	.tech-viewer .jumps select {flex:1; min-width:0; max-width:none; width:6rem}
+	.tech-viewer .sticky button,.tech-viewer .sticky select {padding:.34rem; font-size:.76rem}
+	.tech-viewer .era h2 button {font-size:1.06rem; gap:.45rem}
+	.tech-viewer .era h2 small {font-size:.72rem}
+	.tech-viewer .tech-card {padding:.78rem}
+	.tech-viewer .mini-pill {padding:.3rem 0}
+	.tech-viewer .cards {gap:.6rem}
+	.tech-viewer .star,.tech-viewer .close,.tech-viewer .dense-item-row {min-width:2.6rem; min-height:2.6rem}
+}
+@media(max-width:380px) {
+	.tech-viewer .modes svg {display:none}
+	.tech-viewer .rules button {font-size:.76rem}
+	.tech-viewer .counts {gap:.2rem}
+	.tech-viewer .tech-card .unlocks:not(:empty) {column-gap:.85rem}
+}
+
+.tech-viewer .sticky select,.tech-viewer .upgrade-browser select {
+	background-color:var(--control-bg);
+	background-image: linear-gradient(45deg, transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+	background-size:.32rem .32rem;
+	background-repeat:no-repeat;
+	background-position:calc(100% - .95rem) center,calc(100% - .65rem) center;
+	padding-inline-end:1.75rem;
+}
+.tech-viewer .lookup > button:hover {transform:translateY(-50%)}
+.tech-viewer .inspector .dense-item-row {padding-block:.18rem}
+.tech-viewer .unit-details {scroll-margin-top:var(--bar); scroll-margin-bottom:1.5rem}

@@ -50,7 +50,7 @@ const DLL_TEMPLATE_BLOCKS = [
 	{
 		id: "cbp-reference",
 		title: "Optional Community Balance Patch reference",
-		copy: "Use when the mod has a VP-aware branch, but that branch is still optional.",
+		copy: "Use when your mod supports Vox Populi but can run without it.",
 		xml: `<References>\n\t<Mod id="${COMMUNITY_BALANCE_PATCH_ID}" minversion="0" maxversion="999" title="Community Balance Patch" />\n</References>`,
 	},
 ];
@@ -736,7 +736,7 @@ function collectArtAudioIssues({ packageName, sqlRecords, xmlRecords, logIssues 
 				severity: "high",
 				path: issue.relatedPaths?.[0] || "",
 				summary: "Strategic view rows collide on StrategicViewType and TileType.",
-				sourceLog: issue.logName,
+				sourceLog: issue.logName, sourceGroup: issue.groupKey,
 				detail: "At least one strategic view entry is being inserted more than once.",
 				count: issue.count || 1,
 			});
@@ -748,7 +748,7 @@ function collectArtAudioIssues({ packageName, sqlRecords, xmlRecords, logIssues 
 				severity: "high",
 				path: issue.relatedPaths?.[0] || "",
 				summary: `ArtDefine_Landmarks points at a missing landmark type${missingValue ? `: ${missingValue}` : ""}.`,
-				sourceLog: issue.logName,
+				sourceLog: issue.logName, sourceGroup: issue.groupKey,
 				detail: "A landmark row uses a LayoutHandler value that is not present in ArtDefine_LandmarkTypes.",
 				count: issue.count || 1,
 			});
@@ -759,7 +759,7 @@ function collectArtAudioIssues({ packageName, sqlRecords, xmlRecords, logIssues 
 				severity: "medium",
 				path: issue.relatedPaths?.[0] || "",
 				summary: `${issue.title} in UnitGameplay2DScripts.`,
-				sourceLog: issue.logName,
+				sourceLog: issue.logName, sourceGroup: issue.groupKey,
 				detail: "A unit is missing a UnitGameplay2DScripts entry. This often shows up as a validation problem during XML checks.",
 				count: issue.count || 1,
 			});
@@ -1529,6 +1529,7 @@ function collectXmlOverrides(xmlRecords) {
 	const issues = [];
 	for (const record of xmlRecords) {
 		const pattern = /<(Update|Delete)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+		let lineAt;
 		let match = pattern.exec(record.text);
 		while (match) {
 			const action = String(match[1] || "");
@@ -1537,8 +1538,11 @@ function collectXmlOverrides(xmlRecords) {
 				match = pattern.exec(record.text);
 				continue;
 			}
+			lineAt ??= sourceLineLookup(record.text);
 			issues.push({
 				kind: "XML override",
+				line: lineAt(match.index),
+				excerpt: match[0].slice(0, 240),
 				severity: "medium",
 				path: record.path,
 				table: "",
@@ -1596,11 +1600,12 @@ function collectLogIssues(logRecords, records, touchedTables, packageNameByPath 
 			const existing = seen.get(key);
 			if (existing) {
 				existing.count += 1;
+				existing.lines.push(index + 1);
 				existing.relatedPaths = unique([...(existing.relatedPaths || []), ...(issue.relatedPaths || [])]);
 				existing.relatedPackages = unique([...(existing.relatedPackages || []), ...(issue.relatedPackages || [])]);
 				continue;
 			}
-			const next = { ...issue, excerpt: line.trim(), count: 1, logPath: record.path, lineNumber: index + 1, partialLog: Boolean(record.partialLog) };
+			const next = { ...issue, excerpt: line.trim(), count: 1, logPath: record.path, lineNumber: index + 1, lines: [index + 1], partialLog: Boolean(record.partialLog) };
 			seen.set(key, next);
 			issues.push(next);
 		}
@@ -1661,23 +1666,24 @@ function parseLogLine(line, path, correlationIndex) {
 
 	const noColumn = text.match(/(?:has no column named\s+|no such column[:\s]+)([A-Za-z_][\w.]*)/i);
 	if (noColumn) {
+		const targetTable = tableFromText || (noColumn[1].includes(".") ? noColumn[1].split(".")[0] : "");
 		return withCorrelatedPackages(
 			{
 				logName: baseName(path),
 				severity: "high",
 				kind: "Missing column",
-				groupKey: `missing-column|${tableFromText || ""}|${noColumn[1]}`,
+				groupKey: `missing-column|${targetTable}|${noColumn[1]}`,
 				title: `Missing column: ${noColumn[1]}`,
 				excerpt: text,
-				table: tableFromText,
+				table: targetTable,
 				fileHint,
-				links: buildIssueLinks({ table: tableFromText, isLua: false }),
+				links: buildIssueLinks({ table: targetTable, isLua: false }),
 				nextSteps: [
 					"Check the target table in Schema Browser and confirm the column name matches the current schema.",
 					"If a dependency adds the column, confirm it is active and creates the column before this statement runs.",
 				],
 			},
-			unique([...fileMatches, ...tableMatches]),
+			unique([...fileMatches, ...correlateTableHint(targetTable, correlationIndex)]),
 			correlationIndex,
 		);
 	}

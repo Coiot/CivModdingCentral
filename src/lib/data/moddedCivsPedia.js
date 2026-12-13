@@ -30,3 +30,23 @@ export const MOD_SUPPORT_LABELS = {
 export function sortModdedCivsEntries(entries) {
 	return sortPediaEntries(entries);
 }
+
+function isAuthorCredit(credit) {
+	return /\bauthor\b/i.test(credit?.role || "");
+}
+
+export function entryAuthors(entry) {
+	const explicitAuthors = (entry?.authors || []).map((author) => String(author || "").trim()).filter(Boolean);
+	if (explicitAuthors.length) {
+		return [...new Set(explicitAuthors)];
+	}
+	const creditAuthors = (entry?.credits || [])
+		.filter((credit) => isAuthorCredit(credit))
+		.map((credit) => String(credit?.name || "").trim())
+		.filter(Boolean);
+	if (creditAuthors.length) {
+		return [...new Set(creditAuthors)];
+	}
+	const fallbackCredit = String(entry?.credits?.[0]?.name || "").trim();
+	return fallbackCredit ? [fallbackCredit] : ["Unknown Author"];
+}

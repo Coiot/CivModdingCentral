@@ -13,8 +13,7 @@ export function isTextLikeDoctorFile(path) {
 	return /\.(sql|xml|lua|modinfo|log|txt|md)$/i.test(path);
 }
 
-export async function readDoctorFile(file) {
-	const path = normalizeDoctorPath(file.webkitRelativePath || file.name);
+export async function readDoctorFile(file, path = normalizeDoctorPath(file.webkitRelativePath || file.name)) {
 	if (path.split("/").some((part) => [".git", ".svn", "__MACOSX", ".DS_Store"].includes(part))) return null;
 	const record = { path, size: file.size };
 	if (!isTextLikeDoctorFile(path)) return { record };

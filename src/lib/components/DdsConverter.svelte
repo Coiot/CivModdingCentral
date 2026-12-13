@@ -1,1828 +1,655 @@
 <script>
-	import { onDestroy, onMount, untrack } from "svelte";
-	import { readPngDimensions, MAX_IMAGE_PIXELS, MAX_BUNDLE_PIXELS } from "../utils/ddsInput.js";
-	import { get } from "svelte/store";
-	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
-	import IconAtlasPlaceholderGenerator from "./IconAtlasPlaceholderGenerator.svelte";
-	import { ddsPreferences, syncDdsPreferences } from "../stores/toolPreferences.js";
-	import { recommendDdsPreset, SCREEN_PRESETS, SV_PRESETS } from "../utils/ddsPresets.js";
-	import { clearGalleryImport, galleryImportId, loadGalleryFile } from "../utils/galleryTools.js";
-
-	const CONVERTER_ENDPOINT = resolveConverterEndpoint();
-	const ENCODER_BACKEND_DXTJS = "dxtjs";
-	const ENCODER_BACKEND_NATIVE = "native";
-
-	function resolveConverterEndpoint() {
-		const configured = String(import.meta.env.VITE_DDS_CONVERTER_ENDPOINT || "").trim();
-		if (configured) {
-			return configured;
-		}
-		return "/.netlify/functions/convert-dds";
-	}
-
-	const WORKFLOWS = {
-		screen: {
-			label: "Screen / Splash",
-			description: "Uses fixed screen dimensions from your reference sheet.",
-			backendAssetType: "ui",
-			compressionOptions: ["DXT3"],
-		},
-		icon_bundle: {
-			label: "Icon Atlas Bundle",
-			description: "Generate one ZIP containing DDS icon sheets for multiple icon sizes.",
-			backendAssetType: "ui",
-			compressionOptions: ["DXT3"],
-		},
-		unit_alpha_bundle: {
-			label: "Unit Alpha Atlas",
-			description: "Unit alpha atlas output.",
-			backendAssetType: "ui",
-			compressionOptions: ["DXT3"],
-		},
-		civ_alpha_bundle: {
-			label: "Civ Icon Alpha Atlas",
-			description: "Civ icon alpha atlas output.",
-			backendAssetType: "ui",
-			compressionOptions: ["DXT3"],
-		},
-		religion_alpha_bundle: {
-			label: "Religion Alpha Atlas",
-			description: "Religion alpha atlas output.",
-			backendAssetType: "ui",
-			compressionOptions: ["DXT3"],
-		},
-		// ui_bundle: {
-		// 	label: "UI Atlas Bundle",
-		// 	description: "Generate UI atlas DDS outputs with the same bundle features.",
-		// 	backendAssetType: "ui",
-		// 	compressionOptions: ["DXT3"],
-		// },
-		icon_sheet: {
-			label: "Single Icon Sheet",
-			description: "Single icon-sheet export for one chosen icon size",
-			backendAssetType: "ui",
-			compressionOptions: ["DXT3"],
-		},
-		sv: {
-			label: "Strategic View (SV)",
-			description: "Single-file SV output with mipmaps. Input and output stay the same fixed size",
-			backendAssetType: "ui",
-			compressionOptions: ["RGBA8"],
-		},
-		unit: {
-			label: "Unit Texture",
-			description: "Unit textures use DXT3",
-			backendAssetType: "unit",
-			compressionOptions: ["DXT3"],
-		},
-		terrain: {
-			label: "Terrain Texture",
-			description: "Terrain textures can use DXT1 (opaque/simple alpha) or DXT5 (smoother alpha)",
-			backendAssetType: "terrain",
-			compressionOptions: ["DXT1", "DXT5"],
-		},
-		ui: {
-			label: "UI Texture",
-			description: "UI and Icon textures use DXT3",
-			backendAssetType: "ui",
-			compressionOptions: ["DXT3"],
-		},
-		// portraits: {
-		// 	label: "Portrait / Icon Texture",
-		// 	description: "Portraits and icon atlases commonly",
-		// 	backendAssetType: "portraits",
-		// 	compressionOptions: ["DXT5"],
-		// },
-	};
-
-	const ICON_PRESETS = [
-		{ id: "buildings", label: "Buildings", sizes: [256, 128, 80, 64, 45], mipmapSizes: [] },
-		{ id: "techs", label: "Techs", sizes: [256, 214, 128, 80, 64, 45], mipmapSizes: [] },
-		{ id: "units", label: "Units", sizes: [256, 128, 80, 64, 45], mipmapSizes: [] },
-		{ id: "civs", label: "Civs", sizes: [256, 128, 80, 64, 45, 32], mipmapSizes: [] },
-		{ id: "leaders", label: "Leaders", sizes: [256, 128, 64], mipmapSizes: [] },
-		{ id: "resources", label: "Resources", sizes: [256, 80, 64, 45], mipmapSizes: [] },
-	];
-
-	const ICON_ATLAS_SIZE_OPTIONS = [16, 22, 24, 32, 45, 48, 64, 80, 128, 214, 256];
-	const ICON_SOURCE_SIZE = 256;
-	const ICON_BUNDLE_ENCODER_PRESET = {
-		backend: "native",
-		resampleMode: "lanczos3",
-		alphaAware: true,
-		nativeQuality: 1,
-		preBlurAmount: 0.25,
-		ditherAmount: 0.25,
-		alphaSmoothAmount: 0.25,
-		sharpenAmount: 0,
-		colorBoost: 1,
-		detailBoost: 0,
-		encoderMode: "iterative",
-		colorMetric: "uniform",
-		weightColorByAlpha: false,
-	};
-
-	const ICON_ATLAS_PRESETS = [
-		{
-			id: "mixed-core",
-			label: "All",
-			defaultSizes: [32, 45, 64, 80, 128, 256],
-			currentSize: 256,
-			rows: 2,
-			cols: 2,
-		},
-		{
-			id: "buildings",
-			label: "Buildings",
-			defaultSizes: [45, 64, 80, 128, 256],
-			currentSize: 256,
-			rows: 2,
-			cols: 2,
-		},
-		{
-			id: "units",
-			label: "Units",
-			defaultSizes: [45, 64, 80, 128, 256],
-			currentSize: 256,
-			rows: 2,
-			cols: 2,
-		},
-		{
-			id: "civs",
-			label: "Civs",
-			defaultSizes: [32, 45, 64, 80, 128, 256],
-			currentSize: 256,
-			rows: 2,
-			cols: 2,
-		},
-		{
-			id: "leaders",
-			label: "Leaders",
-			defaultSizes: [64, 128, 256],
-			currentSize: 256,
-			rows: 2,
-			cols: 2,
-		},
-	];
-
-	const BUNDLE_ATLAS_TYPES = {
-		icon: {
-			label: "Icon Atlas",
-			atlasSuffix: "ICON_ATLAS",
-			fileSuffix: "IconAtlas",
-		},
-		alpha: {
-			label: "Alpha Atlas",
-			atlasSuffix: "ALPHA_ATLAS",
-			fileSuffix: "AlphaAtlas",
-		},
-		ui: {
-			label: "UI Atlas",
-			atlasSuffix: "UI_ATLAS",
-			fileSuffix: "ButtonUI",
-		},
-		unit_flag: {
-			label: "Unit Flag Atlas",
-			atlasSuffix: "UNIT_FLAG_ATLAS",
-			fileSuffix: "UnitFlagAtlas",
-		},
-	};
-	const BUNDLE_WORKFLOW_SETTINGS = {
-		icon_bundle: { atlasType: "icon", sourceSize: 256, sizeOptions: ICON_ATLAS_SIZE_OPTIONS, fixedSizes: false, showPreset: true, showSizePicker: true, minSelected: 1 },
-		ui_bundle: { atlasType: "ui", sourceSize: 256, sizeOptions: ICON_ATLAS_SIZE_OPTIONS, fixedSizes: false, showPreset: true, showSizePicker: true, minSelected: 1 },
-		unit_alpha_bundle: { atlasType: "alpha", sourceSize: 32, sizeOptions: [32], fixedSizes: true, showPreset: false, showSizePicker: false, defaultRows: 1, defaultCols: 1, minSelected: 1 },
-		civ_alpha_bundle: {
-			atlasType: "alpha",
-			sourceSize: 256,
-			sizeOptions: [24, 32, 48, 64, 128, 256],
-			fixedSizes: false,
-			showPreset: false,
-			showSizePicker: true,
-			defaultRows: 1,
-			defaultCols: 1,
-			minSelected: 2,
-			preselectAll: true,
-		},
-		religion_alpha_bundle: {
-			atlasType: "alpha",
-			sourceSize: 128,
-			sizeOptions: [16, 24, 32, 48, 64, 80, 128],
-			fixedSizes: false,
-			showPreset: false,
-			showSizePicker: true,
-			defaultRows: 1,
-			defaultCols: 1,
-			minSelected: 2,
-			preselectAll: true,
-		},
-	};
-	const SV_NAMING_CONFIG = {
-		"unit-sv": { label: "Unit SV", atlasSuffix: "UNIT_SV_ATLAS", fileSuffix: "UnitSV" },
-		"improvement-sv": { label: "Improvement SV", atlasSuffix: "IMPROVEMENT_SV_ATLAS", fileSuffix: "ImprovementSV" },
-		"resource-sv": { label: "Resource SV", atlasSuffix: "RESOURCE_SV_ATLAS", fileSuffix: "ResourceSV" },
-	};
-
-	const SQL_HISTORY_STORAGE_KEY = "cmc_dds_sql_history_v1";
-	const DDS_RELATED_TOOLS = [
-		{
-			label: "UI Screen Helper",
-			description: "Use this to validate splash, leader, and screen art fit after conversion against the actual Civ V UI frames.",
-			href: "/ui-screen-viewer",
-		},
-		{
-			label: "Art + Audio Generator",
-			description: "Double check if you used the generator when the converted files are ready and you need atlas rows, colors, and art definition setup.",
-			href: "/template-generators?generator=art-audio-setup",
-		},
-		{
-			label: "IconTextureAtlases Table",
-			description: "Check the schema rows behind atlas registration when the generated SQL or atlas names need manual verification.",
-			href: "/schema-browser?table=IconTextureAtlases&tab=rows",
-		},
-		{
-			label: "Civ Icon Maker",
-			description: "When the converted DDS files are part of a civ icon set and you still need color and icon composition work.",
-			href: "/civ-icon-maker",
-		},
-		{
-			label: "Religion Support",
-			description: "Useful companion when religion alpha atlases are the destination and you want to confirm real pack naming and usage patterns.",
-			href: "/religion-support",
-		},
-	];
-
-	function buildSizeSelection(selectedSizes = []) {
-		const selection = {};
-		for (const size of ICON_ATLAS_SIZE_OPTIONS) {
-			selection[size] = selectedSizes.includes(size);
-		}
-		return selection;
-	}
-
-	let galleryId = $state(galleryImportId());
-	let galleryRequest;
-	let loadingGallery = $state(false);
-	let workflow = $state("icon_bundle");
-	let compressionChoice = $state("");
-	let selectedScreenPresetId = $state(SCREEN_PRESETS[0].id);
-	let selectedSvPresetId = $state(SV_PRESETS[0].id);
-
-	let selectedIconPresetId = $state(ICON_PRESETS[0].id);
-
-	let selectedAtlasPresetId = $state(ICON_ATLAS_PRESETS[0].id);
-	let atlasRowsInput = $state(String(ICON_ATLAS_PRESETS[0].rows));
-	let atlasColsInput = $state(String(ICON_ATLAS_PRESETS[0].cols));
-	let atlasSelectedSizesMap = $state(buildSizeSelection(ICON_ATLAS_PRESETS[0].defaultSizes));
-	let atlasExportName = $state("");
-	let strategicViewTypeInput = $state("");
-	let strategicTileTypeInput = $state("Unit");
-
-	let selectedFile = $state(null);
-	let selectedFileInfo = $state(null);
-	let isDragOver = $state(false);
-	let busy = $state(false);
-	let errorMessage = $state("");
-	let successMessage = $state("");
-	let downloadUrl = $state("");
-	let downloadName = $state("");
-	let sourcePreviewUrl = $state("");
-	let conversionMeta = $state(null);
-	let sqlHistoryEntries = $state([]);
-	let nativeEncoderAvailable = $state(null);
-	let nativeEncoderStatus = $state("");
-	let fileError = $state("");
-	let activeRequest;
-	let nativeEncoderChecking = $state(true);
-	let nativeEncoderCheckFailed = $state(false);
-
-	const workflowConfig = $derived(WORKFLOWS[workflow] || WORKFLOWS.unit);
-	const compressionOptions = $derived(workflowConfig.compressionOptions || ["DXT3"]);
-	const activeCompression = $derived(resolveStringOption(compressionChoice, compressionOptions));
-
-	const activeScreenPreset = $derived(resolvePresetById(SCREEN_PRESETS, selectedScreenPresetId));
-	const activeSvPreset = $derived(resolvePresetById(SV_PRESETS, selectedSvPresetId));
-
-	const activeIconPreset = $derived(resolvePresetById(ICON_PRESETS, selectedIconPresetId));
-	const iconSizeOptions = $derived(activeIconPreset?.sizes || []);
-	const activeIconMipmapSizes = $derived(activeIconPreset?.mipmapSizes || []);
-	const iconSheetRows = $derived(1);
-	const iconSheetCols = $derived(1);
-
-	const activeAtlasPreset = $derived(resolvePresetById(ICON_ATLAS_PRESETS, selectedAtlasPresetId));
-	const activeBundleWorkflowSettings = $derived(BUNDLE_WORKFLOW_SETTINGS[workflow] || null);
-	const isAtlasBundleWorkflow = $derived(Boolean(activeBundleWorkflowSettings));
-	const showBundlePreset = $derived(Boolean(activeBundleWorkflowSettings?.showPreset !== false));
-	const showBundleSizePicker = $derived(Boolean(activeBundleWorkflowSettings?.showSizePicker !== false));
-	const bundleMinSelectedSizes = $derived(Number(activeBundleWorkflowSettings?.minSelected || 1));
-	const activeBundleSizeOptions = $derived(activeBundleWorkflowSettings?.sizeOptions || ICON_ATLAS_SIZE_OPTIONS);
-	const activeBundleSourceSize = $derived(activeBundleWorkflowSettings?.sourceSize || ICON_SOURCE_SIZE);
-	const atlasRows = $derived(parseGridCount(atlasRowsInput));
-	const atlasCols = $derived(parseGridCount(atlasColsInput));
-	const atlasSelectedSizes = $derived(
-		activeBundleWorkflowSettings?.fixedSizes ? activeBundleSizeOptions : activeBundleSizeOptions.filter((size) => Boolean(atlasSelectedSizesMap[size])).sort((a, b) => a - b),
-	);
-	const activeBundleAtlasType = $derived(activeBundleWorkflowSettings?.atlasType || "icon");
-	const activeAtlasTypeConfig = $derived(BUNDLE_ATLAS_TYPES[activeBundleAtlasType] || BUNDLE_ATLAS_TYPES.icon);
-	const activeSvNamingConfig = $derived(SV_NAMING_CONFIG[activeSvPreset?.id] || SV_NAMING_CONFIG["unit-sv"]);
-	const activeSqlAtlasConfig = $derived(isAtlasBundleWorkflow ? activeAtlasTypeConfig : workflow === "icon_sheet" ? BUNDLE_ATLAS_TYPES.icon : workflow === "sv" ? activeSvNamingConfig : null);
-	const activeNativeOutputMode = $derived(activeBundleAtlasType === "unit_flag" ? "dxt3" : "rgba8");
-	const workflowRequiresNative = $derived(workflow === "screen" || workflow === "icon_sheet" || workflow === "sv");
-	const workflowSupportsCompatibilityEncoder = $derived(!workflowRequiresNative);
-	const effectiveEncoderBackend = $derived(nativeEncoderAvailable === false && !nativeEncoderCheckFailed && workflowSupportsCompatibilityEncoder ? ENCODER_BACKEND_DXTJS : ENCODER_BACKEND_NATIVE);
-	const encoderLabel = $derived(nativeEncoderChecking ? "Checking converter..."
-		: nativeEncoderCheckFailed ? "Could not verify converter status. Retry the connection."
-		: nativeEncoderAvailable ? "Ready · Native Compressonator"
-		: workflowSupportsCompatibilityEncoder ? "Native unavailable · JS fallback for this export"
-		: "Native unavailable · This export requires Compressonator");
-	const atlasSqlToken = $derived(normalizeAtlasSqlToken(atlasExportName));
-	const atlasFilePrefix = $derived(buildAtlasFilePrefix(atlasSqlToken));
-	const sqlWorkflowEnabled = $derived(isAtlasBundleWorkflow || workflow === "icon_sheet" || workflow === "sv");
-	const activeWorkflowSizes = $derived(isAtlasBundleWorkflow ? atlasSelectedSizes : workflow === "icon_sheet" ? iconSizeOptions : workflow === "sv" && activeSvPreset ? [activeSvPreset.size] : []);
-	const atlasSqlName = $derived(activeSqlAtlasConfig ? `${atlasSqlToken}_${activeSqlAtlasConfig.atlasSuffix}` : "");
-	const atlasPreviewFileNames = $derived(
-		activeWorkflowSizes.map((size) =>
-			buildAtlasDdsFilename({
-				filePrefix: atlasFilePrefix,
-				fileSuffix: activeSqlAtlasConfig?.fileSuffix || "IconAtlas",
-				size,
-			}),
-		),
-	);
-	const sqlHistorySorted = $derived(
-		[...sqlHistoryEntries].sort(
-			(a, b) =>
-				String(a.atlas || "").localeCompare(String(b.atlas || "")) || Number(b.iconSize || 0) - Number(a.iconSize || 0) || String(a.filename || "").localeCompare(String(b.filename || "")),
-		),
-	);
-	const sqlIconTextureAtlasesText = $derived(buildIconTextureAtlasesSql(sqlHistorySorted));
-	const sqlStrategicRowsText = $derived(buildStrategicViewSql(sqlHistorySorted));
-
-	const expectedDimensions = $derived(
-		computeExpectedDimensions({
-			workflow,
-			screenPreset: activeScreenPreset,
-			svPreset: activeSvPreset,
-			iconSize: ICON_SOURCE_SIZE,
-			iconRows: iconSheetRows,
-			iconCols: iconSheetCols,
-			atlasCurrentSize: activeBundleSourceSize,
-			atlasRows,
-			atlasCols,
-		}),
-	);
-	const hasDimensionMismatch = $derived(
-		Boolean(expectedDimensions && selectedFileInfo && (expectedDimensions.width !== selectedFileInfo.width || expectedDimensions.height !== selectedFileInfo.height)),
-	);
-	const recommendedPreset = $derived(recommendDdsPreset(workflow, selectedFileInfo, workflow === "sv" ? activeSvPreset?.id : activeScreenPreset?.id));
-	const expectedOutput = $derived(activeWorkflowSizes.length > 1 ? `ZIP · ${activeWorkflowSizes.length} atlas sizes`
-		: activeWorkflowSizes.length === 1 ? `1 DDS file · ${activeWorkflowSizes[0]} px`
-		: isAtlasBundleWorkflow ? "Select output sizes" : "1 DDS file");
-	const bundlePixels = $derived(isAtlasBundleWorkflow ? atlasSelectedSizes.map(size => size * size * atlasRows * atlasCols) : []);
-	const copySqlDisabledReason = $derived(!sqlIconTextureAtlasesText && !sqlStrategicRowsText ? "Generate SQL output first by completing a DDS export workflow." : "");
-	const resetSqlHistoryDisabledReason = $derived(!sqlHistoryEntries.length ? "SQL history is empty." : "");
-	const convertDisabledReason = $derived.by(() => {
-		if (busy) {
-			return "A conversion is already running.";
-		}
-		if (!selectedFile) {
-			return "Upload a PNG source file first.";
-		}
-		if (!selectedFileInfo) return fileError || "Checking PNG header...";
-		if (bundlePixels.some(n => n > MAX_IMAGE_PIXELS) || bundlePixels.reduce((sum, n) => sum + n, 0) > MAX_BUNDLE_PIXELS) return "Bundle exceeds the output pixel limit. Reduce the grid or select fewer sizes.";
-		if (isAtlasBundleWorkflow && atlasSelectedSizes.length < bundleMinSelectedSizes) {
-			return `Select at least ${bundleMinSelectedSizes} output icon size${bundleMinSelectedSizes === 1 ? "" : "s"} for this bundle.`;
-		}
-		if (hasDimensionMismatch) {
-			return `Preset requires ${expectedDimensions.width}x${expectedDimensions.height}, but the uploaded PNG is ${selectedFileInfo.width}x${selectedFileInfo.height}.`;
-		}
-		if (nativeEncoderAvailable === false && workflowRequiresNative) return "Reconnect the native encoder for this export.";
-		return "";
-	});
-
-	// Settings are editable while Render is working. Never publish a superseded result.
-	$effect(() => {
-		[selectedFile, workflow, activeCompression, selectedScreenPresetId, selectedSvPresetId, selectedIconPresetId, selectedAtlasPresetId, atlasRows, atlasCols, atlasSelectedSizes, atlasExportName, strategicViewTypeInput, strategicTileTypeInput, effectiveEncoderBackend];
-		untrack(() => {
-			activeRequest?.abort();
-			busy = false;
-			revokeDownloadUrl();
-			conversionMeta = null;
-			successMessage = "";
-			errorMessage = "";
-		});
-	});
-
-	onDestroy(() => {
-		galleryRequest?.abort();
-		activeRequest?.abort();
-		revokeSourcePreviewUrl();
-		revokeDownloadUrl();
-	});
-
-	onMount(() => {
-		const sharedPrefs = get(ddsPreferences);
-		if (galleryId) {
-			galleryRequest = new AbortController();
-			void importGalleryPng(galleryRequest.signal);
-		} else if (sharedPrefs && typeof sharedPrefs === "object") {
-			workflow = WORKFLOWS[sharedPrefs.workflow] ? sharedPrefs.workflow : workflow;
-			selectedAtlasPresetId = typeof sharedPrefs.selectedAtlasPresetId === "string" ? sharedPrefs.selectedAtlasPresetId : selectedAtlasPresetId;
-			atlasRowsInput = String(sharedPrefs.atlasRows || atlasRowsInput || 1);
-			atlasColsInput = String(sharedPrefs.atlasCols || atlasColsInput || 1);
-			atlasSelectedSizesMap = buildSizeSelection(Array.isArray(sharedPrefs.atlasSelectedSizes) ? sharedPrefs.atlasSelectedSizes : []);
-		}
-		sqlHistoryEntries = loadSqlHistory();
-		void loadNativeEncoderStatus();
-	});
-
-	$effect(() => {
-		if (galleryId) return;
-		workflow;
-		selectedAtlasPresetId;
-		atlasRows;
-		atlasCols;
-		atlasSelectedSizes;
-		syncDdsPreferences({
-			workflow,
-			selectedAtlasPresetId,
-			atlasRows,
-			atlasCols,
-			atlasSelectedSizes: [...atlasSelectedSizes],
-		});
-	});
-
-	function normalizeAtlasSqlToken(value) {
-		const token = String(value || "")
-			.toUpperCase()
-			.replace(/[^A-Z0-9]+/g, "_")
-			.replace(/^_+|_+$/g, "");
-		return token || "CIV_NAME_LEADER_NAME";
-	}
-
-	function buildAtlasFilePrefix(token) {
-		return String(token || "")
-			.split("_")
-			.filter(Boolean)
-			.map((part) => `${part.slice(0, 1)}${part.slice(1).toLowerCase()}`)
-			.join("_");
-	}
-
-	function buildAtlasDdsFilename({ filePrefix, fileSuffix, size }) {
-		return `${filePrefix}_${fileSuffix}_${size}.dds`;
-	}
-
-	function loadSqlHistory() {
-		try {
-			const raw = localStorage.getItem(SQL_HISTORY_STORAGE_KEY);
-			if (!raw) {
-				return [];
-			}
-			const parsed = JSON.parse(raw);
-			if (!Array.isArray(parsed)) {
-				return [];
-			}
-			return parsed.filter((entry) => entry && typeof entry === "object");
-		} catch {
-			return [];
-		}
-	}
-
-	async function loadNativeEncoderStatus() {
-		nativeEncoderChecking = true;
-		try {
-			const response = await fetch(CONVERTER_ENDPOINT, { method: "GET", cache: "no-store", signal: AbortSignal.timeout(20000) });
-			const payload = await response.json().catch(() => null);
-			if (!response.ok) {
-				throw new Error(payload?.error || `Native encoder check failed (${response.status}).`);
-			}
-			if (typeof payload?.nativeEncoderAvailable !== "boolean") throw new Error("Converter returned an invalid encoder status.");
-			nativeEncoderCheckFailed = false;
-			nativeEncoderAvailable = Boolean(payload?.nativeEncoderAvailable);
-			nativeEncoderStatus = String(payload?.error || "");
-		} catch (error) {
-			nativeEncoderCheckFailed = true;
-			nativeEncoderAvailable = null;
-			nativeEncoderStatus = String(error?.message || "Unable to verify native encoder availability.");
-		} finally {
-			nativeEncoderChecking = false;
-		}
-	}
-
-	function persistSqlHistory(nextEntries) {
-		sqlHistoryEntries = nextEntries;
-		try {
-			localStorage.setItem(SQL_HISTORY_STORAGE_KEY, JSON.stringify(nextEntries));
-		} catch {
-			// No-op if storage is unavailable.
-		}
-	}
-
-	function mergeSqlHistory(entriesToMerge) {
-		const current = [...sqlHistoryEntries];
-		for (const incoming of entriesToMerge) {
-			const key = `${incoming.atlas}|${incoming.iconSize}|${incoming.filename}`;
-			const existingIndex = current.findIndex((entry) => `${entry.atlas}|${entry.iconSize}|${entry.filename}` === key);
-			if (existingIndex >= 0) {
-				current[existingIndex] = incoming;
-			} else {
-				current.push(incoming);
-			}
-		}
-		persistSqlHistory(current);
-	}
-
-	function resetSqlHistory() {
-		persistSqlHistory([]);
-		successMessage = "Generated SQL history cleared.";
-	}
-
-	async function copySqlToClipboard() {
-		const sqlText = [sqlIconTextureAtlasesText, sqlStrategicRowsText].filter(Boolean).join("\n\n");
-		if (!sqlText.trim()) {
-			errorMessage = "No SQL available to copy yet.";
-			return;
-		}
-		try {
-			await navigator.clipboard.writeText(sqlText);
-			successMessage = "SQL copied to clipboard.";
-		} catch {
-			errorMessage = "Unable to copy SQL to clipboard.";
-		}
-	}
-
-	function escapeSql(value) {
-		return String(value || "").replace(/'/g, "''");
-	}
-
-	function buildIconTextureAtlasesSql(entries) {
-		if (!entries.length) {
-			return "";
-		}
-		const tuples = entries
-			.map((entry) => `('${escapeSql(entry.atlas)}', ${Number(entry.iconSize)}, '${escapeSql(entry.filename)}', ${Number(entry.iconsPerRow)}, ${Number(entry.iconsPerColumn)})`)
-			.join(",\n\t");
-		return `-- IconTextureAtlases\nINSERT INTO\n\tIconTextureAtlases (Atlas, IconSize, Filename, IconsPerRow, IconsPerColumn)\nVALUES\n\t${tuples};`;
-	}
-
-	function buildStrategicViewSql(entries) {
-		const strategicRows = entries
-			.filter((entry) => entry.strategicViewType && entry.strategicAsset && entry.strategicTileType)
-			.map((entry) => `('${escapeSql(entry.strategicViewType)}', '${escapeSql(entry.strategicTileType)}', '${escapeSql(entry.strategicAsset)}')`);
-		if (!strategicRows.length) {
-			return "";
-		}
-		return `-- ArtDefine_StrategicView\nINSERT INTO ArtDefine_StrategicView\n\t(StrategicViewType, TileType, Asset)\nVALUES\n\t${strategicRows.join(",\n\t")};`;
-	}
-
-	function resolvePresetById(list, presetId) {
-		if (!Array.isArray(list) || !list.length) {
-			return null;
-		}
-		const match = list.find((item) => item.id === presetId);
-		return match || list[0];
-	}
-
-	function resolveStringOption(choice, options) {
-		const normalizedChoice = String(choice || "").trim();
-		if (normalizedChoice && options.includes(normalizedChoice)) {
-			return normalizedChoice;
-		}
-		return options[0] || "";
-	}
-
-	function parseGridCount(value) {
-		const parsed = Number.parseInt(String(value || "").trim(), 10);
-		if (!Number.isFinite(parsed) || parsed < 1) {
-			return 1;
-		}
-		return Math.min(parsed, 64);
-	}
-
-	function computeExpectedDimensions({ workflow: nextWorkflow, screenPreset, svPreset, iconSize, iconRows, iconCols, atlasCurrentSize, atlasRows: rows, atlasCols: cols }) {
-		if (nextWorkflow === "screen" && screenPreset) {
-			return {
-				width: Number(screenPreset.width),
-				height: Number(screenPreset.height),
-			};
-		}
-		if (nextWorkflow === "sv" && svPreset) {
-			return {
-				width: Number(svPreset.size),
-				height: Number(svPreset.size),
-			};
-		}
-		if (nextWorkflow === "icon_sheet" && iconSize) {
-			return {
-				width: Number(iconSize) * Number(iconCols || 1),
-				height: Number(iconSize) * Number(iconRows || 1),
-			};
-		}
-		if (
-			(nextWorkflow === "icon_bundle" ||
-				nextWorkflow === "ui_bundle" ||
-				nextWorkflow === "unit_alpha_bundle" ||
-				nextWorkflow === "civ_alpha_bundle" ||
-				nextWorkflow === "religion_alpha_bundle") &&
-			atlasCurrentSize
-		) {
-			return {
-				width: Number(atlasCurrentSize) * Number(cols || 1),
-				height: Number(atlasCurrentSize) * Number(rows || 1),
-			};
-		}
-		return null;
-	}
-
-	function onWorkflowChange(nextWorkflow) {
-		workflow = WORKFLOWS[nextWorkflow] ? nextWorkflow : "unit";
-		if (BUNDLE_WORKFLOW_SETTINGS[workflow]) {
-			const preset = resolvePresetById(ICON_ATLAS_PRESETS, selectedAtlasPresetId);
-			const workflowSizes = BUNDLE_WORKFLOW_SETTINGS[workflow].sizeOptions || ICON_ATLAS_SIZE_OPTIONS;
-			const defaultSizes = BUNDLE_WORKFLOW_SETTINGS[workflow].preselectAll
-				? workflowSizes
-				: BUNDLE_WORKFLOW_SETTINGS[workflow].fixedSizes
-					? workflowSizes
-					: (preset?.defaultSizes || []).filter((size) => workflowSizes.includes(size));
-			atlasSelectedSizesMap = buildSizeSelection(defaultSizes);
-			atlasRowsInput = String(BUNDLE_WORKFLOW_SETTINGS[workflow].defaultRows || atlasRowsInput || 1);
-			atlasColsInput = String(BUNDLE_WORKFLOW_SETTINGS[workflow].defaultCols || atlasColsInput || 1);
-		}
-		errorMessage = "";
-		successMessage = "";
-		conversionMeta = null;
-	}
-
-	function onAtlasPresetChange(nextPresetId) {
-		const preset = resolvePresetById(ICON_ATLAS_PRESETS, nextPresetId);
-		selectedAtlasPresetId = preset.id;
-		atlasRowsInput = String(preset.rows);
-		atlasColsInput = String(preset.cols);
-		const workflowSizes = activeBundleSizeOptions;
-		const defaultSizes = activeBundleWorkflowSettings?.fixedSizes ? workflowSizes : (preset.defaultSizes || []).filter((size) => workflowSizes.includes(size));
-		atlasSelectedSizesMap = buildSizeSelection(defaultSizes);
-		errorMessage = "";
-		successMessage = "";
-	}
-
-	function toggleAtlasSize(size, checked) {
-		atlasSelectedSizesMap = {
-			...atlasSelectedSizesMap,
-			[size]: Boolean(checked),
-		};
-		errorMessage = "";
-		successMessage = "";
-	}
-
-	function setAllAtlasSizes(enabled) {
-		atlasSelectedSizesMap = buildSizeSelection(enabled ? activeBundleSizeOptions : []);
-		errorMessage = "";
-		successMessage = "";
-	}
-
-	async function importGalleryPng(signal) {
-		loadingGallery = true;
-		onWorkflowChange("ui");
-		try {
-			const { entry, file } = await loadGalleryFile(galleryId, signal);
-			if (signal.aborted) return;
-			if (entry.category === "Icons" && entry.width === ICON_SOURCE_SIZE && entry.height === ICON_SOURCE_SIZE) {
-				onWorkflowChange("icon_bundle");
-				atlasRowsInput = "1";
-				atlasColsInput = "1";
-			} else if (entry.category === "Alpha masks" && entry.width === 32 && entry.height === 32) {
-				onWorkflowChange("unit_alpha_bundle");
-			}
-			onFileChange([file], true);
-		} catch (error) {
-			if (!signal.aborted) fileError = error.message;
-		} finally {
-			loadingGallery = false;
-		}
-	}
-
-	function onFileChange(fileList, fromGallery = false) {
-		const file = fileList?.[0] || null;
-		if (galleryId && file && !fromGallery) {
-			galleryRequest?.abort();
-			clearGalleryImport();
-			galleryId = "";
-		}
-		fileError = "";
-		selectedFile = file;
-		selectedFileInfo = null;
-		errorMessage = "";
-		successMessage = "";
-		conversionMeta = null;
-		revokeDownloadUrl();
-		revokeSourcePreviewUrl();
-
-		if (!selectedFile) {
-			return;
-		}
-
-		if ((isAtlasBundleWorkflow || workflow === "icon_sheet" || workflow === "sv") && (!atlasExportName || atlasExportName === "IconAtlas")) {
-			atlasExportName = `${baseFileName(selectedFile.name)}_IconAtlas`;
-		}
-
-		void readPngDimensions(file)
-			.then((dimensions) => {
-				if (selectedFile !== file) return;
-				selectedFileInfo = dimensions;
-				sourcePreviewUrl = URL.createObjectURL(file);
-			})
-			.catch((error) => {
-				if (selectedFile === file) fileError = error?.message || "Could not read the PNG header.";
-			});
-	}
-
-	function onDropzoneDragEnter(event) {
-		event.preventDefault();
-		isDragOver = true;
-	}
-
-	function onDropzoneDragOver(event) {
-		event.preventDefault();
-		isDragOver = true;
-	}
-
-	function onDropzoneDragLeave(event) {
-		event.preventDefault();
-		const nextTarget = event.relatedTarget;
-		if (nextTarget && event.currentTarget?.contains?.(nextTarget)) {
-			return;
-		}
-		isDragOver = false;
-	}
-
-	function onDropzoneDrop(event) {
-		event.preventDefault();
-		isDragOver = false;
-		onFileChange(event.dataTransfer?.files || null);
-	}
-
-	function revokeDownloadUrl() {
-		if (downloadUrl) {
-			URL.revokeObjectURL(downloadUrl);
-			downloadUrl = "";
-			downloadName = "";
-		}
-	}
-
-	function triggerDownload(url, filename) {
-		if (typeof document === "undefined" || !url) {
-			return;
-		}
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = filename || "converted.dds";
-		link.style.display = "none";
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-	}
-
-	function revokeSourcePreviewUrl() {
-		if (sourcePreviewUrl) {
-			URL.revokeObjectURL(sourcePreviewUrl);
-			sourcePreviewUrl = "";
-		}
-	}
-
-	function backendAssetType() {
-		return workflowConfig.backendAssetType || "ui";
-	}
-
-	function activePresetSummary() {
-		if (workflow === "screen" && activeScreenPreset) {
-			return activeScreenPreset.label;
-		}
-		if (workflow === "sv" && activeSvPreset) {
-			return activeSvPreset.label;
-		}
-		if (workflow === "icon_sheet" && activeIconPreset) {
-			return activeIconPreset.label;
-		}
-		if (isAtlasBundleWorkflow && showBundlePreset && activeAtlasPreset) {
-			return activeAtlasPreset.label;
-		}
-		return workflowConfig.label;
-	}
-
-	function sanitizeExportBase(value) {
-		const normalized = String(value || "")
-			.replace(/\.[^.]+$/, "")
-			.replace(/[^a-z0-9._-]+/gi, "-")
-			.replace(/^-+|-+$/g, "");
-		return normalized || "IconAtlas";
-	}
-
-	function baseFileName(filename) {
-		const raw =
-			String(filename || "texture.png")
-				.replace(/\\/g, "/")
-				.split("/")
-				.pop() || "texture.png";
-		return raw.replace(/\.[^.]+$/, "") || "texture";
-	}
-
-	async function convertToDds() {
-		if (convertDisabledReason) return;
-		const request = new AbortController();
-		activeRequest = request;
-		busy = true;
-		errorMessage = "";
-		successMessage = "";
-
-		try {
-			const form = new FormData();
-			form.append("file", selectedFile, selectedFile.name);
-			form.append("assetType", backendAssetType());
-			const workflowForRequest = workflow === "icon_sheet" || isAtlasBundleWorkflow ? "icon_bundle" : workflow;
-			form.append("compressionFormat", workflow === "icon_sheet" ? "RGBA8" : activeCompression);
-			form.append("workflow", workflowForRequest);
-			form.append("preset", activePresetSummary());
-			form.append("encoderBackend", effectiveEncoderBackend);
-			if (expectedDimensions) {
-				form.append("targetWidth", String(expectedDimensions.width));
-				form.append("targetHeight", String(expectedDimensions.height));
-			}
-
-			if (workflow === "icon_sheet") {
-				form.append("selectedSizes", iconSizeOptions.join(","));
-				if (activeIconMipmapSizes.length) {
-					form.append("mipmapSizes", activeIconMipmapSizes.join(","));
-				}
-				form.append("currentIconSize", String(ICON_SOURCE_SIZE));
-				form.append("nativeOutputMode", "rgba8");
-				form.append("nativeQuality", String(ICON_BUNDLE_ENCODER_PRESET.nativeQuality));
-				form.append("resampleMode", ICON_BUNDLE_ENCODER_PRESET.resampleMode);
-				form.append("alphaAware", ICON_BUNDLE_ENCODER_PRESET.alphaAware ? "1" : "0");
-				form.append("sharpenAmount", String(ICON_BUNDLE_ENCODER_PRESET.sharpenAmount));
-				form.append("preBlurAmount", String(ICON_BUNDLE_ENCODER_PRESET.preBlurAmount));
-				form.append("colorBoost", String(ICON_BUNDLE_ENCODER_PRESET.colorBoost));
-				form.append("ditherAmount", String(ICON_BUNDLE_ENCODER_PRESET.ditherAmount));
-				form.append("alphaSmoothAmount", String(ICON_BUNDLE_ENCODER_PRESET.alphaSmoothAmount));
-				form.append("detailBoost", String(ICON_BUNDLE_ENCODER_PRESET.detailBoost));
-				form.append("encoderMode", ICON_BUNDLE_ENCODER_PRESET.encoderMode);
-				form.append("colorMetric", ICON_BUNDLE_ENCODER_PRESET.colorMetric);
-				form.append("weightColorByAlpha", ICON_BUNDLE_ENCODER_PRESET.weightColorByAlpha ? "1" : "0");
-				form.append("gridRows", String(iconSheetRows));
-				form.append("gridCols", String(iconSheetCols));
-				form.append("resizeSheet", "1");
-				form.append("exportName", sanitizeExportBase(atlasExportName));
-				form.append("atlasType", "icon");
-				form.append("atlasToken", atlasSqlToken);
-				form.append("filePrefix", atlasFilePrefix);
-			}
-			if (workflow === "sv") {
-				form.append("nativeOutputMode", "rgba8");
-				form.append("nativeQuality", String(ICON_BUNDLE_ENCODER_PRESET.nativeQuality));
-				form.append("colorMetric", ICON_BUNDLE_ENCODER_PRESET.colorMetric);
-				form.append("generateMipmaps", "1");
-				form.append("outputSize", String(activeSvPreset?.size || 256));
-				form.append("filePrefix", atlasFilePrefix);
-				form.append("fileSuffix", activeSvNamingConfig.fileSuffix);
-			}
-
-			if (isAtlasBundleWorkflow) {
-				form.append("selectedSizes", atlasSelectedSizes.join(","));
-				form.append("currentIconSize", String(activeBundleSourceSize));
-				form.append("gridRows", String(atlasRows));
-				form.append("gridCols", String(atlasCols));
-				form.append("resizeSheet", "1");
-				form.append("nativeOutputMode", activeNativeOutputMode);
-				form.append("nativeQuality", String(ICON_BUNDLE_ENCODER_PRESET.nativeQuality));
-				form.append("resampleMode", ICON_BUNDLE_ENCODER_PRESET.resampleMode);
-				form.append("alphaAware", ICON_BUNDLE_ENCODER_PRESET.alphaAware ? "1" : "0");
-				form.append("sharpenAmount", String(ICON_BUNDLE_ENCODER_PRESET.sharpenAmount));
-				form.append("preBlurAmount", String(ICON_BUNDLE_ENCODER_PRESET.preBlurAmount));
-				form.append("colorBoost", String(ICON_BUNDLE_ENCODER_PRESET.colorBoost));
-				form.append("ditherAmount", String(ICON_BUNDLE_ENCODER_PRESET.ditherAmount));
-				form.append("alphaSmoothAmount", String(ICON_BUNDLE_ENCODER_PRESET.alphaSmoothAmount));
-				form.append("detailBoost", String(ICON_BUNDLE_ENCODER_PRESET.detailBoost));
-				form.append("encoderMode", ICON_BUNDLE_ENCODER_PRESET.encoderMode);
-				form.append("colorMetric", ICON_BUNDLE_ENCODER_PRESET.colorMetric);
-				form.append("weightColorByAlpha", ICON_BUNDLE_ENCODER_PRESET.weightColorByAlpha ? "1" : "0");
-				form.append("exportName", sanitizeExportBase(atlasExportName));
-				form.append("atlasType", activeBundleAtlasType);
-				form.append("atlasToken", atlasSqlToken);
-				form.append("filePrefix", atlasFilePrefix);
-			}
-
-			const format = form.get("compressionFormat");
-			const ddsName = atlasPreviewFileNames[0] || buildFallbackName(selectedFile.name, workflow === "screen" ? "RGBA8" : format);
-			const zipName = `${atlasFilePrefix}_${activeSqlAtlasConfig?.fileSuffix || "IconAtlas"}_bundle.zip`;
-			const unitFlag = isAtlasBundleWorkflow && activeBundleAtlasType === "unit_flag";
-			const strategicType = unitFlag ? strategicViewTypeInput.trim() : "";
-			const sqlRows = activeWorkflowSizes.map((size, index) => ({
-				atlas: atlasSqlName,
-				iconSize: size,
-				filename: atlasPreviewFileNames[index],
-				iconsPerRow: Number(form.get("gridCols") || 1),
-				iconsPerColumn: Number(form.get("gridRows") || 1),
-				strategicViewType: strategicType,
-				strategicTileType: unitFlag ? String(strategicTileTypeInput || "Unit").trim() : "",
-				strategicAsset: strategicType ? buildAtlasDdsFilename({ filePrefix: atlasFilePrefix, fileSuffix: BUNDLE_ATLAS_TYPES.unit_flag.fileSuffix, size: 128 }) : "",
-			}));
-
-			const response = await fetch(CONVERTER_ENDPOINT, {
-				method: "POST",
-				body: form,
-				signal: request.signal,
-			});
-
-			if (!response.ok) {
-				const body = await response.text();
-				let message = "";
-				try {
-					message = JSON.parse(body)?.error;
-				} catch {
-					if (response.headers.get("content-type")?.startsWith("text/plain")) message = body.trim().slice(0, 300);
-				}
-				throw new Error(message || `Conversion failed (${response.status}).`);
-			}
-
-			const blob = await response.blob();
-			const contentDisposition = response.headers.get("content-disposition") || "";
-			if (request.signal.aborted) return;
-			const zipped = blob.type.split(";")[0] === "application/zip";
-			const suggestedName = parseDownloadName(contentDisposition) || (zipped ? zipName : ddsName);
-
-			revokeDownloadUrl();
-			downloadUrl = URL.createObjectURL(blob);
-			downloadName = suggestedName;
-			triggerDownload(downloadUrl, downloadName);
-			conversionMeta = {
-				sourceWidth: response.headers.get("x-source-width") || "",
-				sourceHeight: response.headers.get("x-source-height") || "",
-				outputWidth: response.headers.get("x-output-width") || "",
-				outputHeight: response.headers.get("x-output-height") || "",
-				format: response.headers.get("x-compression-format") || format,
-				sizeBytes: blob.size,
-				bundleCount: response.headers.get("x-bundle-count") || "",
-				resampleMode: response.headers.get("x-resample-mode") || "",
-				alphaAware: response.headers.get("x-alpha-aware") || "",
-				preBlurAmount: response.headers.get("x-pre-blur-amount") || "",
-				ditherAmount: response.headers.get("x-dither-amount") || "",
-				alphaSmoothAmount: response.headers.get("x-alpha-smooth-amount") || "",
-				encoderMode: response.headers.get("x-encoder-mode") || "",
-				colorMetric: response.headers.get("x-color-metric") || "",
-				encoderBackend: response.headers.get("x-encoder-backend") || "",
-				nativeQuality: response.headers.get("x-native-quality") || "",
-				nativeOutputMode: response.headers.get("x-native-output-mode") || "",
-				mipmapSizes: response.headers.get("x-mipmap-sizes") || "",
-				mipmapEnabled: response.headers.get("x-mipmap-enabled") || "",
-			};
-
-			if (sqlRows.length) mergeSqlHistory(sqlRows);
-			successMessage = zipped
-				? `Bundle generated with ${conversionMeta.bundleCount || sqlRows.length} DDS sheets.`
-				: `${suggestedName} generated successfully.`;
-		} catch (error) {
-			if (!request.signal.aborted) errorMessage = error?.message || "Unable to convert PNG to DDS.";
-		} finally {
-			if (activeRequest === request) {
-				activeRequest = null;
-				busy = false;
-			}
-		}
-	}
-
-	function parseDownloadName(contentDisposition) {
-		const match = /filename=\"?([^\";]+)\"?/i.exec(String(contentDisposition || ""));
-		return match?.[1] ? String(match[1]).trim() : "";
-	}
-
-	function buildFallbackName(sourceName, format) {
-		const base = baseFileName(sourceName);
-		return `${base}.${String(format || "dds").toLowerCase()}.dds`;
-	}
-
-	function formatBytes(bytes) {
-		const value = Number(bytes || 0);
-		if (!Number.isFinite(value) || value <= 0) {
-			return "0 B";
-		}
-		if (value < 1024) {
-			return `${value} B`;
-		}
-		const kb = value / 1024;
-		if (kb < 1024) {
-			return `${kb.toFixed(1)} KB`;
-		}
-		const mb = kb / 1024;
-		return `${mb.toFixed(2)} MB`;
-	}
+	import { pageShortcuts } from "../utils/shortcuts.js";
+  import ArrowUpRight from "./ArrowUpRight.svelte";
+  import { onDestroy, onMount } from "svelte";
+  import { followSection } from "../utils/sectionNavigation.js";
+  import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
+  import { ddsConverterLinks } from "../data/artToolLinks.js";
+  import { get } from "svelte/store";
+  import { ddsPreferences, syncDdsPreferences } from "../stores/toolPreferences.js";
+  import { clearGalleryImport, galleryImportId, loadGalleryFile } from "../utils/galleryTools.js";
+  import { readPngDimensions } from "../utils/ddsInput.js";
+  import { buildDdsSql } from "../utils/ddsSql.js";
+  import { checkEncoder, convertPng, batchArchive, download } from "../utils/ddsConversion.js";
+  import { readDdsImport, openScreenPreview, openArtGenerator, ddsPreviewTarget } from "../utils/ddsHandoff.js";
+  import { workflows, settingsFor, initialSettings, planExport, suggestedSettings, sourceName, gallerySettings, dimensions, bytes } from "../utils/ddsWorkflows.js";
+  import DdsArtworkPreview from "./DdsArtworkPreview.svelte";
+  import DdsControls from "./DdsControls.svelte";
+  import DdsSetups from "./DdsSetups.svelte";
+  import DdsSqlPanel from "./DdsSqlPanel.svelte";
+  import DdsStockReference from "./DdsStockReference.svelte";
+
+  let serial = 0;
+  let inspections = Promise.resolve();
+  function entry(settings, file = null, name = "", manual = false) {
+    return {id:++serial, file, settings, name:name || (file ? sourceName(file.name) : ""), manual,
+      info:null, src:"", problem:"", error:"", version:0, result:null};
+  }
+  function startingSettings() {
+    return initialSettings(get(ddsPreferences), typeof window === "undefined" ? "" : location.search);
+  }
+  let draft = $state(entry(startingSettings()));
+  let jobs = $state([]);
+  let selected = $state(null);
+  let encoder = $state("checking");
+  let analysis = $state.raw(null);
+  let session = $state.raw(null);
+  let running = $state(null);
+  let progress = $state(0);
+  let packing = $state(false);
+  let message = $state("");
+  let problem = $state("");
+  let dragging = $state(false);
+  let importing = $state(false);
+  let shortcuts = $state(false);
+  let conflicts = $state(0);
+  let picker, sqlPanel, probe, importRequest, replace = false, disposed = false;
+
+  function item(job) {
+    const plan = planExport(job, encoder);
+    const reason = !job.file ? "Choose a PNG to start." : job.problem || (!job.info ? "Checking PNG…" : plan.issues[0] || plan.serviceIssue);
+    const completed = job.result?.version === job.version;
+    return {job, plan, reason, completed};
+  }
+  const queue = $derived(jobs.map(item));
+  const active = $derived(queue.find(i => i.job.id === selected) || queue[0] || item(draft));
+  const job = $derived(active.job);
+  const plan = $derived(active.plan);
+  const settings = $derived(job.settings);
+  const suggestions = $derived(suggestedSettings(job.info, settings));
+  const results = $derived(queue.filter(i => i.completed).map(i => i.job.result));
+  const batchRows = $derived(results.flatMap(r => r.rows));
+  const rows = $derived(job.info && !plan.issues.length ? plan.sqlRows : []);
+  const previewRows = $derived(queue.flatMap(i => i.job.info && !i.plan.issues.length ? i.plan.sqlRows : []));
+  const ready = $derived(queue.filter(i => !i.reason && !i.completed && !i.job.error && i.job.id !== running));
+  const duplicates = $derived.by(() => {
+    const names = new Set(), duplicate = new Set();
+    for (const i of queue) {
+      if (i.reason && !i.completed) continue;
+      for (const file of i.plan.files) {
+        const key = file.filename.toLowerCase();
+        if (names.has(key)) duplicate.add(key);
+        names.add(key);
+      }
+    }
+    return duplicate;
+  });
+  const busy = $derived(Boolean(session) || packing);
+  const preview = $derived(job.info && !plan.mismatch && plan.validGrid && ddsPreviewTarget(settings.workflow,settings.preset,settings.cols,settings.rows));
+  const suggestion = $derived(plan.mismatch && suggestions.length === 1 ? suggestions[0] : null);
+  const hasGrid = $derived(Boolean(plan.grid) && !plan.spec.single);
+  const validSetup = $derived(plan.validGrid && plan.files.length >= (plan.spec.minimum || 1));
+  const conversionAction = $derived(job.error ? "Retry conversion" : plan.files.length > 1 ? "Generate " + plan.files.length + " DDS files" : "Convert to DDS");
+
+  function saveSettings(s) {
+    const actual = settingsFor(s.workflow,s);
+    if (actual.sizes.length < (workflows[s.workflow].minimum || 1) && workflows[s.workflow].cell) return;
+    const byWorkflow = {...get(ddsPreferences).byWorkflow, [s.workflow]:actual};
+    const shared = {workflow:s.workflow, byWorkflow};
+    if (workflows[s.workflow].cell) Object.assign(shared, {selectedAtlasPresetId:s.preset || "mixed-core",
+      atlasRows:s.rows, atlasCols:s.cols, atlasSelectedSizes:[...s.sizes]});
+    syncDdsPreferences(shared);
+  }
+  function cancel() {
+    if (!session) return;
+    session.controller.abort();
+    running = null;
+    session = null;
+    message = "Conversion cancelled. Completed files are still available.";
+  }
+  function edit(target, patch) {
+    if (session?.ids.includes(target.id)) cancel();
+    Object.assign(target, patch);
+    target.version++;
+    target.error = "";
+    problem = "";
+  }
+  function changeSettings(next) {
+    message = "";
+    if (next.workflow !== settings.workflow || next.preset !== settings.preset) {
+      const url = new URL(location.href);
+      url.searchParams.set("workflow", next.workflow);
+      if (next.preset) url.searchParams.set("preset", next.preset);
+      else url.searchParams.delete("preset");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    edit(job, {settings:next});
+    if (planExport(job,encoder).validGrid) saveSettings(next);
+  }
+  function workflow(id) {
+    changeSettings(settingsFor(id, get(ddsPreferences).byWorkflow?.[id]));
+  }
+  function applyChoice(choice) {
+    const id = choice.workflow;
+    const saved = settings.workflow === id ? settings : get(ddsPreferences).byWorkflow?.[id];
+    const next = {...saved,...choice};
+    if (choice.preset && choice.preset !== saved?.preset) delete next.sizes;
+    changeSettings(settingsFor(id, next));
+    message = active.reason ? "" : "Applied " + choice.label + ".";
+  }
+  function setName(value) {
+    message = "";
+    edit(job,{ name:value ?? (job.file ? sourceName(job.file.name) : ""), manual:value !== null });
+  }
+  function applyAll() {
+    for (const target of jobs) if (target.id !== job.id) edit(target, {settings:settingsFor(settings.workflow,settings)});
+    message = "Applied settings to " + jobs.length + " files. Export names are unchanged.";
+  }
+
+  function release(target) {
+    if (target.src) URL.revokeObjectURL(target.src);
+    if (target.result) URL.revokeObjectURL(target.result.url);
+  }
+  function remove(target) {
+    if (busy) return;
+    const idx = jobs.findIndex(i => i.id === target.id);
+    if (idx < 0) return;
+    release(target);
+    jobs.splice(idx,1);
+    if (!jobs.length) draft = entry(target.settings);
+    if (selected === target.id) selected = jobs[Math.min(idx, jobs.length-1)]?.id;
+    problem = message = "";
+  }
+  async function inspect(id,file) {
+    if (disposed || !jobs.some(j => j.id === id)) return;
+    let src;
+    try {
+      const info = await readPngDimensions(file);
+      // A valid IHDR alone doesn't guarantee a readable PNG.
+      const image = new Image();
+      src = URL.createObjectURL(file);
+      image.src = src;
+      await image.decode();
+      const target = jobs.find(j => j.id === id);
+      if (!target || disposed) return;
+      target.info = info;
+      target.src = src;
+      src = null;
+    } catch (error) {
+      const target = jobs.find(j => j.id === id);
+      if (target && !disposed) target.problem = src ? "Couldn’t decode this PNG. Replace it with a readable file." : error.message;
+    } finally {
+      if (src) URL.revokeObjectURL(src);
+    }
+  }
+  function addFiles(items, replacing = false) {
+    if (disposed || !items.length || busy) return;
+    message = problem = "";
+    const current = job;
+    const index = jobs.findIndex(j => j.id === current.id);
+    const created = items.map((input,i) => {
+      const {file} = input;
+      const keepName = i === 0 && (replacing || !current.file) && current.manual;
+      const config = input.workflow ? settingsFor(input.workflow, input) : current.settings;
+      return entry(config, file, input.name || (keepName ? current.name : ""), keepName);
+    });
+    if (replacing && index >= 0) {
+      release(current);
+      jobs.splice(index,1,...created);
+    } else jobs.push(...created);
+    selected = created[0].id;
+    // Limit simultaneous full-size decodes when a folder of large sheets is dropped.
+    for (const next of created) inspections = inspections.then(() => inspect(next.id,next.file));
+  }
+  function choose(mode = false) {
+    replace = mode;
+    picker.click();
+  }
+  function onInput(event) {
+    const files = [...event.currentTarget.files];
+    event.currentTarget.value = "";
+    addFiles(files.map(file => ({file})), replace);
+    replace = false;
+  }
+  function drop(event) {
+    dragging = false;
+    if (!event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    if (importing || busy) return;
+    addFiles([...event.dataTransfer.files].map(file => ({file})));
+  }
+  function paste(event) {
+    if (event.defaultPrevented || busy || importing || document.querySelector("dialog[open]")) return;
+    const files = [...(event.clipboardData?.files || [])];
+    if (!files.length) return;
+    event.preventDefault();
+    addFiles(files.map(file => ({file})));
+  }
+  function keydown(event) {
+    if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+    if (event.key === "Escape") { shortcuts = false; cancel(); return; }
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      if (!busy && !active.reason) void convert([active]);
+    } else if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.target.closest?.("input,textarea,select,[contenteditable]")) {
+      if (event.key === "?" && !event.repeat) shortcuts = !shortcuts;
+      if (!event.repeat && event.key.toLowerCase() === "o" && !busy && !importing) {event.preventDefault(); choose();}
+    }
+  }
+
+  async function reconnect() {
+    probe?.abort();
+    probe = new AbortController();
+    const signal = probe.signal;
+    encoder = "checking";
+    const controller = probe;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try { encoder = await checkEncoder(signal); }
+    catch { if (signal === probe.signal) encoder = "failed"; }
+    finally { clearTimeout(timeout); }
+  }
+  async function loadImport() {
+    const gallery = galleryImportId();
+    if (!gallery && !location.hash.startsWith("#dds-icons=")) return;
+    importing = true;
+    importRequest = new AbortController();
+    try {
+      if (gallery) {
+        const {entry:stock,file} = await loadGalleryFile(gallery,importRequest.signal);
+        if (disposed) return;
+        addFiles([{file,...(gallerySettings(stock) || {workflow:"ui"})}]);
+        clearGalleryImport();
+      } else {
+        const imports = await readDdsImport();
+        if (imports?.length) addFiles(imports);
+      }
+    } catch (error) { if (!disposed) problem = error.message; }
+    finally { importing = false; }
+  }
+  function restoreWorkflow() {
+    if (location.pathname !== "/dds-converter" || importing || busy) return;
+    if (!jobs.length) {
+      draft.settings = startingSettings();
+      return;
+    }
+    // A search for a preset applies to the selected file only. Keep the rest of the batch intact.
+    const params = new URLSearchParams(location.search);
+    const workflow = params.get("workflow");
+    if (!Object.hasOwn(workflows, workflow)) return;
+    const next = startingSettings();
+    if (workflow === settings.workflow && (!params.has("preset") || next.preset === settings.preset)) return;
+    edit(job, {settings: next});
+  }
+  onMount(() => { void reconnect(); void loadImport(); });
+  onDestroy(() => {
+    disposed = true;
+    probe?.abort();
+    importRequest?.abort();
+    session?.controller.abort();
+    jobs.forEach(release);
+  });
+
+  async function convert(items, batch = false) {
+    if (busy || !items.length || items.some(i => i.reason)) return;
+    message = problem = "";
+    const run = {ids:items.map(i => i.job.id), controller:new AbortController()};
+    session = run;
+    const signal = run.controller.signal;
+    progress = 0;
+    let failures = 0;
+    for (const {job:target, plan:output} of items) {
+      if (signal.aborted) return;
+      running = target.id;
+      target.error = "";
+      try {
+        const result = await convertPng(target,output,signal);
+        if (signal.aborted) return;
+        const url = URL.createObjectURL(result.blob);
+        if (target.result) URL.revokeObjectURL(target.result.url);
+        target.result = {...result,url,version:target.version};
+        sqlPanel?.saveRows(result.rows);
+        if (!batch) download(url,result.name);
+      } catch (error) {
+        if (signal.aborted) return;
+        target.error = error.message || "Couldn’t convert this file. Try again.";
+        failures++;
+      }
+      progress++;
+    }
+    session = null;
+    running = null;
+    if (batch) {
+      message = (items.length-failures) + " converted" + (failures ? " · " + failures + " failed. Select a failed file to retry." : ".");
+      if (results.length && !failures) await downloadBatch();
+    }
+  }
+  async function downloadBatch() {
+    if (!results.length || busy) return;
+    packing = true;
+    problem = "";
+    try {
+      const archive = await batchArchive(results,buildDdsSql(batchRows));
+      if (disposed) return;
+      const url = URL.createObjectURL(archive);
+      download(url,"Civ5_DDS.zip");
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (error) { problem = error.message; }
+    finally { packing = false; }
+  }
+  function status(i) {
+    if (running === i.job.id) return "Converting…";
+    if (i.job.error || i.job.problem) return "Failed";
+    if (i.completed) return "Done";
+    if (!i.job.info) return "Checking…";
+    if (i.reason) return "Needs attention";
+    return "Ready";
+  }
+  async function send(action) {
+    problem = "";
+    try { await action(); } catch(error) { problem = error.message; }
+  }
 </script>
 
-<section class="dds-page themed-controls stack">
-	<header class="hero dds-hero">
-		<h1>PNG to DDS Converter</h1>
-		<p>Choose a workflow and export Civ5-ready DDS outputs.</p>
-	</header>
+<svelte:window onpopstate={restoreWorkflow} onpaste={paste} onkeydown={keydown}
+  ondragover={e => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); dragging = true; } }}
+  ondragleave={e => {if (!e.relatedTarget) dragging = false;}}
+  ondrop={drop} />
 
-	<section class="dds-panel stack">
-		<IconAtlasPlaceholderGenerator />
+<section use:followSection={"workflow"} class="dds-page themed-controls" class:dragging>
+  <header class="top split">
+    <div class="page-header">
+      <h1>PNG to DDS Converter</h1>
+      <p>Prepare Civilization V textures, icon atlases and SQL registrations.</p>
+    </div>
+    <div class="actions">
+      <DdsStockReference {encoder} onApply={applyChoice} />
+      <DdsSetups {settings} valid={validSetup} onLoad={changeSettings} />
+      <button type="button" aria-label="Keyboard shortcuts" aria-expanded={shortcuts} onclick={() => shortcuts = !shortcuts}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
+      </button>
+    </div>
+  </header>
+  {#if shortcuts}
+    <div class="card actions shortcuts">
+      {#each pageShortcuts["/dds-converter"] as [key, description]}
+        <span><kbd>{key}</kbd> {description}</span>
+      {/each}
+    </div>
+  {/if}
 
-		<section class="dds-section">
-			<div class="section-head section-head-tight">
-				<h2 class="dds-section-title">1. Configure Workflow</h2>
-				<p class="dds-section-copy">Choose workflow, atlas settings, and output options.</p>
-			</div>
-			<div class="dds-form-grid">
-				<label>
-					Workflow
-					<select value={workflow} disabled={loadingGallery} onchange={(event) => onWorkflowChange(event.currentTarget.value)}>
-						{#each Object.entries(WORKFLOWS) as [workflowId, config] (workflowId)}
-							<option value={workflowId}>{config.label}</option>
-						{/each}
-					</select>
-				</label>
+  {#if queue.length > 1}
+    <section class="card queue" aria-label="File queue">
+      <div class="split">
+        <h2>Queue <span>{jobs.length} files · {results.length} done · {ready.length} ready</span></h2>
+        <div class="actions compact">
+          <button type="button" disabled={busy || !validSetup} onclick={applyAll}>Apply settings to all</button>
+          {#if results.length}
+            <button type="button" disabled={busy} onclick={downloadBatch}>Download completed ZIP ({results.length})</button>
+          {/if}
+        </div>
+      </div>
+      <div class="files">
+        {#each queue as i (i.job.id)}
+          <button type="button" aria-pressed={i.job.id === job.id} onclick={() => { selected = i.job.id; message = problem = ""; }}>
+            {#if i.job.src}<img src={i.job.src} alt="" />{/if}
+            <span class="file-data"><strong>{i.job.file.name}</strong>
+              <span class:warn={i.job.error || i.reason} class:success={i.completed}>
+                {status(i)}{i.job.info ? " · " + dimensions(i.job.info) : ""}
+              </span>
+            </span>
+          </button>
+        {/each}
+      </div>
+      {#if duplicates.size}
+        <p class="warn">Two files would produce {Array.from(duplicates)[0]}. Rename one export to combine them in a ZIP.</p>
+      {/if}
+    </section>
+  {/if}
 
-				{#if workflow === "screen"}
-					<label>
-						Screen Type
-						<select value={activeScreenPreset?.id || ""} onchange={(event) => (selectedScreenPresetId = event.currentTarget.value)}>
-							{#each SCREEN_PRESETS as preset (preset.id)}
-								<option value={preset.id}>{preset.label} ({preset.width}x{preset.height}){recommendedPreset?.id === preset.id ? " (recommended)" : ""}</option>
-							{/each}
-						</select>
-					</label>
-				{/if}
+  <div class="workspace">
+    <section class="card source" aria-label="Source artwork">
+      <div class="split">
+        <h2>Source PNG</h2>
+        {#if job.file}
+          <div class="actions compact">
+            <button type="button" disabled={busy} onclick={() => choose(true)}>Replace</button>
+            <button type="button" disabled={busy} onclick={() => remove(job)}>Remove</button>
+            <button type="button" disabled={busy} onclick={() => choose()}>+ Add files</button>
+          </div>
+        {:else}
+          <span class="dds-note">Single or batch</span>
+        {/if}
+      </div>
+      <div class="dds-file-dropzone" class:hasFile={job.file}>
+        <input type="file" accept="image/png,.png" multiple bind:this={picker} onchange={onInput} aria-label="Upload PNG files" hidden />
+        {#if !job.file}
+          <button type="button" class="drop" disabled={importing} onclick={() => choose()}>
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <rect x="5" y="10" width="46" height="41" rx="6" />
+              <circle cx="18" cy="23" r="4" />
+              <path d="m6 44 13-12 8 7 11-13 12 12" />
+              <circle cx="48" cy="46" r="13" fill="var(--surface-ui-panel)" />
+              <path d="M48 40v12m-6-6h12"/>
+            </svg>
+            <strong>{importing ? "Loading artwork…" : dragging ? "Drop to add files" : "Drop PNG files here"}</strong>
+            <span class="dds-note">or paste from the clipboard</span>
+            <span class="browse">Choose PNGs</span>
+            <span class="dds-note">{#if plan.expected}{dimensions(plan.expected)} px · {/if}20 MiB max per PNG</span>
+          </button>
+        {:else}
+          <div class="split">
+            <strong class="filename">{job.file.name}</strong>
+            <span class="dds-note">{job.info ? dimensions(job.info) + " px · " : ""}{bytes(job.file.size)}{analysis ? (analysis.alpha ? " · Transparent" : " · Opaque") : ""}</span>
+          </div>
+          {#if job.problem}<p class="warn" role="alert">{job.problem}</p>
+          {:else if !job.info}<p>Checking PNG…</p>{/if}
+        {/if}
+      </div>
+      <DdsArtworkPreview src={job.src} width={job.info?.width} height={job.info?.height}
+        grid={plan.validGrid ? plan.grid : null} sizes={settings.sizes} showTemplate={settings.workflow === "icon_bundle" && plan.validGrid}
+        onGrid={patch => changeSettings({...settings,...patch})} onAnalysis={value => analysis = value} />
+      {#if preview}
+        <button type="button" class="preview-link" onclick={() => send(() => openScreenPreview(job.file,preview.screenId,preview.fieldKey))}>Preview in UI Screen Helper <ArrowUpRight /></button>
+      {/if}
+      {#if settings.workflow === "religion_alpha_bundle"}
+        <a class="context" href="/religion-support" target="_blank" rel="noreferrer">Religion support <ArrowUpRight /></a>
+      {/if}
+    </section>
 
-				{#if workflow === "sv"}
-					<label>
-						SV Type
-						<select value={activeSvPreset?.id || ""} onchange={(event) => (selectedSvPresetId = event.currentTarget.value)}>
-							{#each SV_PRESETS as preset (preset.id)}
-								<option value={preset.id}>{preset.label} ({preset.size}x{preset.size}){recommendedPreset?.id === preset.id ? " (recommended)" : ""}</option>
-							{/each}
-						</select>
-					</label>
-				{/if}
+    <section class="card config" data-section={settings.workflow} tabindex="-1" aria-label="Configure conversion">
+      {#if job.info && suggestions.length}
+        <div class="suggestions">
+          <strong>{plan.mismatch ? "Matches for " + dimensions(job.info) : "Other matches"}</strong>
+          {#each suggestions as choice}
+            <button type="button" onclick={() => applyChoice(choice)}>Use {choice.label}</button>
+          {/each}
+        </div>
+      {/if}
+      <DdsControls {job} {plan} onSettings={changeSettings} onWorkflow={workflow} onName={setName} />
+      <section class="checks" aria-label="Conversion checks">
+        <div class="split"><h2>Conversion checks</h2>
+          {#if encoder === "failed" || encoder === "fallback" && plan.spec.native}
+            <button type="button" disabled={busy} onclick={reconnect}>Reconnect encoder</button>
+          {/if}
+        </div>
+        <div class="checks-list">
+          {#if plan.expected}
+            <span class:ok={job.info && !plan.mismatch} class:warn={plan.mismatch}>{job.info && !plan.mismatch ? "PNG matches" : "Required PNG"} · {dimensions(plan.expected)} px</span>
+          {:else if job.info}<span class="ok">PNG verified</span>{/if}
+          {#if hasGrid && plan.validGrid && !plan.mismatch}
+            <span class:ok={job.info}>{settings.cols} × {settings.rows} grid · {settings.cols * settings.rows} {settings.cols * settings.rows === 1 ? "slot" : "slots"}</span>
+          {/if}
+          {#if plan.grid && plan.files.length}
+            <span class:ok={plan.files.length >= (plan.spec.minimum || 1)}>{plan.files.length} {plan.files.length === 1 ? "size" : "sizes"} selected</span>
+          {/if}
+          {#if analysis?.alpha}<span class="ok">Transparency detected</span>{/if}
+          {#if encoder === "native"}<span class="ok">Native encoder ready</span>
+          {:else if encoder === "fallback" && !plan.spec.native}<span class="ok">Compatibility encoder · {plan.format}</span>
+            <button class="text-button" type="button" disabled={busy} onclick={reconnect}>Check native encoder</button>
+          {/if}
+        </div>
+        {#each plan.issues as issue}<p class="warn">{issue}</p>{/each}
+        {#if plan.serviceIssue}<p class:warn={encoder !== "checking"}>{plan.serviceIssue}</p>{/if}
+        {#if analysis && !analysis.alpha && settings.workflow.endsWith("_alpha_bundle")}
+          <p class="warn">This mask is opaque. Check the alpha channel before converting.</p>
+        {/if}
+        {#if analysis?.empty.length}
+          <p>Empty cells · {analysis.empty.slice(0,16).join(", ")}{analysis.empty.length > 16 ? " and " + (analysis.empty.length-16) + " more" : ""}</p>
+        {/if}
+        {#if analysis?.crossings.length}
+          <p class="warn">Artwork touches across cell edges. Check PortraitIndex {analysis.crossings.slice(0,12).join(", ")}{analysis.crossings.length > 12 ? "…" : ""}.</p>
+        {/if}
+        {#if conflicts}<p class="warn">Review {conflicts} atlas {conflicts === 1 ? "conflict" : "conflicts"} in SQL below.</p>{/if}
+      </section>
+    </section>
+  </div>
 
-				{#if workflow === "icon_sheet"}
-					<label>
-						Icon Class
-						<select value={activeIconPreset?.id || ""} onchange={(event) => (selectedIconPresetId = event.currentTarget.value)}>
-							{#each ICON_PRESETS as preset (preset.id)}
-								<option value={preset.id}>{preset.label}</option>
-							{/each}
-						</select>
-					</label>
-				{/if}
+  {#if job.result}
+    {@const result = job.result}
+    <section class="card result" aria-label="Conversion result">
+      <div class="split">
+        <div class="result-label">
+          <strong class:success={active.completed}>{active.completed ? "Conversion complete" : "Previous export · settings changed"}</strong>
+          <div class="filename">{result.name} · {bytes(result.blob.size)} · {result.format} · {result.files.length} DDS {result.files.length === 1 ? "file" : "files"}</div>
+        </div>
+        <div class="actions">
+          <a class:dds-download={active.completed} href={result.url} download={result.name}>Download again</a>
+          <button type="button" disabled={busy} onclick={() => choose()}>Convert another</button>
+        </div>
+      </div>
+      <details><summary>Conversion details</summary>
+        <div class="dds-meta">{#each result.details as [label,value]}<span>{label}: {value}</span>{/each}</div>
+        {#each result.files as f}<div class="dds-note">{f.filename} · {dimensions(f)} px</div>{/each}
+      </details>
+    </section>
+  {/if}
 
-				{#if isAtlasBundleWorkflow}
-					{#if showBundlePreset}
-						<label>
-							Atlas Preset
-							<select value={activeAtlasPreset?.id || ""} onchange={(event) => onAtlasPresetChange(event.currentTarget.value)}>
-								{#each ICON_ATLAS_PRESETS as preset (preset.id)}
-									<option value={preset.id}>{preset.label}</option>
-								{/each}
-							</select>
-						</label>
-					{/if}
+  <div class="dock">
+    <div aria-live="polite" class="dds-status" id="dds-conversion-status">
+      {#if session}
+        <strong>Converting {jobs.find(j => j.id === running)?.file.name} · {progress+1} of {session.ids.length}</strong>
+        {#if session.ids.length > 1}<progress value={progress} max={session.ids.length}></progress>{:else}<progress></progress>{/if}
+      {:else if packing}<strong>Preparing ZIP…</strong>
+      {:else}
+        <strong class:warn={problem || job.error || job.file && active.reason}>
+          {problem || job.error || message || active.reason || (active.completed ? "Download started" : "Ready to convert")}
+        </strong>
+        {#if plan.files.length}
+          <span>{plan.filename || (plan.files.length > 1 ? "ZIP · " + plan.files.length + " DDS files" : "1 DDS file")} · {plan.format}{plan.mipmaps ? " · mipmaps" : ""}</span>
+        {/if}
+      {/if}
+    </div>
+    <div class="actions">
+      {#if session}<button type="button" onclick={cancel}>Cancel</button>
+      {:else}
+        {#if suggestion && (queue.length <= 1 || !ready.length)}
+          <button type="button" class="apply-suggestion" disabled={busy} onclick={() => applyChoice(suggestion)}>Apply recommended settings</button>
+        {/if}
+        <button type="button" class:primary={queue.length <= 1 || ready.length === 0 || duplicates.size > 0}
+          aria-describedby="dds-conversion-status" disabled={busy || Boolean(active.reason)} onclick={() => convert([active])}>{conversionAction}</button>
+        {#if queue.length > 1 && ready.length}
+          <button type="button" class="primary" disabled={busy || Boolean(duplicates.size)} onclick={() => convert(ready,true)}>Convert ready ({ready.length})</button>
+        {/if}
+      {/if}
+    </div>
+  </div>
 
-					<label>
-						Icons per Row
-						<input type="number" min="1" max="64" step="1" value={String(atlasCols)} oninput={(event) => (atlasColsInput = event.currentTarget.value)} />
-					</label>
-
-					<label>
-						Icons per Column
-						<input type="number" min="1" max="64" step="1" value={String(atlasRows)} oninput={(event) => (atlasRowsInput = event.currentTarget.value)} />
-					</label>
-
-					{#if showBundleSizePicker}
-						<div class="atlas-size-block">
-							<div class="atlas-size-header">
-								<span>Icon Sizes</span>
-								<div class="atlas-size-actions">
-									<button type="button" class="tiny-action" onclick={() => setAllAtlasSizes(true)}>All</button>
-									<button type="button" class="tiny-action" onclick={() => setAllAtlasSizes(false)}>None</button>
-								</div>
-							</div>
-							<div class="atlas-size-grid">
-								{#each activeBundleSizeOptions as size (size)}
-									<label class="atlas-size-check">
-										<input type="checkbox" checked={Boolean(atlasSelectedSizesMap[size])} onchange={(event) => toggleAtlasSize(size, event.currentTarget.checked)} />
-										<span>{size}</span>
-									</label>
-								{/each}
-							</div>
-						</div>
-					{/if}
-				{/if}
-
-				{#if workflow !== "screen" && workflow !== "icon_sheet" && workflow !== "sv" && (!isAtlasBundleWorkflow || activeNativeOutputMode !== "rgba8")}
-					{#if compressionOptions.length > 1}
-						<label>
-							Compression
-							<select value={activeCompression} onchange={(event) => (compressionChoice = event.currentTarget.value)}>
-								{#each compressionOptions as format (format)}
-									<option value={format}>{format}</option>
-								{/each}
-							</select>
-						</label>
-					{:else}
-						<label>
-							Compression
-							<input type="text" value={activeCompression} readonly disabled />
-						</label>
-					{/if}
-				{/if}
-			</div>
-		</section>
-
-		<section class="dds-section">
-			<div class="section-head section-head-tight">
-				<h2 class="dds-section-title">2. Upload PNG</h2>
-				<p class="dds-section-copy">Drop your file here or click to upload.</p>
-			</div>
-			<div class="dds-meta inline half flex-wrap">
-				{#if expectedDimensions}
-					<span>Required PNG: {expectedDimensions.width} x {expectedDimensions.height}</span>
-				{/if}
-			</div>
-			<label
-				class="dds-file-dropzone text-center"
-				class:is-drag-over={isDragOver}
-				ondragenter={onDropzoneDragEnter}
-				ondragover={onDropzoneDragOver}
-				ondragleave={onDropzoneDragLeave}
-				ondrop={onDropzoneDrop}
-			>
-				<span class="dds-file-dropzone-copy">
-					{#if isDragOver}
-						Drop PNG here
-					{:else if loadingGallery}
-						Loading gallery image…
-					{:else if selectedFile}
-						Loaded: {selectedFile.name}
-					{:else}
-						Drag and drop PNG here, or click to Upload
-					{/if}
-				</span>
-				{#if sourcePreviewUrl}
-					<img class="dds-file-preview" src={sourcePreviewUrl} alt="Selected PNG preview" />
-				{/if}
-				<input type="file" accept="image/png" onchange={(event) => onFileChange(event.currentTarget.files)} />
-			</label>
-			<div aria-live="polite">
-				{#if fileError}<p class="dds-warning">{fileError}</p>{/if}
-				{#if hasDimensionMismatch}
-					<p class="dds-warning">
-						Expected {expectedDimensions.width}x{expectedDimensions.height}; uploaded PNG is {selectedFileInfo.width}x{selectedFileInfo.height}. Conversion is blocked until dimensions match.
-						{#if recommendedPreset}
-							Recommended {workflow === "sv" ? "SV Type" : "Screen Type"}: {recommendedPreset.label}.
-						{/if}
-					</p>
-				{/if}
-			</div>
-		</section>
-
-		<section class="dds-section">
-			<div class="section-head section-head-tight">
-				<h2 class="dds-section-title">3. Review and Generate</h2>
-				<p class="dds-section-copy">{workflowConfig.description}</p>
-			</div>
-
-			<div class="dds-meta inline half flex-wrap">
-				{#if isAtlasBundleWorkflow}
-					<span>Selected sizes: {atlasSelectedSizes.join(", ") || "none"}</span>
-				{/if}
-				{#if workflow === "icon_sheet"}
-					<span>Selected sizes: {iconSizeOptions.join(", ") || "none"}</span>
-					{#if activeIconMipmapSizes.length}
-						<span>MipMap sizes: {activeIconMipmapSizes.join(", ")}</span>
-					{/if}
-				{/if}
-				{#if workflow === "sv" && activeSvPreset}
-					<span>SV size: {activeSvPreset.size}</span>
-					<span>MipMap</span>
-				{/if}
-				{#if selectedFileInfo}
-					<span>Uploaded PNG: {selectedFileInfo.width} x {selectedFileInfo.height}</span>
-				{/if}
-			</div>
-
-			{#if sqlWorkflowEnabled}
-				<div class="dds-preview-block overflow-hidden">
-					<label>
-						Export Name
-						<input type="text" value={atlasExportName} oninput={(event) => (atlasExportName = event.currentTarget.value)} />
-					</label>
-					<p class="dds-preview-title">Standard: `EXPORT_NAME` -> `EXPORT_NAME_{activeSqlAtlasConfig?.atlasSuffix}` and `{atlasFilePrefix}_{activeSqlAtlasConfig?.fileSuffix}_SIZE.dds`</p>
-					<div class="dds-meta inline half flex-wrap">
-						<span>Atlas SQL Name: {atlasSqlName}</span>
-						<span>Filename Prefix: {atlasFilePrefix}</span>
-						<!-- <span>Atlas Kind: {activeSqlAtlasConfig?.label}</span> -->
-					</div>
-					{#if isAtlasBundleWorkflow && activeBundleAtlasType === "unit_flag"}
-						<div class="dds-form-grid">
-							<label>
-								StrategicViewType (optional)
-								<input type="text" value={strategicViewTypeInput} oninput={(event) => (strategicViewTypeInput = event.currentTarget.value)} placeholder="ART_DEF_UNIT_MEMBER_EXAMPLE" />
-							</label>
-							<label>
-								Strategic TileType
-								<input type="text" value={strategicTileTypeInput} oninput={(event) => (strategicTileTypeInput = event.currentTarget.value)} placeholder="Unit" />
-							</label>
-						</div>
-					{/if}
-					<div class="dds-preview-list-wrap">
-						<p class="dds-preview-title">Generated DDS files</p>
-						{#if atlasPreviewFileNames.length}
-							<ul class="dds-preview-list">
-								{#each atlasPreviewFileNames as fileName (fileName)}
-									<li>{fileName}</li>
-								{/each}
-							</ul>
-						{:else}
-							<p class="dds-preview-empty">Select icon sizes to preview output filenames.</p>
-						{/if}
-					</div>
-				</div>
-
-			{/if}
-
-			{#if isAtlasBundleWorkflow && atlasSelectedSizes.length < bundleMinSelectedSizes}
-				<p class="dds-warning">Select at least {bundleMinSelectedSizes} output icon size{bundleMinSelectedSizes === 1 ? "" : "s"} for bundle export.</p>
-			{/if}
-
-			<div class="dds-encoder-status" data-state={nativeEncoderChecking ? "checking" : nativeEncoderCheckFailed ? "check-failed" : nativeEncoderAvailable === false ? "unavailable" : "available"}>
-				<div class="dds-encoder-status-copy">
-					<p role="status" title={nativeEncoderStatus}>{encoderLabel}</p>
-				</div>
-				<button type="button" class="tiny-action dds-reconnect-action" onclick={loadNativeEncoderStatus} disabled={nativeEncoderChecking}>
-					{nativeEncoderChecking ? "Checking..." : nativeEncoderAvailable === false || nativeEncoderCheckFailed ? "Reconnect Native Encoder" : "Check Native Encoder"}
-				</button>
-			</div>
-
-			<p class="dds-preview-title">{expectedOutput}</p>
-			<div class="dds-actions inline flex-wrap">
-				<span class="dds-tooltip-wrap relative">
-					<button type="button" onclick={convertToDds} disabled={Boolean(convertDisabledReason)}>
-						{busy ? "Converting..." : activeWorkflowSizes.length > 1 ? "Generate DDS Bundle" : "Convert to DDS"}
-					</button>
-					{#if convertDisabledReason}
-						<span class="dds-tooltip">{convertDisabledReason}</span>
-					{/if}
-				</span>
-				{#if downloadUrl}
-					<a class="dds-download" href={downloadUrl} download={downloadName}>Download {downloadName}</a>
-				{/if}
-				{#if sqlWorkflowEnabled}
-					<span class="dds-tooltip-wrap relative">
-						<button type="button" onclick={copySqlToClipboard} disabled={Boolean(copySqlDisabledReason)}>Copy SQL</button>
-						{#if copySqlDisabledReason}
-							<span class="dds-tooltip">{copySqlDisabledReason}</span>
-						{/if}
-					</span>
-					<span class="dds-tooltip-wrap relative">
-						<button type="button" class="danger-action" onclick={resetSqlHistory} disabled={Boolean(resetSqlHistoryDisabledReason)}>Reset SQL History</button>
-						{#if resetSqlHistoryDisabledReason}
-							<span class="dds-tooltip">{resetSqlHistoryDisabledReason}</span>
-						{/if}
-					</span>
-				{/if}
-			</div>
-
-			{#if sqlWorkflowEnabled && sqlHistoryEntries.length}
-				<details class="dds-history">
-					<summary>Saved SQL history ({sqlHistoryEntries.length})</summary>
-					<textarea aria-label="Saved SQL" class="dds-sql-textarea" rows="8" readonly value={[sqlIconTextureAtlasesText, sqlStrategicRowsText].filter(Boolean).join("\n\n")}></textarea>
-				</details>
-			{/if}
-
-			{#if conversionMeta}
-				<div class="dds-meta inline half flex-wrap">
-					<!-- <span>Input: {conversionMeta.sourceWidth}x{conversionMeta.sourceHeight}</span> -->
-					{#if conversionMeta.outputWidth && conversionMeta.outputHeight}
-						<span>Output: {conversionMeta.outputWidth}x{conversionMeta.outputHeight}</span>
-					{/if}
-					<!-- <span>Format: {conversionMeta.format}</span> -->
-					{#if conversionMeta.bundleCount}
-						<span>Sheets: {conversionMeta.bundleCount}</span>
-					{/if}
-					{#if conversionMeta.resampleMode}
-						<span>Resample: {conversionMeta.resampleMode}</span>
-					{/if}
-					{#if conversionMeta.alphaAware}
-						<span>Alpha-aware: {conversionMeta.alphaAware === "1" ? "on" : "off"}</span>
-					{/if}
-					{#if conversionMeta.preBlurAmount}
-						<span>Pre-blur: {conversionMeta.preBlurAmount}</span>
-					{/if}
-					{#if conversionMeta.ditherAmount}
-						<span>Dither: {conversionMeta.ditherAmount}</span>
-					{/if}
-					{#if conversionMeta.alphaSmoothAmount}
-						<span>Alpha smooth: {conversionMeta.alphaSmoothAmount}</span>
-					{/if}
-					{#if conversionMeta.encoderMode}
-						<span>Encoder: {conversionMeta.encoderMode}</span>
-					{/if}
-					{#if conversionMeta.encoderBackend}
-						<span>Backend: {conversionMeta.encoderBackend}</span>
-					{/if}
-					{#if conversionMeta.nativeQuality}
-						<span>Native quality: {conversionMeta.nativeQuality}</span>
-					{/if}
-					{#if conversionMeta.nativeOutputMode}
-						<span>Native output: {conversionMeta.nativeOutputMode}</span>
-					{/if}
-					{#if conversionMeta.colorMetric}
-						<span>Metric: {conversionMeta.colorMetric}</span>
-					{/if}
-					{#if conversionMeta.mipmapSizes}
-						<span>MipMap sizes: {conversionMeta.mipmapSizes}</span>
-					{/if}
-					{#if conversionMeta.mipmapEnabled}
-						<span>MipMaps: {conversionMeta.mipmapEnabled === "1" ? "enabled" : "disabled"}</span>
-					{/if}
-					{#if conversionMeta.sourceWidth && conversionMeta.sourceHeight && (Number(conversionMeta.outputWidth) > Number(conversionMeta.sourceWidth) || Number(conversionMeta.outputHeight) > Number(conversionMeta.sourceHeight))}
-						<span>Output dimensions were padded to a multiple of 4.</span>
-					{/if}
-					<span>Size: {formatBytes(conversionMeta.sizeBytes)}</span>
-				</div>
-			{/if}
-
-			{#if errorMessage}
-				<p class="dds-status dds-error">{errorMessage}</p>
-			{/if}
-			{#if successMessage}
-				<p class="dds-status dds-success">{successMessage}</p>
-			{/if}
-		</section>
-
-		<HelpfulLinksPanel ariaLabel="Related DDS converter tools" links={DDS_RELATED_TOOLS} tone="ui" />
-	</section>
+  <DdsSqlPanel bind:this={sqlPanel} {rows} {batchRows} {previewRows} filename={job.name} completed={active.completed} onConflicts={n => conflicts = n} />
+  {#if rows.length || batchRows.length}
+    <div class="actions transfer">
+      {#if rows.length}<button type="button" onclick={() => send(() => openArtGenerator(rows))}>Send atlas to Art + Audio <ArrowUpRight /></button>{/if}
+      {#if batchRows.length && results.length > 1}
+        <button type="button" onclick={() => send(() => openArtGenerator(batchRows))}>Send completed atlases <ArrowUpRight /></button>
+      {/if}
+    </div>
+  {/if}
 </section>
 
+<HelpfulLinksPanel ariaLabel="Helpful links for DDS Converter" links={ddsConverterLinks(settings)} tone="ui" />
+
 <style>
-	.dds-history summary { cursor: pointer; padding-block: 0.5rem; }
-	.dds-history[open] > summary::before { content: "−"; }
-
-	.dds-page {
-		--control-accent: var(--dds-accent-highlight);
-		inline-size: 100%;
-		--dds-accent-border: var(--surface-ui-border);
-		--dds-accent-highlight: var(--surface-ui-highlight);
-		--dds-accent-highlight-strong: var(--surface-ui-highlight-strong);
-		--dds-accent-panel: var(--surface-ui-panel);
-	}
-
-	.dds-hero {
-		background:
-			/*radial-gradient(circle at 14% 18%, color-mix(in srgb, var(--dds-accent-highlight) 18%, transparent) 0%, transparent 32%),
-			radial-gradient(circle at 88% 16%, color-mix(in srgb, var(--dds-accent-highlight) 12%, transparent) 0%, transparent 28%),*/ linear-gradient(
-			135deg,
-			color-mix(in srgb, var(--panel-bg) 88%, black 12%) 0%,
-			color-mix(in srgb, var(--dds-accent-panel) 90%, var(--panel-bg) 10%) 100%
-		);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, white 8%, transparent),
-			0 6px 8px color-mix(in srgb, black 45%, transparent);
-		border-color: color-mix(in srgb, var(--dds-accent-highlight) 52%, var(--dds-accent-border));
-	}
-
-	.dds-panel {
-		inline-size: 100%;
-		color: var(--ink);
-		background: var(--panel-bg);
-		box-shadow: 0 8px 20px var(--shadow-soft);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-border) 32%, var(--panel-border));
-		border-radius: 1rem;
-		box-shadow: 0 6px 8px #111;
-		padding-block: 1.1rem;
-		padding-inline: 1.1rem;
-
-		& label {
-			display: grid;
-			gap: 0.15rem;
-			font-size: 1rem;
-		}
-
-		& select,
-		& input[type="file"],
-		& input[type="text"],
-		& input[type="number"] {
-			min-block-size: 3ch;
-			color: var(--ink);
-			font-size: 0.95rem;
-			background: color-mix(in srgb, var(--dds-accent-panel) 10%, var(--input-bg));
-			border: 1px solid color-mix(in srgb, var(--dds-accent-border) 38%, var(--panel-border));
-			border-radius: 0.65rem;
-			padding-block: 0.35rem;
-			padding-inline: 0.65rem;
-		}
-
-		& input[readonly] {
-			opacity: 0.8;
-		}
-	}
-
-	.dds-section {
-		inline-size: 100%;
-		display: grid;
-		gap: 0.75rem;
-		background: color-mix(in srgb, var(--dds-accent-panel) 12%, var(--panel-bg));
-		border: 1px solid color-mix(in srgb, var(--dds-accent-border) 28%, var(--panel-border));
-		border-radius: 0.9rem;
-		box-shadow: 0 2px 4px #111;
-		padding-block: 0.8rem;
-		padding-inline: 0.8rem;
-	}
-
-	.dds-section-title {
-		font-size: 1rem;
-		margin: 0;
-	}
-
-	.dds-section-copy {
-		color: var(--muted-ink);
-		font-size: 0.9rem;
-		margin: 0;
-	}
-
-	.dds-form-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-		gap: 0.85rem;
-	}
-
-	input,
-	textarea,
-	select {
-		inline-size: 100%;
-		color: color-mix(in oklch, white 60%, var(--ink));
-		font: inherit;
-		line-height: 1.25;
-		background: color-mix(in srgb, var(--dds-accent-panel) 14%, var(--input-bg)) !important;
-		box-shadow:
-			inset 0 1px 0 color-mix(in oklch, white 10%, transparent),
-			0 0 0 1px color-mix(in srgb, var(--dds-accent-highlight) 12%, transparent);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-border) 34%, var(--panel-border)) !important;
-		border-radius: 0.7rem;
-		padding-block: 0.7rem;
-		padding-inline: 0.8rem;
-		box-sizing: border-box;
-	}
-
-	.atlas-size-grid > .atlas-size-check input[type="checkbox"] {
-		inline-size: auto;
-		padding-block: 0;
-		padding-inline: 0;
-	}
-
-	.atlas-size-block {
-		inline-size: fit-content;
-		min-inline-size: 30rem;
-		display: grid;
-		grid-column: 1 / -1;
-		gap: 0.6rem;
-		color: var(--ink);
-		background: var(--control-bg);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-highlight) 42%, var(--panel-border));
-		border-radius: 0.75rem;
-		padding-block: 0.65rem;
-		padding-inline: 0.65rem;
-	}
-
-	.atlas-size-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.6rem;
-		color: var(--ink);
-		font-size: 0.9rem;
-		font-weight: 600;
-	}
-
-	.atlas-size-actions {
-		display: inline-flex;
-		gap: 0.5rem;
-
-		> button {
-			min-inline-size: 4rem;
-		}
-	}
-
-	.dds-actions button {
-		cursor: pointer;
-
-		&:disabled {
-			opacity: 0.55;
-			cursor: not-allowed;
-		}
-	}
-
-	.dds-actions button,
-	.dds-download {
-		color: var(--ink);
-		text-decoration: none;
-		background: var(--control-bg);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-highlight) 58%, var(--panel-border));
-		border-radius: 0.65rem;
-		box-shadow: 0 2px 4px color-mix(in srgb, black 55%, transparent);
-		padding-block: 0.54rem;
-		padding-inline: 0.82rem;
-	}
-
-	.dds-actions button:hover,
-	.dds-actions button:focus-visible,
-	.dds-download:hover,
-	.dds-download:focus-visible,
-	.tiny-action:hover,
-	.tiny-action:focus-visible {
-		background: color-mix(in srgb, var(--dds-accent-panel) 42%, var(--control-bg)) !important;
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, var(--dds-accent-highlight-strong) 12%, transparent),
-			0 2px 4px color-mix(in srgb, black 85%, transparent);
-		border-color: color-mix(in srgb, var(--dds-accent-highlight) 76%, var(--panel-border)) !important;
-	}
-
-	.tiny-action {
-		color: var(--ink);
-		font-size: 0.78rem;
-		background: var(--panel-bg);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-highlight) 58%, var(--panel-border));
-		border-radius: 0.5rem;
-		padding-block: 0.35rem;
-		padding-inline: 0.25rem;
-		cursor: pointer;
-		text-box: trim-both cap alphabetic;
-	}
-
-	.atlas-size-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
-		gap: 0.35rem;
-	}
-
-	.atlas-size-grid > .atlas-size-check {
-		inline-size: auto;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		color: var(--ink);
-		font-size: 0.85rem;
-	}
-
-	.dds-meta {
-		gap: 0.5rem;
-
-		& span {
-			color: var(--ink);
-			font-size: 0.85rem;
-			background: var(--control-bg);
-			border: 1px solid color-mix(in srgb, var(--dds-accent-highlight) 66%, var(--panel-border));
-			border-radius: 0.55rem;
-			padding-block: 0.34rem;
-			padding-inline: 0.5rem;
-		}
-	}
-
-	.dds-file-dropzone {
-		min-block-size: 150px;
-		display: grid;
-		grid-column: 1 / -1;
-		justify-items: center;
-		align-content: center;
-		gap: 0.5rem;
-		color: var(--ink);
-		background: color-mix(in srgb, var(--dds-accent-panel) 18%, var(--control-bg));
-		border: 2px dashed color-mix(in srgb, var(--dds-accent-highlight) 74%, var(--panel-border));
-		border-radius: 0.85rem;
-		box-shadow: 0 2px 4px #111;
-		padding-block: 0.8rem;
-		padding-inline: 0.8rem;
-		transition:
-			background 0.15s ease,
-			border-color 0.15s ease,
-			transform 0.15s ease;
-		cursor: pointer;
-
-		&:hover {
-			background: color-mix(in srgb, var(--dds-accent-panel) 70%, var(--control-bg));
-		}
-
-		&.is-drag-over {
-			background: color-mix(in srgb, var(--dds-accent-panel) 28%, var(--control-bg));
-			border-color: color-mix(in srgb, var(--dds-accent-highlight) 86%, var(--panel-border));
-			transform: translateY(-1px);
-		}
-
-		& input[type="file"] {
-			display: none;
-		}
-	}
-
-	.dds-file-dropzone-copy {
-		color: var(--muted-ink);
-		font-size: 1.05rem;
-	}
-
-	.dds-file-preview {
-		inline-size: min(320px, 100%);
-		block-size: auto;
-		box-shadow: 1px 1px 4px var(--panel-bg);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-highlight) 52%, var(--panel-border));
-		border-radius: 0.65rem;
-		object-fit: contain;
-		margin-block-start: 0.5rem;
-	}
-
-	.dds-preview-block {
-		inline-size: 100%;
-		max-inline-size: 100%;
-		display: grid;
-		gap: 0.6rem;
-		color: var(--ink);
-		background: var(--control-bg);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-border) 42%, var(--panel-border));
-		border-radius: 0.75rem;
-		padding-block: 0.65rem;
-		padding-inline: 0.65rem;
-		input {
-			inline-size: fit-content;
-			min-inline-size: 12rem;
-			field-sizing: content;
-		}
-	}
-
-	.dds-preview-title {
-		color: var(--muted-ink);
-		font-size: 0.86rem;
-		margin: 0;
-	}
-
-	.dds-preview-list-wrap {
-		display: grid;
-		gap: 0.35rem;
-	}
-
-	.dds-preview-list {
-		display: grid;
-		gap: 0.2rem;
-		font-size: 0.86rem;
-		padding-inline-start: 1rem;
-		margin: 0;
-	}
-
-	.dds-preview-empty {
-		color: var(--muted-ink);
-		font-size: 0.86rem;
-		margin: 0;
-	}
-
-	.dds-sql-textarea {
-		inline-size: 100%;
-		block-size: auto;
-		max-inline-size: 100%;
-		color: var(--ink);
-		font-family: "Courier New", "SFMono-Regular", Menlo, monospace;
-		font-size: 0.8rem;
-		background: var(--input-bg);
-		border: 1px solid var(--panel-border);
-		border-radius: 0.65rem;
-		padding-block: 0.6rem;
-		padding-inline: 0.7rem;
-		resize: vertical;
-	}
-
-	.dds-actions {
-		align-items: center;
-		gap: 0.7rem;
-	}
-
-	.dds-tooltip-wrap {
-		display: inline-flex;
-	}
-
-	.dds-tooltip-wrap:hover .dds-tooltip {
-		opacity: 1;
-	}
-
-	.dds-tooltip {
-		position: absolute;
-		z-index: 2;
-		inset-block-end: calc(100% + 0.45rem);
-		inset-inline-start: 50%;
-		min-inline-size: 14rem;
-		max-inline-size: 24rem;
-		color: var(--ink);
-		opacity: 0;
-		font-size: 0.76rem;
-		line-height: 1.35;
-		background: oklch(0.2 0 0 / 0.96);
-		border: 1px solid color-mix(in srgb, var(--dds-accent-highlight) 62%, var(--panel-border));
-		border-radius: 0.55rem;
-		padding-block: 0.45rem;
-		padding-inline: 0.6rem;
-		transition: opacity 120ms ease-in-out;
-		transform: translateX(-50%);
-		pointer-events: none;
-	}
-
-	.danger-action {
-		border-color: color-mix(in oklch, oklch(0.72 0.2 25) 70%, var(--panel-border)) !important;
-	}
-
-	.dds-warning {
-		color: var(--ink);
-		font-size: 0.9rem;
-		background: color-mix(in oklch, oklch(0.93 0.08 100) 35%, var(--control-bg));
-		border: 1px solid color-mix(in oklch, oklch(0.9 0.15 95) 50%, var(--panel-border));
-		border-radius: 0.65rem;
-		padding-block: 0.55rem;
-		padding-inline: 0.65rem;
-		margin: 0;
-	}
-
-	.dds-encoder-status {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		color: var(--ink);
-		font-size: 0.82rem;
-		background: color-mix(in srgb, var(--dds-accent-panel) 16%, var(--control-bg));
-		border: 1px solid color-mix(in srgb, var(--dds-accent-highlight) 42%, var(--panel-border));
-		border-radius: 0.5rem;
-		padding-block: 0.35rem;
-		padding-inline: 0.5rem;
-		margin: 0;
-	}
-
-	.dds-encoder-status[data-state="checking"] {
-		border-color: color-mix(in srgb, var(--dds-accent-highlight) 58%, var(--panel-border));
-	}
-
-	.dds-encoder-status[data-state="unavailable"] {
-		background: color-mix(in oklch, oklch(0.93 0.08 100) 30%, var(--control-bg));
-		border-color: color-mix(in oklch, oklch(0.9 0.15 95) 50%, var(--panel-border));
-	}
-
-	.dds-encoder-status[data-state="check-failed"] {
-		background: color-mix(in srgb, var(--dds-accent-panel) 14%, var(--control-bg));
-		border-color: color-mix(in srgb, var(--dds-accent-highlight) 38%, var(--panel-border));
-	}
-
-	.dds-encoder-status-copy {
-		display: grid;
-		gap: 0.08rem;
-		min-inline-size: 0;
-		line-height: 1.25;
-
-		& p {
-			margin: 0;
-		}
-	}
-
-	.dds-reconnect-action {
-		flex: 0 0 auto;
-		inline-size: fit-content;
-		font-size: 0.74rem;
-		padding-block: 0.22rem;
-		padding-inline: 0.38rem;
-
-		&:disabled {
-			opacity: 0.55;
-			cursor: not-allowed;
-		}
-	}
-
-	@media (max-width: 720px) {
-		.dds-encoder-status {
-			align-items: start;
-			flex-direction: column;
-			gap: 0.45rem;
-		}
-	}
-
-	.dds-download {
-		background: color-mix(in srgb, var(--dds-accent-panel) 42%, var(--control-bg));
-	}
-
-	.dds-status {
-		font-size: 0.92rem;
-		margin: 0;
-	}
-
-	.dds-error {
-		color: oklch(0.72 0.17 23);
-	}
-
-	.dds-success {
-		color: oklch(0.82 0.14 145);
-	}
-
-	@media (width <= 550px) {
-		.atlas-size-block {
-			min-inline-size: 20rem;
-		}
-	}
+  .dds-page {
+    --accent:var(--surface-ui-highlight); --control-accent:var(--accent); --panel-border:var(--surface-ui-border);
+    --warning:#ffc588; --green:#92e2ba; --button-hover-border:var(--accent);
+    color:var(--ink); min-width:0; font-size:.9rem; line-height:1.45;
+    display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:.85rem;
+  }
+  .dds-page :global(:where(button,select,input[type="text"],input[type="number"],input[type="search"],textarea)), .result a {
+    min-width:0; font:inherit; color:var(--ink); border:1px solid var(--panel-border);
+    border-radius:.48rem; padding:.48rem .68rem; background-color:var(--control-bg); line-height:1.35;
+  }
+  .dds-page :global(:where(select,input[type="text"],input[type="number"])) {
+    width:100%; min-height:2.42rem; font-weight:500; background-color:var(--input-bg); field-sizing:fixed;
+  }
+  .dds-page :global(:where(select)) { padding-inline-end:1.85rem; }
+  .dds-page :global(:where(button)),.result a { cursor:pointer; font-weight:700; text-decoration:none; }
+  .dds-page :global(:where(button:disabled)) { opacity:.55; cursor:default; }
+  .dds-page :global(:where(select,input,textarea):hover),.result a:hover { border-color:var(--accent); }
+  .dds-page :global(summary) { cursor:pointer; font-weight:700; }
+  .dds-page :global(details[open] > summary)::before { content:"−"; }
+  .dds-page :global(h2) { margin:0; font-size:1rem; line-height:1.4; }
+  p { margin:0; }
+  .split,.actions,.dock,.checks-list,.dds-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+  .split,.dock { justify-content:space-between; }
+  .top { gap:.75rem; }
+  .top :global(button),.compact button,.context,.dds-note,.dds-meta,.result details,.transfer button,h2 span { font-size:.82rem; }
+  .compact button { padding:.36rem .6rem; }
+  svg { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; }
+  .card,.dock {
+    background:var(--surface-ui-panel); border:1px solid var(--panel-border);
+    border-radius:.85rem; box-shadow:0 3px 6px #0002; padding:1rem; min-width:0;
+  }
+  .card:not(.shortcuts) { display:grid; align-content:start; grid-template-columns:minmax(0,1fr); gap:.85rem; }
+  .shortcuts { gap:1.4rem; font-size:.85rem; padding:.8rem 1rem; }
+  kbd { padding:.12rem .3rem; color:var(--accent); background:var(--control-bg); border-radius:.28rem; }
+  .workspace { display:grid; gap:.85rem; align-items:start; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); }
+  .filename,.dds-status,.file-data,.result,.suggestions { overflow-wrap:anywhere; min-width:0; }
+  .files { display:flex; gap:.48rem; overflow:auto; padding:.2rem; scroll-snap-type:x proximity; }
+  .files button { flex:none; max-width:min(15rem,90%); display:flex; gap:.6rem; align-items:center; text-align:left; scroll-snap-align:start; }
+  .files button[aria-pressed=true] { background:var(--button-hover-bg); border-color:var(--accent); }
+  .files img { width:2.25rem; height:2.25rem; object-fit:contain; }
+  .file-data { display:grid; font-size:.78rem; color:var(--muted-ink); font-weight:500; }
+  .file-data strong { color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:.85rem; }
+  .dds-note,.dds-meta,.dds-status span,h2 span { color:var(--muted-ink); font-weight:500; }
+  h2 span { margin-left:.5rem; }
+  .drop {
+    width:100%; min-height:clamp(17rem,39vh,27rem); display:flex; flex-direction:column; justify-content:center;
+    align-items:center; gap:.55rem; padding:1rem; border:1.5px dashed color-mix(in srgb,var(--panel-border),var(--accent) 45%);
+    border-radius:.7rem; background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--accent) 7%,transparent), transparent 72%),var(--input-bg);
+  }
+  .dragging .source,.dragging .drop { border-color:var(--accent); background:var(--button-hover-bg); }
+  .drop strong { font-size:1.18rem; }
+  .drop svg { width:3.5rem; height:3.5rem; color:var(--accent); margin-bottom:.3rem; stroke-width:2.4; }
+  .drop .browse { color:var(--accent); border:1px solid var(--accent); border-radius:.5rem; padding:.5rem 1rem; margin:.5rem 0; }
+  .hasFile { display:grid; gap:.4rem; }
+  .context { justify-self:start; color:var(--muted-ink); text-decoration:none; }
+  .context:hover { color:var(--accent); text-decoration:underline; }
+  .preview-link { color:var(--accent); justify-self:start; font-size:.82rem; }
+  .checks,.suggestions { font-size:.8rem; color:var(--muted-ink); }
+  .suggestions { display:flex; flex-wrap:wrap; align-items:center; gap:.38rem; padding-bottom:.8rem; border-bottom:1px solid var(--panel-border); }
+  .suggestions button,.checks button { padding:.3rem .52rem; color:var(--accent); font-size:.78rem; }
+  .checks { display:grid; gap:.52rem; border-top:1px solid var(--panel-border); padding-top:.75rem; }
+  .checks h2 { font-size:.9rem; color:var(--ink); }
+  .checks-list { gap:.38rem 1rem; }
+  .ok::before { content:"✓ "; color:var(--green); font-weight:900; }
+  .warn,.dds-status strong.warn { color:var(--warning); }
+  .success { color:var(--green); }
+  .text-button { border:0; background:none; }
+  .dock { position:sticky; bottom:.45rem; gap:.6rem; z-index:5; padding:.7rem 1rem; background:var(--surface-ui-panel); box-shadow:0 4px 12px #0007; }
+  .dock .apply-suggestion { color:var(--accent); border-color:var(--accent); }
+  .dock .primary { color:var(--accent); background:var(--surface-ui-selected); font-weight:800; border-color:var(--accent); min-height:2.6rem; padding:.63rem 1.1rem; }
+  .dock .primary:enabled:hover { background:color-mix(in srgb,var(--accent) 20%,var(--surface-ui-panel))!important; }
+  .dds-status { display:grid; gap:.15rem; flex:1 1 14rem; font-size:.86rem; }
+  .dds-status span { font-size:.8rem; }
+  progress { width:100%; max-width:20rem; accent-color:var(--accent); }
+  .result { border-color:color-mix(in srgb,var(--green) 48%,var(--panel-border)); }
+  .result-label { min-width:0; display:grid; gap:.15rem; }
+  .dds-meta { gap:.3rem .9rem; padding:.5rem 0; }
+  .transfer { justify-content:flex-end; }
+  @media (max-width:900px) {
+    .workspace { grid-template-columns:minmax(0,1fr); }
+    .drop { min-height:15rem; }
+    .card,.dock { padding:.8rem; }
+  }
+  @media (max-width:650px) {
+    .dock { bottom:.25rem; padding:.65rem; gap:.4rem; }
+    .dock .actions,.dds-status { width:100%; }
+    .dock button { flex:auto; }
+    .dock .actions button { font-size:.83rem; padding:.6rem; }
+    .top .actions { gap:.35rem; }
+    .top :global(button) { font-size:.78rem; }
+    .dds-status span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+    .drop .dds-note { font-size:.76rem; }
+    .dds-status { font-size:.8rem; }
+  }
 </style>

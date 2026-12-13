@@ -48,7 +48,7 @@ async function lookup(id, signal) {
 
 export async function loadGalleryFile(id, signal, { emblemOnly = false } = {}) {
 	const { entry } = await lookup(id, signal);
-	if (emblemOnly && !isEmblem(entry)) throw new Error("Choose a civilization emblem from the gallery.");
+	if (emblemOnly && !isEmblem(entry)) throw new Error("Choose a civilization alpha from the gallery.");
 	const response = await fetch(entry.url, { signal });
 	if (!response.ok) throw new Error("Could not load the gallery image.");
 	const file = new File([await response.blob()], galleryPngName(entry), { type: "image/png" });

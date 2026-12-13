@@ -6,7 +6,9 @@ export const gameArtGalleryResource = {
 	id: "game-art-gallery",
 	label: "Game Art Gallery",
 	href: gameArtGalleryPath,
-	description: "Browse Civilization V leader scenes, icons, alpha masks, artwork and interface textures.",
+	description: "Study leader scenes, icons, alpha masks, and interface textures.",
+	icon: "image",
+	tags: ["Art", "Icons"],
 	kind: "Gallery",
 	status: "Live",
 };
@@ -31,10 +33,12 @@ export function galleryHref({ category, group, search, origin, civilization, ite
 }
 
 export function assetHref(entry) {
-	return galleryHref({ category: entry.category, group: entry.group, item: entry.id });
+	return galleryHref({ category: entry.category, group: galleryGroup(entry, entry.category), item: entry.id });
 }
 
 export function galleryGroup(entry, category) {
+	// The original manifest group is also used by the DDS and UI tools.
+	if (entry.group === "Civilization emblems") return "Civilization alphas";
 	return category === "Artwork" && entry.artGroup ? entry.artGroup : entry.group;
 }
 
@@ -48,7 +52,8 @@ export function readGalleryLocation(query, entries) {
 	const category = galleryViews.find((name) => slug(name) === categorySlug)
 		?? galleryCategories.find((name) => entries.some((entry) => entry.category === name))
 		?? galleryCategories[0];
-	const groupSlug = params.get("group");
+	const requestedGroup = params.get("group");
+	const groupSlug = requestedGroup === "civilization-emblems" ? "civilization-alphas" : requestedGroup;
 	const groupEntry = groupSlug ? entries.find((entry) =>
 		inCategory(entry, category) && slug(galleryGroup(entry, category) || "") === groupSlug
 	) : null;
@@ -84,7 +89,7 @@ export function gallerySection(entry) {
 export function indexGalleryEntry(entry) {
 	const section = gallerySection(entry);
 	const searchText = normalizeSearchText([
-		entry.id, entry.name, entry.category, section, entry.group, entry.detail, entry.source,
+		entry.id, entry.name, entry.category, section, entry.group, galleryGroup(entry, entry.category), entry.detail, entry.source,
 		entry.artist, entry.artGroup, entry.civilization, entry.variant, entry.gameType, entry.origin, ...(entry.aliases ?? []),
 	].join(" "));
 	return { ...entry, section, searchText };

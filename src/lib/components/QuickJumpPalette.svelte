@@ -1,16 +1,23 @@
 <script>
+	import { hasLocalSearch } from "../utils/shortcuts.js";
+	import { luaHref, referenceSlug, resourceSurfaceClass, schemaHref } from "../utils/siteLinks.js";
+	import { loadGalleryArtwork } from "../ui-preview/galleryArtwork.js";
+	import { plannerDeliverables, plannerTracks, siteResourceForHref } from "../data/guidedPlannerData.js";
+	import Icon from "./ReferenceIcon.svelte";
+	import "./resourceColors.css";
 	import { gameArtGalleryResource } from "../data/gameArtGallery.js";
 	import { normalizeSearchText as normalizeText } from "../utils/searchText.js";
-	import { quickJumpResults } from "../utils/quickJumpSearch.js";
+	import { quickJumpResults, withSearchIndex } from "../utils/quickJumpSearch.js";
 	import { tick } from "svelte";
+	import { MediaQuery } from "svelte/reactivity";
 	import { fade } from "svelte/transition";
-	import { buildCbrxTechItems, buildPlannerTaskItems, buildScreenItems } from "../utils/quickJumpDestinations.js";
+	import { buildCbrxTechItems, buildDdsItems, buildGalleryItems, buildGalleryViews, buildPlannerTaskItems, buildReligionItems, buildScreenItems, buildToolSectionItems } from "../utils/quickJumpDestinations.js";
 	import { BUILTIN_MODDED_CIVS } from "../data/moddedCivsPedia.js";
 	import PEDIA_AUTHOR_PROFILES from "../data/pediaAuthorProfiles.json";
 	import { PEDIA_COLLECTIONS } from "../data/pediaCollections.js";
 	import { groupPediaCategories, groupPediaCollections, normalizePediaEntry } from "../utils/moddedCivsPedia.js";
 
-	let { currentPath = "/", onJump = () => {} } = $props();
+	let { currentPath = "/", onOpen = () => {}, onJump = () => {} } = $props();
 
 	const MAX_RESULTS = 15;
 	const DEFAULT_RESULTS = 6;
@@ -18,21 +25,6 @@
 	const COLUMN_SEARCH_MIN_LENGTH = 3;
 	const PRIMARY_ROW_KEYS = ["Type", "Tag", "Name", "Description", "ShortDescription", "CivilizationType", "LeaderheadType", "BuildingType", "UnitType", "TraitType", "PolicyType", "PromotionType"];
 	const PRIORITY_SCHEMA_TABLES = new Set(["Buildings", "Units", "Civilizations", "Improvements", "Technologies", "UnitPromotions"]);
-
-	function patternSlug(title) {
-		return String(title || "")
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "");
-	}
-
-	function generatorSlug(title) {
-		return String(title || "")
-			.trim()
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "");
-	}
 
 	function pediaSlug(value) {
 		return String(value || "")
@@ -58,14 +50,6 @@
 		return `/modded-civs-pedia/author/${pediaSlug(authorName)}`;
 	}
 
-	function schemaTableHref(table, tab = "rows") {
-		const params = new URLSearchParams({
-			table,
-			tab,
-		});
-		return `/schema-browser?${params.toString()}`;
-	}
-
 	function schemaColumnHref(table, columnName) {
 		const params = new URLSearchParams({
 			table,
@@ -73,29 +57,6 @@
 			columnFilter: columnName,
 		});
 		return `/schema-browser?${params.toString()}`;
-	}
-
-	function schemaRowHref(table, rowIndex, rowFilter) {
-		const params = new URLSearchParams({
-			table,
-			tab: "rows",
-			rowIndex: String(rowIndex),
-		});
-		if (rowFilter) {
-			params.set("rowFilter", rowFilter);
-		}
-		return `/schema-browser?${params.toString()}`;
-	}
-
-	function luaEntryHref(datasetId, entryId, query = "", section = "signature") {
-		const params = new URLSearchParams({
-			dataset: datasetId,
-			entry: entryId,
-		});
-		if (query) {
-			params.set("q", query);
-		}
-		return `/lua-api-explorer?${params.toString()}${section ? `#lua-doc-${section}` : ""}`;
 	}
 
 	function compactText(value, maxLength = 120) {
@@ -174,27 +135,6 @@
 			return "";
 		}
 		return textByTag[value] || formatIdentifier(value, ["TXT_KEY_", "TECH_", "ERA_"]);
-	}
-
-	function withSearchIndex(item) {
-		const titleIndex = normalizeText(item.title);
-		const subtitleIndex = normalizeText(item.subtitle);
-		const typeIndex = normalizeText(item.type);
-		const keywordIndex = normalizeText((item.keywords || []).join(" "));
-		const searchIndex = normalizeText([item.title, item.subtitle, item.type, ...(item.keywords || []), ...(item.identifiers || [])].join(" "));
-		return {
-			priority: 0,
-			searchBoost: 0,
-			featured: false,
-			resultGroup: "navigate",
-			...item,
-			identifierIndex: [item.id, ...(item.identifiers || [])].filter(Boolean).map(normalizeText),
-			titleIndex,
-			subtitleIndex,
-			typeIndex,
-			keywordIndex,
-			searchIndex,
-		};
 	}
 
 	function buildPreviewMeta(...parts) {
@@ -421,14 +361,14 @@
 			id: "page-guided-planner",
 			type: "Planner",
 			title: "Guided Planner",
-			subtitle: "Lane-by-lane civ planning from concept to release.",
+			subtitle: "Plan a civilization from concept to release, one lane at a time.",
 			href: "/guided-planner",
 			keywords: ["planner", "campaign", "workflow", "checklist", "release"],
 			featured: true,
 			priority: 12,
 			preview: {
 				copy: "Plan a civ mod in smaller steps, keep project progress saved, and move from blueprint to release without losing focus.",
-				meta: buildPreviewMeta("Workflow", "Project tracking", "Cloud-ready"),
+				meta: buildPreviewMeta("Workflow", "Project tracking", "Saved in this browser"),
 				details: ["Tracks deliverables by type", "Exports projects and checklists"],
 			},
 		},
@@ -503,7 +443,7 @@
 			preview: {
 				copy: "Browse structured entries for custom civs and generate both site JSON and fandom wiki markup from source content.",
 				meta: buildPreviewMeta("Reference database", "Wiki + folder converter"),
-				details: ["Built-in sample entries", "Wiki markup conversion", "XML-first mod folder parsing"],
+				details: ["Built-in sample entries", "Wiki markup conversion", "Reads XML first in mod folders"],
 			},
 		},
 		{
@@ -517,9 +457,19 @@
 			priority: 10,
 			preview: {
 				copy: "Inspect the full Civ V technology tree by era and see what each tech unlocks or modifies before placing uniques.",
-				meta: buildPreviewMeta("81 technologies", "Era-separated"),
+				meta: buildPreviewMeta("81 technologies", "Grouped by era"),
 				details: ["Prerequisite chains", "Unit, building, and route unlocks", "Improvement and support modifiers"],
 			},
+		},
+		{
+			id: "page-map-viewer",
+			type: "Viewer",
+			title: "Map Viewer",
+			subtitle: "Inspect tiles, edit civilization pins and export starting locations.",
+			href: "/map-viewer",
+			identifiers: ["interactive map viewer", "map"],
+			keywords: ["interactive map", "terrain", "resources", "coordinates"],
+			priority: 12,
 		},
 		{
 			id: "page-religion-support",
@@ -532,7 +482,7 @@
 			priority: 9,
 			preview: {
 				copy: "Compare religion choices from Historical Religions and companion packs with grouped pack sections, icon metadata, and localized pedia text.",
-				meta: buildPreviewMeta("198 religions", "7 packs"),
+				meta: buildPreviewMeta("Religion packs", "Civilopedia"),
 				details: ["Grouped by source pack", "Atlas and portrait index lookup", "Civilopedia text and key references"],
 			},
 		},
@@ -571,21 +521,22 @@
 			title: ".modinfo Builder",
 			subtitle: "Create and edit the manifest before packaging or upload.",
 			href: "/modinfo-builder",
-			keywords: ["modinfo", "manifest", "actions", "dependencies"],
+			identifiers: ["modinfo", ".modinfo", "manifest"],
+			keywords: ["modinfo", "manifest"],
 			preview: {
 				copy: "Build a modinfo manifest for your Workshop upload.",
 				meta: buildPreviewMeta("Publish", "Steam Workshop"),
-				details: ["Presets for common modinfo fields", "Auto-fills fields from your mod’s directory"],
+				details: ["Presets for common modinfo fields", "Fills in fields from your mod folder"],
 			},
 			priority: 9,
 		},
 		{
-			id: "page-civ5mod-ziper",
+			id: "page-civ5mod-packager",
 			type: "Publish",
-			title: ".civ5mod Ziper",
-			subtitle: "Package a proper Civ V archive before upload handoff.",
-			href: "/civ5mod-ziper",
-			keywords: ["civ5mod", "7z", "package", "archive", "ziper"],
+			title: ".civ5mod Packager",
+			subtitle: "Review a mod folder and build a .civ5mod archive.",
+			href: "/civ5mod-packager",
+			keywords: ["civ5mod", "7z", "package", "archive", "ziper", "zipper", "7z builder"],
 			preview: {
 				copy: "Package a proper Civ V archive for your Workshop upload.",
 				meta: buildPreviewMeta("Publish", "Steam Workshop"),
@@ -611,7 +562,7 @@
 			id: "page-civ-icon-maker",
 			type: "Art & UI",
 			title: "Civ Icon Maker",
-			subtitle: "Build civ icons and alpha-ready exports for UI surfaces.",
+			subtitle: "Create civilization icons and export alpha masks for the game UI.",
 			href: "/civ-icon-maker",
 			keywords: ["icon maker", "civ icon", "alpha atlas", "leader icon"],
 			priority: 8,
@@ -622,7 +573,8 @@
 			title: gameArtGalleryResource.label,
 			subtitle: gameArtGalleryResource.description,
 			href: gameArtGalleryResource.href,
-			keywords: ["leader scene viewer", "game art", "icons", "alpha masks", "artwork", "gallery"],
+			identifiers: ["leader scenes", "leader scene viewer", "gallery"],
+			keywords: ["leader scenes", "leader scene viewer", "game art", "icons", "alpha masks", "artwork", "gallery"],
 			priority: 8,
 		},
 		{
@@ -643,16 +595,19 @@
 			keywords: ["community", "discord", "links", "resources"],
 			priority: 7,
 		},
+		...buildToolSectionItems(),
+		...buildGalleryViews(),
+		...buildDdsItems(),
 	].map(withSearchIndex);
 
 	function buildGeneratorItems(wizardCards) {
 		return wizardCards.map((card) =>
 			withSearchIndex({
-				id: `generator-${generatorSlug(card.title)}`,
+				id: `generator-${referenceSlug(card.title)}`,
 				type: "Generator",
 				title: card.title,
 				subtitle: compactText(card.copy, 120),
-				href: `/template-generators?generator=${generatorSlug(card.title)}`,
+				href: `/template-generators?generator=${referenceSlug(card.title)}`,
 				keywords: [card.stage, ...(card.asks || []), ...(card.outputs || [])],
 				priority: 8,
 				featured: card.title === "Civilization Starter",
@@ -668,11 +623,11 @@
 	function buildPatternItems(recipeLaunchRecipes) {
 		return recipeLaunchRecipes.map((recipe) =>
 			withSearchIndex({
-				id: `pattern-${patternSlug(recipe.title)}`,
+				id: `pattern-${referenceSlug(recipe.title)}`,
 				type: "Pattern",
 				title: recipe.title,
 				subtitle: compactText(recipe.focus || recipe.copy, 120),
-				href: `/pattern-library?pattern=${patternSlug(recipe.title)}`,
+				href: `/pattern-library?pattern=${referenceSlug(recipe.title)}`,
 				keywords: [recipe.focus, recipe.status, recipe.copy, ...(recipe.deliverables || [])],
 				priority: 8,
 				featured: recipe.title === "Dummy Building Scaffold" || recipe.title === "Trait / Leader / Civ Wiring",
@@ -690,10 +645,10 @@
 			withSearchIndex({
 				id: `lua-method-${entry.id}`,
 				type: "Lua Method",
-				identifiers: [entry.id],
+				identifiers: [entry.id, entry.family + entry.callSurface],
 				title: entry.methodName,
 				subtitle: compactText(entry.summary || entry.displaySignature, 120),
-				href: luaEntryHref("methods", entry.id, entry.methodName),
+				href: luaHref(entry.id, "methods", "lua-doc-signature"),
 				keywords: [
 					entry.family,
 					entry.callSurface,
@@ -721,8 +676,8 @@
 				identifiers: [entry.id, entry.name],
 				title: `GameEvents.${entry.name}`,
 				subtitle: compactText(entry.summary || entry.displaySignature, 120),
-				href: luaEntryHref("game-events", entry.id, `GameEvents.${entry.name}`),
-				keywords: [entry.scope, entry.displaySignature, ...(entry.schemaTables || []), ...(entry.parameters || []).flatMap((param) => [param.name, param.type, param.raw])],
+				href: luaHref(entry.id, "game-events", "lua-doc-signature"),
+				keywords: ["Lua", "hook", entry.scope, entry.displaySignature, ...(entry.schemaTables || []), ...(entry.parameters || []).flatMap((param) => [param.name, param.type, param.raw])],
 				priority: 7,
 				resultGroup: "content",
 				preview: {
@@ -741,8 +696,8 @@
 				type: "Schema Table",
 				title: table.name,
 				subtitle: `${table.rowCount} rows · ${table.columnCount} columns`,
-				href: schemaTableHref(table.name),
-				keywords: schemaTableKeywords(table),
+				href: schemaHref(table.name),
+				keywords: ["schema", "table", ...schemaTableKeywords(table)],
 				priority: PRIORITY_SCHEMA_TABLES.has(table.name) ? 10 : 6,
 				featured: table.name === "Traits" || table.name === "Buildings" || table.name === "Civilizations",
 				preview: {
@@ -789,7 +744,7 @@
 					identifiers: [primaryValue],
 					title: `${table.name} · ${compactText(primaryValue, 72)}`,
 					subtitle: secondaryValue || `Row ${index + 1} in ${table.name}`,
-					href: schemaRowHref(table.name, index, primaryValue),
+					href: schemaHref(table.name, "rows", primaryValue, index),
 					keywords: [table.name, rowSearchText(table.name, row)],
 					priority: 2,
 					searchBoost: PRIORITY_SCHEMA_TABLES.has(table.name) ? 56 : 0,
@@ -836,28 +791,25 @@
 			});
 		});
 	}
-	function basePathFromHref(href) {
-		try {
-			return new URL(href, "https://example.invalid").pathname;
-		} catch {
-			return String(href || "")
-				.split("?")[0]
-				.split("#")[0];
-		}
-	}
 
+	let currentHref = $state("");
+	const mobile = new MediaQuery("(max-width: 799px)");
 	let isOpen = $state(false);
+	let expandedId = $state(null);
 	let query = $state("");
 	let activeIndex = $state(0);
 	let announcement = $state("");
 	let triggerButtonEl = $state();
 	let dialogEl = $state();
 	let searchInputEl = $state();
+	let resultsEl = $state();
 	let indexLoading = $state(false);
 	let indexReady = $state(false);
 	let indexError = $state("");
 	let coreJumpItems = $state.raw([...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS]);
 	let extendedJumpItems = $state.raw([...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS]);
+	let galleryItems = $state.raw([]);
+	const searchableItems = $derived([...extendedJumpItems, ...galleryItems]);
 
 	function isTypingTarget(target) {
 		return Boolean(target?.closest?.("input, textarea, select, [contenteditable='true']"));
@@ -870,9 +822,23 @@
 		return /mac|iphone|ipad/i.test(navigator.platform) ? "Cmd K" : "Ctrl K";
 	}
 
-	const results = $derived(quickJumpResults(coreJumpItems, extendedJumpItems, query, {
+	// Resolve only the visible matches, including nested Pedia pages and tool sections.
+	function presentResult(item) {
+		const resource = siteResourceForHref(item.href);
+		const page = resource?.href === item.href;
+		return {
+			...item,
+			icon: resource?.icon || "search",
+			surface: resourceSurfaceClass(resource?.href),
+			owner: page ? resource.groupLabel : resource?.label,
+			type: page ? resource.kind : item.type,
+			subtitle: page ? resource.description : item.subtitle,
+		};
+	}
+
+	const results = $derived(quickJumpResults(coreJumpItems, searchableItems, query, {
 		defaultLimit: DEFAULT_RESULTS, limit: MAX_RESULTS, rowMin: ROW_SEARCH_MIN_LENGTH, columnMin: COLUMN_SEARCH_MIN_LENGTH,
-	}));
+	}).map(presentResult));
 
 	const resolvedActiveIndex = $derived(results.length ? Math.min(activeIndex, results.length - 1) : 0);
 	const activePreviewItem = $derived(results[resolvedActiveIndex] ?? null);
@@ -881,6 +847,20 @@
 		await tick();
 		searchInputEl?.focus();
 		searchInputEl?.select?.();
+	}
+
+	// The gallery catalog is optional and never blocks the rest of search.
+	let loadingGallery = false;
+	async function ensureGalleryLoaded() {
+		if (loadingGallery || galleryItems.length) return;
+		loadingGallery = true;
+		try {
+			galleryItems = buildGalleryItems(await loadGalleryArtwork()).map(withSearchIndex);
+		} catch {
+			// The next search can retry if the catalog was unavailable.
+		} finally {
+			loadingGallery = false;
+		}
 	}
 
 	async function ensureIndexLoaded() {
@@ -892,14 +872,14 @@
 		indexError = "";
 
 		try {
-			const [generatorModule, schemaModule, luaModule, civTextModule, screenModule, plannerModule, cbrxModule] = await Promise.all([
+			const [generatorModule, schemaModule, luaModule, civTextModule, screenModule, cbrxModule, religionModule] = await Promise.all([
 				import("../data/generatorPageData.js"),
 				import("../data/civ-schema.json"),
 				import("../data/civ-lua-api.json"),
 				import("../data/civ-text-en-us.json"),
 				import("../ui-preview/metadata.js"),
-				import("../data/guidedPlannerData.js"),
 				import("../data/cbrx-s5-tech-tree.json"),
+				import("../data/religion-support.json"),
 			]);
 			const generatorItems = buildGeneratorItems(generatorModule.wizardCards || []);
 			const patternItems = buildPatternItems(generatorModule.recipeLaunchRecipes || []);
@@ -909,9 +889,14 @@
 			const schemaColumnItems = buildSchemaColumnItems(schemaModule.default);
 			const schemaRowItems = buildSchemaRowItems(schemaModule.default);
 			const techTreeItems = buildTechTreeItems(schemaModule.default, civTextModule.default || {});
+			const { packs, religionCount } = religionModule.default;
+			const pages = PAGE_ITEMS.map(page => page.id === "page-religion-support"
+				? { ...page, preview: { ...page.preview, meta: buildPreviewMeta(religionCount + " entries", packs.length + " packs") } }
+				: page);
 			const directItems = [
+				...buildReligionItems(packs),
 				...buildScreenItems(screenModule.SCREEN_DEFINITIONS),
-				...buildPlannerTaskItems(plannerModule.plannerTracks, plannerModule.plannerDeliverables),
+				...buildPlannerTaskItems(plannerTracks, plannerDeliverables),
 				...buildCbrxTechItems(cbrxModule.default),
 			].map(withSearchIndex);
 			const pediaCollectionDefinitions = PEDIA_COLLECTIONS || [];
@@ -919,39 +904,54 @@
 			const pediaCollectionItems = buildPediaCollectionItems(groupPediaCollections(PEDIA_BASE_ENTRIES));
 			const pediaCategoryItems = buildPediaCategoryItems(groupPediaCategories(PEDIA_BASE_ENTRIES));
 
-			coreJumpItems = [...PAGE_ITEMS, ...PEDIA_BASE_AUTHOR_ITEMS, ...generatorItems, ...patternItems, ...techTreeItems, ...directItems, ...luaMethodItems, ...luaEventItems, ...schemaTableItems];
+			coreJumpItems = [...pages, ...PEDIA_BASE_AUTHOR_ITEMS, ...generatorItems, ...patternItems, ...techTreeItems, ...directItems, ...luaMethodItems, ...luaEventItems, ...schemaTableItems];
 			extendedJumpItems = [...coreJumpItems, ...schemaColumnItems, ...schemaRowItems];
 			extendedJumpItems = [...extendedJumpItems, ...pediaEntryItems, ...pediaCollectionItems, ...pediaCategoryItems];
 			indexReady = true;
-		} catch (error) {
-			indexError = error?.message || "Unable to load the full quick-jump index.";
+		} catch {
+			indexError = "Couldn’t load the full search index.";
 		} finally {
 			indexLoading = false;
 		}
 	}
 
 	function openPalette(initialQuery = "") {
+		onOpen();
+		currentHref = currentPath + window.location.search + window.location.hash;
 		query = initialQuery;
 		activeIndex = 0;
 		announcement = "";
+		expandedId = null;
 		isOpen = true;
 		void ensureIndexLoaded();
+		void ensureGalleryLoaded();
 		void focusSearch();
 	}
 
 	function closePalette() {
 		isOpen = false;
-		void tick().then(() => triggerButtonEl?.focus?.());
+		void tick().then(() => triggerButtonEl?.focus({ preventScroll: true }));
 	}
 
-	function setActiveIndex(index) {
+	function resetSelection() {
+		activeIndex = 0;
+		announcement = "";
+		expandedId = null;
+		resultsEl.scrollTop = 0;
+	}
+
+	async function togglePreview(button, index) {
 		activeIndex = index;
+		const id = results[index].id;
+		expandedId = expandedId === id ? null : id;
+		await tick();
+		button.closest(".quick-jump-item")?.scrollIntoView({ block: "nearest" });
 	}
 
 	function activateItem(item) {
 		if (!item) return;
 		closePalette();
-		onJump(item.href);
+		onJump(item.href, { reveal: true });
 	}
 
 	function selectAdjacent(delta) {
@@ -1011,9 +1011,10 @@
 	}
 
 	function handleWindowKeyDown(event) {
+		if (event.defaultPrevented || event.target.closest?.("dialog:modal")) return;
 		const lowerKey = event.key.toLowerCase();
 		const wantsShortcut = (event.metaKey || event.ctrlKey) && lowerKey === "k";
-		const wantsSlash = event.key === "/";
+		const wantsSlash = event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey && !hasLocalSearch(currentPath);
 
 		if (!isOpen && (wantsShortcut || (wantsSlash && !isTypingTarget(event.target)))) {
 			event.preventDefault();
@@ -1031,6 +1032,26 @@
 
 <svelte:window onkeydown={handleWindowKeyDown} />
 
+{#snippet previewDetails(item)}
+	{#if !mobile.current || (item.preview?.copy && item.preview.copy !== item.subtitle)}
+		<p>{item.preview?.copy || item.subtitle}</p>
+	{/if}
+	{#if item.preview?.meta?.length}
+		<div class="quick-jump-preview-meta">
+			{#each item.preview.meta as meta}
+				<span>{meta}</span>
+			{/each}
+		</div>
+	{/if}
+	{#if item.preview?.details?.length}
+		<ul class="quick-jump-preview-list">
+			{#each item.preview.details as detail}
+				<li>{detail}</li>
+			{/each}
+		</ul>
+	{/if}
+{/snippet}
+
 <div class="quick-jump relative">
 	<button bind:this={triggerButtonEl} type="button" class="quick-jump-trigger" aria-label="Open quick jump" onclick={() => openPalette()}>
 		<svg class="quick-jump-trigger-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
@@ -1044,78 +1065,105 @@
 
 	{#if isOpen}
 		<div class="quick-jump-overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && closePalette()} transition:fade={{ duration: 140 }}>
-			<div bind:this={dialogEl} class="quick-jump-dialog overflow" role="dialog" aria-modal="true" aria-label="Quick jump" tabindex="-1" onkeydown={trapDialogFocus}>
-				<div class="quick-jump-input-wrap">
-					<input
-						bind:this={searchInputEl}
-						class="quick-jump-input"
-						type="search"
-						aria-label="Search tools and resources"
-						aria-describedby="quick-jump-hint"
-						bind:value={query}
-						oninput={() => { activeIndex = 0; announcement = ""; }}
-						placeholder="Search through everything on the site"
-						autocomplete="off"
-						onkeydown={handlePaletteKeyDown}
-					/>
+			<div bind:this={dialogEl} class="quick-jump-dialog" role="dialog" aria-modal="true" aria-label="Quick jump" tabindex="-1" onkeydown={trapDialogFocus}>
+				<div class="quick-jump-header">
+					<div class="quick-jump-input-wrap">
+						<Icon name="search" size={21} />
+						<input
+							bind:this={searchInputEl}
+							class="quick-jump-input"
+							type="search"
+							aria-label="Search tools and resources"
+							aria-describedby="quick-jump-hint"
+							bind:value={query}
+							oninput={resetSelection}
+							placeholder={mobile.current ? "Search CMC" : "Search tools, sections, and game data"}
+							autocomplete="off"
+							onkeydown={handlePaletteKeyDown}
+						/>
+					</div>
+					<button class="quick-jump-close" type="button" aria-label="Close search" onclick={closePalette}>
+						Close
+					</button>
 				</div>
 				<div class="sr-only" role="status" aria-atomic="true">{announcement}</div>
-				<div id="quick-jump-hint" class="quick-jump-hint">
-					Press <kbd>Enter</kbd> to jump, <kbd>Esc</kbd> to close, <kbd>{shortcutLabel()}</kbd> to reopen.
+				<div class="quick-jump-toolbar">
+					<h2>{query.trim() ? "Search results" : "Suggested"}</h2>
+					<div id="quick-jump-hint" class="quick-jump-hint">
+						<span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
+						<span><kbd>Enter</kbd> Open</span>
+						<span><kbd>Esc</kbd> Close</span>
+					</div>
 				</div>
-				{#if indexLoading}
-					<div class="quick-jump-hint">Loading the full index for Lua, schema rows, patterns, and generators…</div>
-				{:else if indexError}
-					<div class="quick-jump-hint">{indexError}</div>
-				{/if}
-				<div class="quick-jump-body">
-					<ul class="quick-jump-results">
-						{#if results.length}
-							{#each results as item, index (item.id)}
-								<li class="quick-jump-item">
-									<a
-										href={item.href}
-										class={["quick-jump-item-button", index === resolvedActiveIndex && "is-active", currentPath === basePathFromHref(item.href) && "is-current"]}
-										onmouseenter={() => setActiveIndex(index)}
-										onfocus={() => setActiveIndex(index)}
-										onclick={(event) => {
-											if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-											event.preventDefault();
-											activateItem(item);
-										}}
-									>
-										<span class="quick-jump-item-meta uppercase">{item.type}</span>
-										<span class="quick-jump-item-title">{item.title}</span>
-										<span class="quick-jump-item-subtitle">{item.subtitle}</span>
-									</a>
-								</li>
-							{/each}
+				{#if indexLoading || indexError}
+					<div class="quick-jump-message" role="status">
+						{#if indexError}
+							{indexError} <button onclick={ensureIndexLoaded}>Try Again</button>
 						{:else}
-							<li class="quick-jump-empty">No matching pages or shortcuts.</li>
+							Loading more search results…
 						{/if}
+					</div>
+				{/if}
+				<div class="quick-jump-body" class:has-preview={activePreviewItem && !mobile.current}>
+					<ul class="quick-jump-results" bind:this={resultsEl}>
+						{#each results as item, index (item.id)}
+							<li class={["quick-jump-item", item.surface]}>
+								<a
+									href={item.href}
+									aria-current={currentHref === item.href ? "location" : undefined}
+									class="quick-jump-item-button"
+									class:is-active={index === resolvedActiveIndex}
+									onmousemove={() => activeIndex = index}
+									onfocus={() => activeIndex = index}
+									onclick={(event) => {
+										if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+										event.preventDefault();
+										activateItem(item);
+									}}
+								>
+									<span class="result-icon"><Icon name={item.icon} size={21} /></span>
+									<span class="result-text">
+										<span class="result-heading">
+											<span class="quick-jump-item-title">{item.title}</span>
+											<span class="quick-jump-item-meta">{item.type}</span>
+											{#if currentHref === item.href}<span class="current-result">Current</span>{/if}
+										</span>
+										<span class="quick-jump-item-subtitle">{item.subtitle}</span>
+									</span>
+								</a>
+								{#if mobile.current && item.preview}
+									<button
+										type="button"
+										class="preview-toggle"
+										aria-label={"Preview " + item.title}
+										aria-expanded={expandedId === item.id}
+										onclick={event => togglePreview(event.currentTarget, index)}
+									>
+										<Icon name={expandedId === item.id ? "up" : "down"} size={19} />
+									</button>
+									{#if expandedId === item.id}
+										<div class="mobile-preview">{@render previewDetails(item)}</div>
+									{/if}
+								{/if}
+							</li>
+						{:else}
+							{#if !indexLoading}
+								<li class="quick-jump-empty" role="status">
+									<strong>No matches found</strong>
+									Try a tool name, a civilization, or a shorter search.
+								</li>
+							{/if}
+						{/each}
 					</ul>
-
-					{#if activePreviewItem}
-						<aside class="quick-jump-preview" aria-label="Selected result preview">
-							<span class="context-label">{activePreviewItem.type}</span>
-							<h3 class="quick-jump-preview-title">{activePreviewItem.title}</h3>
-							<p class="quick-jump-preview-copy">{activePreviewItem.preview?.copy || activePreviewItem.subtitle}</p>
-
-							{#if activePreviewItem.preview?.meta?.length}
-								<div class="quick-jump-preview-meta inline half flex-wrap">
-									{#each activePreviewItem.preview.meta as meta (`${activePreviewItem.id}-${meta}`)}
-										<span>{meta}</span>
-									{/each}
-								</div>
-							{/if}
-
-							{#if activePreviewItem.preview?.details?.length}
-								<ul class="quick-jump-preview-list">
-									{#each activePreviewItem.preview.details as detail (`${activePreviewItem.id}-${detail}`)}
-										<li>{detail}</li>
-									{/each}
-								</ul>
-							{/if}
+					{#if activePreviewItem && !mobile.current}
+						{@const item = activePreviewItem}
+						<aside class={["quick-jump-preview", item.surface]} aria-label="Selected result preview">
+							<div class="preview-heading">
+								<span class="result-icon"><Icon name={item.icon} size={25} /></span>
+								<span>{item.owner || item.type}</span>
+							</div>
+							<h3 class="quick-jump-preview-title">{item.title}</h3>
+							{@render previewDetails(item)}
 						</aside>
 					{/if}
 				</div>
@@ -1125,6 +1173,8 @@
 </div>
 
 <style>
+	.quick-jump-message button { color:var(--accent-soft); font-weight:800; text-decoration:underline; background:none; border:0; cursor:pointer; }
+
 	.quick-jump-trigger {
 		display: inline-flex;
 		align-items: center;
@@ -1178,167 +1228,238 @@
 		display: flex;
 		justify-content: center;
 		align-items: flex-start;
-		background: color-mix(in oklch, black 68%, transparent);
-		padding: 12vh 1rem 1rem;
+		background: #070606bd;
+		padding: clamp(1rem, 8dvh, 5rem) 1rem 1rem;
 	}
 
 	.quick-jump-dialog {
-		inline-size: min(720px, 100%);
-		max-block-size: 76vh;
-		color: var(--ink);
-		background: var(--panel-bg);
-		border: 1px solid color-mix(in oklch, var(--panel-border) 88%, black 12%);
-		border-radius: 14px;
-		box-shadow: 0 22px 56px rgb(0 0 0 / 30%);
-		padding: 0.8rem;
+		display: flex;
+		flex-direction: column;
+		inline-size: min(60rem, 100%);
+		max-block-size: 100%;
+		gap: .9rem;
+		padding: 1.1rem;
+		border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--panel-border));
+		border-radius: 1.1rem;
+		background:
+			radial-gradient(ellipse at top right, color-mix(in srgb, var(--accent) 9%, transparent), transparent 48%),
+			#171616;
+		box-shadow: 0 1rem 4rem #000a;
+	}
+
+	.quick-jump-header,
+	.quick-jump-input-wrap,
+	.quick-jump-toolbar,
+	.quick-jump-hint,
+	.preview-heading {
+		display: flex;
+		align-items: center;
+		gap: .75rem;
 	}
 
 	.quick-jump-input-wrap {
-		display: flex;
+		flex: 1;
+		min-inline-size: 0;
+		padding-inline: .9rem;
+		color: var(--muted-ink);
+		background: var(--input-bg);
+		border: 1px solid var(--panel-border);
+		border-radius: .75rem;
 	}
-
+	.quick-jump-input-wrap:focus-within {
+		color: var(--accent-soft);
+		border-color: var(--accent-soft);
+	}
 	.quick-jump-input {
-		inline-size: 100%;
+		flex: 1;
+		min-inline-size: 0;
+		field-sizing: fixed;
 		color: var(--ink);
+		color-scheme: dark;
+		background: transparent;
+		border: none;
+		outline: none;
+		font-size: 1.05rem;
+		font-weight: 600;
+		padding-block: .75rem;
+	}
+	.quick-jump-input::placeholder { color: var(--muted-ink); font-weight: 400; }
+	.quick-jump-close {
+		display: grid;
+		place-items: center;
+		min-block-size: 2.75rem;
+		padding-inline: .75rem;
+		font-size: .88rem;
+		font-weight: 700;
 		background: var(--control-bg);
 		border: 1px solid var(--panel-border);
-		border-radius: 10px;
-		font-size: 1rem;
-		font-weight: 700;
-		padding: 0.7rem 0.8rem;
+		border-radius: .7rem;
+		cursor: pointer;
 	}
 
-	.quick-jump-input:focus {
-		outline: none;
-		border-color: var(--accent);
+	.quick-jump-toolbar { justify-content: space-between; }
+	.quick-jump-toolbar h2 {
+		font: 700 1.08rem/1.25 var(--font-heading);
 	}
-
-	.quick-jump-hint {
-		color: color-mix(in oklch, var(--muted-ink) 76%, white 24%);
-		font-size: 0.76rem;
-		margin-block: 0.55rem 0.35rem;
+	.quick-jump-hint, .quick-jump-message {
+		color: var(--muted-ink);
+		font-size: .8rem;
 	}
-
 	.quick-jump-hint kbd {
 		border: 1px solid var(--panel-border);
-		border-radius: 5px;
+		border-radius: .3rem;
 		background: var(--control-bg);
 		color: var(--ink);
-		font-size: 0.7rem;
-		font-weight: 700;
-		padding: 0.05rem 0.35rem;
-	}
-
-	.quick-jump-results {
-		display: grid;
-		gap: 0.34rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		font: 700 .72rem var(--font-body);
+		padding: .12rem .35rem;
 	}
 
 	.quick-jump-body {
 		display: grid;
-		grid-template-columns: minmax(0, 1.2fr) minmax(250px, 0.8fr);
-		gap: 0.8rem;
-		align-items: start;
+		min-block-size: 0;
+		gap: 1rem;
+		grid-template-columns: minmax(0, 1fr);
 	}
-
-	.quick-jump-item-button {
-		inline-size: 100%;
+	.quick-jump-body.has-preview {
+		grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+	}
+	.quick-jump-results, .quick-jump-preview {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		overflow-wrap: anywhere;
+		scrollbar-width: thin;
+	}
+	.quick-jump-results {
+		list-style: none;
 		display: grid;
-		text-align: left;
-		gap: 0.08rem;
-		border: 1px solid transparent;
-		border-radius: 9px;
-		background: color-mix(in oklch, var(--control-bg) 94%, black 6%);
-		padding: 0.55rem 0.65rem;
-		cursor: pointer;
+		align-content: start;
+		gap: .5rem;
+		scroll-padding-block: .3rem;
 	}
-
-	.quick-jump-item-button:hover,
-	.quick-jump-item-button.is-active {
-		border-color: var(--accent);
-		background: color-mix(in oklch, var(--accent) 12%, transparent);
+	.quick-jump-item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		border-radius: .8rem;
+		background: color-mix(in srgb, var(--surface-panel) 90%, #282222);
+		border: 1px solid color-mix(in srgb, var(--surface-border) 65%, var(--panel-border));
 	}
-
-	.quick-jump-item-button.is-current .quick-jump-item-meta {
-		color: color-mix(in oklch, var(--accent) 68%, white 32%);
+	.quick-jump-item-button,
+	.quick-jump-item-button:hover {
+		display: flex;
+		align-items: center;
+		gap: .75rem;
+		border: 0;
+		background: none;
+		margin: 0;
+		border-radius: inherit;
+		padding: .7rem .8rem;
+		transform: none;
+		text-shadow: none;
+		font-weight: 400;
 	}
-
-	.quick-jump-item-meta {
-		color: color-mix(in oklch, var(--muted-ink) 74%, white 26%);
-		font-size: 0.65rem;
-		font-weight: 800;
-		letter-spacing: 0.1em;
+	.quick-jump-item:has(.is-active),
+	.quick-jump-preview {
+		background:
+			radial-gradient(ellipse at top right, color-mix(in srgb, var(--surface-highlight) 16%, transparent), transparent 65%),
+			color-mix(in srgb, var(--surface-panel) 88%, #231d1b);
 	}
-
+	.quick-jump-item:has(.is-active) {
+		border-color: var(--surface-highlight);
+		box-shadow: inset 0 0 0 1px var(--surface-highlight);
+	}
+	.quick-jump-item-button:focus-visible {
+		outline: 2px solid var(--surface-highlight-strong);
+		outline-offset: -3px;
+	}
+	.result-icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		inline-size: 2.35rem;
+		aspect-ratio: 1;
+		border-radius: .65rem;
+		background: color-mix(in srgb, var(--surface-highlight) 14%, transparent);
+		color: var(--surface-highlight-strong);
+	}
+	.result-text {
+		flex: 1;
+		min-inline-size: 0;
+		display: grid;
+		gap: .2rem;
+	}
+	.result-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .25rem .6rem;
+	}
 	.quick-jump-item-title {
-		color: var(--ink);
-		font-size: 0.94rem;
+		font: 700 .96rem/1.3 var(--font-heading);
+	}
+	.quick-jump-item-meta, .quick-jump-preview-meta span {
+		font-size: .72rem;
 		font-weight: 800;
+		line-height: 1.45;
+		color: var(--surface-highlight-strong);
+		background: color-mix(in srgb, var(--surface-highlight) 10%, transparent);
+		border-radius: .35rem;
+		padding: .1rem .42rem;
 	}
-
+	.current-result { color: var(--surface-highlight-strong); font-size: .75rem; font-weight: 700; }
 	.quick-jump-item-subtitle {
-		color: color-mix(in oklch, var(--muted-ink) 82%, white 18%);
-		font-size: 0.78rem;
+		color: var(--muted-ink);
+		font-size: .85rem;
+		line-height: 1.4;
 	}
-
 	.quick-jump-empty {
-		color: color-mix(in oklch, var(--muted-ink) 76%, white 24%);
-		font-size: 0.86rem;
-		margin: 0.5rem 0 0.2rem;
-		padding: 0.4rem 0.1rem;
+		display: grid;
+		justify-items: center;
+		gap: .3rem;
+		text-align: center;
+		padding: 1.5rem .5rem;
+		color: var(--muted-ink);
+		font-size: .9rem;
 	}
+	.quick-jump-empty strong { font-size: 1rem; color: var(--ink); }
 
 	.quick-jump-preview {
-		position: sticky;
-		top: 0;
-		display: grid;
-		gap: 0.55rem;
-		background: radial-gradient(circle at top right, color-mix(in oklch, var(--accent) 12%, transparent), transparent 52%), color-mix(in oklch, var(--control-bg) 96%, black 4%);
-		border: 1px solid color-mix(in oklch, var(--panel-border) 88%, black 12%);
-		border-radius: 12px;
-		padding: 0.8rem;
+		align-self: start;
+		max-block-size: 100%;
+		border: 1px solid color-mix(in srgb, var(--surface-highlight) 35%, var(--surface-border));
+		border-radius: .9rem;
+		padding: 1.1rem;
+		color: var(--muted-ink);
+		font-size: .92rem;
 	}
-
+	.preview-heading {
+		color: var(--surface-highlight-strong);
+		font-size: .8rem;
+		font-weight: 800;
+		letter-spacing: .06em;
+		text-transform: uppercase;
+	}
+	.preview-heading .result-icon { inline-size: 2.75rem; }
 	.quick-jump-preview-title {
-		margin: 0;
 		color: var(--ink);
-		font-size: 1rem;
-		font-weight: 900;
+		font: 700 1.3rem/1.3 var(--font-heading);
+		margin-block: .95rem .5rem;
 	}
-
-	.quick-jump-preview-copy {
-		margin: 0;
-		color: color-mix(in oklch, var(--muted-ink) 84%, white 16%);
-		font-size: 0.82rem;
-		line-height: 1.45;
-	}
-
 	.quick-jump-preview-meta {
-		gap: 0.38rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: .4rem;
+		margin-block-start: .9rem;
 	}
-
-	.quick-jump-preview-meta span {
-		border: 1px solid color-mix(in oklch, var(--panel-border) 86%, black 14%);
-		border-radius: 999px;
-		padding: 0.18rem 0.48rem;
-		color: var(--ink);
-		font-size: 0.7rem;
-		font-weight: 700;
-		background: color-mix(in oklch, var(--panel-bg) 84%, transparent);
-	}
-
 	.quick-jump-preview-list {
-		margin: 0;
-		padding: 0 0 0 1rem;
+		border-block-start: 1px solid color-mix(in srgb, var(--surface-highlight) 24%, transparent);
+		margin-block-start: 1rem;
+		padding: .9rem 0 0 1.1rem;
 		display: grid;
-		gap: 0.38rem;
-		color: color-mix(in oklch, var(--muted-ink) 82%, white 18%);
-		font-size: 0.76rem;
-		line-height: 1.45;
+		gap: .45rem;
+		font-size: .85rem;
 	}
+	.quick-jump-preview-list li::marker { color: var(--surface-highlight-strong); }
 
 	@media (max-width: 799px) {
 		.quick-jump-trigger {
@@ -1347,26 +1468,36 @@
 			padding: 0.25rem;
 			border-color: transparent;
 		}
-
 		.quick-jump-trigger-label,
-		.quick-jump-trigger-shortcut {
-			display: none;
+		.quick-jump-trigger-shortcut,
+		.quick-jump-hint { display: none; }
+		.quick-jump-overlay { padding: .65rem; }
+		.quick-jump-dialog { padding: .75rem; gap: .75rem; }
+		.preview-toggle {
+			width: 2.75rem;
+			height: 2.75rem;
+			display: grid;
+			place-items: center;
+			border: 0;
+			border-radius: .6rem;
+			background: transparent;
+			color: var(--surface-highlight-strong);
+			cursor: pointer;
 		}
-
-		.quick-jump-overlay {
-			padding-block-start: 4.8rem;
+		.mobile-preview {
+			grid-column: 1 / -1;
+			padding: .7rem;
+			border-top: 1px solid var(--surface-border);
+			color: var(--muted-ink);
+			font-size: .85rem;
 		}
-
-		.quick-jump-dialog {
-			max-block-size: calc(100vh - 5.4rem);
-		}
-
-		.quick-jump-body {
-			grid-template-columns: 1fr;
-		}
-
-		.quick-jump-preview {
-			position: static;
-		}
+		.quick-jump-header, .quick-jump-input-wrap { gap: .5rem; }
+		.quick-jump-input-wrap { padding-inline: .6rem; }
+		.quick-jump-input { font-size: 1rem; }
+		.quick-jump-item-button, .quick-jump-item-button:hover { padding: .65rem; gap: .6rem; }
+		.quick-jump-item:has(.preview-toggle) .quick-jump-item-button { padding-inline-end: 0; }
+		.quick-jump-item-title { font-size: .9rem; }
+		.quick-jump-item-subtitle { font-size: .81rem; }
+		.result-icon { inline-size: 2rem; }
 	}
 </style>

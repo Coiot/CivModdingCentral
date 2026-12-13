@@ -1,274 +1,233 @@
 <script>
-	import { isUiToolLink } from "../utils/siteLinks.js";
+	import { resourceSurfaceClass } from "../utils/siteLinks.js";
+	import Icon from "./ReferenceIcon.svelte";
+	import "./resourceColors.css";
+
 	let {
 		groups = [],
-		title = "Your full civ modding toolkit, for beginners and experts",
-		copy = "Browse tools and references for designing, testing, and publishing a civ mod.",
-		featuredIds = ["guided-planner", "workshop-uploader"],
+		title = "All Tools & Resources",
+		showArrows = true,
+		compact = false,
+		currentPath = "",
+		onNavigate,
 	} = $props();
-
-	function resourceTone(resource) {
-		return resource?.disabled ? "is-disabled" : "is-live";
-	}
-
-	function resourceAccentClass(resource) {
-		const href = String(resource?.href || "");
-
-		if (href.includes("/guided-planner")) return "is-planner";
-		if (href.includes("/modded-civs-pedia")) return "is-pedia";
-		if (href.includes("/schema-browser")) return "is-schema";
-		if (href.includes("/lua-api-explorer")) return "is-lua";
-		if (href.includes("/pattern-library")) return "is-pattern";
-		if (href.includes("/template-generators")) return "is-generator";
-		if (isUiToolLink(href)) return "is-ui";
-		if (href.includes("/tech-tree-viewer")) return "is-tool";
-		if (href.includes("/religion-support") || href.includes("/map-viewer") || href === "/mod-doctor") return "is-support";
-		return "is-tool";
-	}
-
-	function isFeaturedResource(resource) {
-		return featuredIds.includes(resource?.id);
-	}
 </script>
 
-<section class="home-section home-resource-directory">
-	<div class="stack half">
-		<h2 class="section-title text-box-trim">{title}</h2>
-		<p class="section-copy">{copy}</p>
-	</div>
-
-	<div class="surface-group-grid">
-		{#each groups as group (group.id)}
-			<section class="surface-group" class:surface-group--publish={group.id === "ship"}>
-				<div class="stack half">
-					<h3 class="section-title text-box-trim">{group.label}</h3>
-					<p class="section-copy">{group.description}</p>
-				</div>
-
-				<div class="surface-card-grid">
-					{#each group.items as resource (resource.id)}
-						{#if resource.disabled}
-							<div class={["surface-card", resourceTone(resource), resourceAccentClass(resource), isFeaturedResource(resource) && "is-featured"]} aria-disabled="true">
-								<h4 class="card-title text-lg">{resource.label}</h4>
-								{#if resource.statusLabel}<span class="resource-status">{resource.statusLabel}</span>{/if}
-								<p class="card-copy">{resource.description}</p>
+<svelte:element
+	this={compact ? "div" : "section"}
+	class={["resource-directory", compact ? "compact" : "home-section home-resource-directory"]}
+>
+	{#if !compact}<h2 class="section-title">{title}</h2>{/if}
+	{#each groups as group (group.id)}
+		<section class="surface-group">
+			<header>
+				<svelte:element this={compact ? "h2" : "h3"} class="section-title">{group.label}</svelte:element>
+				{#each group.items.filter(item => item.disabled) as item (item.id)}
+					<span class="resource-status" aria-disabled="true">{item.label} · {item.statusLabel || item.status}</span>
+				{/each}
+			</header>
+			<div class="surface-card-grid" class:reference-grid={group.id === "reference"}>
+				{#each group.items.filter(item => !item.disabled) as resource (resource.id)}
+					{@const current = currentPath === resource.href || currentPath.startsWith(resource.href + "/")}
+					<a
+						class={["surface-card", resourceSurfaceClass(resource.href)]}
+						class:mod-doctor-card={resource.href === "/mod-doctor"}
+						href={resource.href}
+						aria-current={current ? "page" : undefined}
+						onclick={onNavigate}
+					>
+						<div class="surface-heading">
+							<span class="surface-icon">
+								<Icon name={resource.icon} size={compact ? 19 : 21} />
+								{#if current}<span class="current-marker"><Icon name="check" size={12} /></span>{/if}
+							</span>
+							<svelte:element this={compact ? "span" : "h4"} class="card-title">{resource.label}</svelte:element>
+							{#if !compact && showArrows}<Icon name="arrow" size={18} />{/if}
+						</div>
+						<p class="card-copy">{resource.description}</p>
+						{#if !compact && resource.tags?.length}
+							<div class="tags">
+								{#each resource.tags as tag}<span>{tag}</span>{/each}
 							</div>
-						{:else}
-							<a class={["surface-card", resourceTone(resource), resourceAccentClass(resource), isFeaturedResource(resource) && "is-featured"]} class:mod-doctor-card={resource.href === "/mod-doctor"} href={resource.href}>
-								<h4 class="card-title text-lg">{resource.label}</h4>
-								{#if resource.statusLabel}<span class="resource-status">{resource.statusLabel}</span>{/if}
-								<p class="card-copy">{resource.description}</p>
-							</a>
 						{/if}
-					{/each}
-				</div>
-			</section>
-		{/each}
-	</div>
-</section>
+					</a>
+				{/each}
+			</div>
+		</section>
+	{/each}
+</svelte:element>
 
 <style>
-	.resource-status {
-		color: var(--surface-ui-highlight);
-		font-size: 0.76rem;
-		font-weight: 700;
-	}
-	.home-section {
+	.resource-directory {
+		container: resources / inline-size;
 		display: grid;
-		gap: 1rem;
-		padding: 1.5rem;
+		gap: 1.4rem;
+		min-inline-size: 0;
 	}
 
-	.surface-group-grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1rem;
-	}
-
-	.surface-group {
+	header {
 		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		/*background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 32%),
-			radial-gradient(circle at 0% 100%, color-mix(in srgb, #8dc7ff 7%, transparent) 0%, transparent 34%),
-			linear-gradient(165deg, color-mix(in srgb, var(--home-panel-strong) 62%, var(--control-bg)) 0%, color-mix(in srgb, var(--control-bg) 84%, #191310 16%) 100%);*/
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, white 12.5%, transparent),
-			0 4px 8px color-mix(in srgb, black 80%, transparent);
-		/*border: 1px solid color-mix(in srgb, var(--home-muted-border) 58%, white 12%);*/
-		padding: 1rem;
-		border-radius: 1rem;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .5rem 1rem;
+		margin-block-end: .75rem;
+	}
+	header::after {
+		content: "";
+		height: 1px;
+		flex: 1;
+		background: var(--home-muted-border, var(--panel-border));
+	}
+	.resource-status {
+		font-size: .8rem;
+		color: var(--muted-ink);
+		border: 1px dashed var(--panel-border);
+		padding: .2rem .55rem;
+		border-radius: .4rem;
 	}
 
 	.surface-card-grid {
 		display: grid;
-		gap: 1rem;
-		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-	}
-
-	.surface-card {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		color: var(--ink);
-		background:
-			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-highlight, var(--accent)) 20%, transparent) 0%, transparent 45%),
-			linear-gradient(
-				165deg,
-				color-mix(in srgb, var(--surface-panel, var(--control-bg)) 99%, var(--control-bg)) 0%,
-				color-mix(in srgb, var(--surface-panel, var(--control-bg)) 95%, #16110f 5%) 100%
-			);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, white 8%, transparent),
-			0 6px 8px color-mix(in srgb, black 80%, transparent);
-		border: 1px solid color-mix(in srgb, var(--surface-highlight, var(--surface-border, var(--accent))) 44%, var(--surface-border, var(--home-muted-border)));
-		border-radius: 1rem;
-		padding: 1.25rem 1rem;
-		overflow: hidden;
-		text-decoration: none;
-		overflow: hidden;
-		transition:
-			transform 160ms ease,
-			border-color 160ms ease,
-			background 160ms ease,
-			box-shadow 160ms ease;
-	}
-
-	a.surface-card {
-		&:hover,
-		&:focus-visible {
-			background:
-				radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-highlight, var(--accent)) 40%, transparent) 0%, transparent 40%),
-				linear-gradient(165deg, color-mix(in srgb, var(--surface-panel) 95%, var(--control-bg)) 0%, color-mix(in srgb, var(--surface-panel) 95%, #16110f 5%) 100%);
-			box-shadow:
-				inset 0 1px 0 color-mix(in srgb, var(--surface-highlight, var(--accent)) 14%, transparent),
-				0 4px 8px color-mix(in srgb, black 76%, transparent);
-			border-color: color-mix(in srgb, var(--surface-highlight, var(--accent)) 74%, var(--home-muted-border));
-			transform: translateY(-2px);
-		}
-	}
-
-
-	.surface-card.is-disabled {
-		opacity: 0.75;
-		border-style: dashed;
-	}
-
-	.surface-card.is-featured {
-		min-block-size: 100%;
-		grid-column: span 2;
-	}
-
-	.is-generator {
-		--surface-border: var(--surface-generator-border);
-		--surface-highlight: var(--surface-generator-highlight);
-		--surface-highlight-strong: var(--surface-generator-highlight-strong);
-		--surface-panel: var(--surface-generator-panel);
-	}
-
-	.is-lua {
-		--surface-border: var(--surface-lua-border);
-		--surface-highlight: var(--surface-lua-highlight);
-		--surface-highlight-strong: var(--surface-lua-highlight-strong);
-		--surface-panel: var(--surface-lua-panel);
-	}
-
-	.is-pattern {
-		--surface-border: var(--surface-pattern-border);
-		--surface-highlight: var(--surface-pattern-highlight);
-		--surface-highlight-strong: var(--surface-pattern-highlight-strong);
-		--surface-panel: var(--surface-pattern-panel);
-	}
-
-	.is-schema {
-		--surface-border: var(--surface-schema-border);
-		--surface-highlight: var(--surface-schema-highlight);
-		--surface-highlight-strong: var(--surface-schema-highlight-strong);
-		--surface-panel: var(--surface-schema-panel);
-	}
-
-	.is-pedia {
-		--surface-border: var(--surface-pedia-border);
-		--surface-highlight: var(--surface-pedia-highlight);
-		--surface-highlight-strong: var(--surface-pedia-highlight-strong);
-		--surface-panel: var(--surface-pedia-panel);
-	}
-
-	.is-tool {
-		--surface-border: var(--surface-tool-border);
-		--surface-highlight: var(--surface-tool-highlight);
-		--surface-highlight-strong: var(--surface-tool-highlight-strong);
-		--surface-panel: var(--surface-tool-panel);
-	}
-
-	.surface-group--publish .surface-card:not(.is-support) {
-		--surface-border: var(--surface-publish-border);
-		--surface-highlight: var(--surface-publish-highlight);
-		--surface-highlight-strong: var(--surface-publish-highlight-strong);
-		--surface-panel: var(--surface-publish-panel);
-	}
-
-	.is-ui {
-		--surface-border: var(--surface-ui-border);
-		--surface-highlight: var(--surface-ui-highlight);
-		--surface-highlight-strong: var(--surface-ui-highlight-strong);
-		--surface-panel: var(--surface-ui-panel);
-	}
-
-	.is-viewer,
-	.is-support {
-		--surface-border: var(--surface-support-border);
-		--surface-highlight: var(--surface-support-highlight);
-		--surface-highlight-strong: var(--surface-support-highlight-strong);
-		--surface-panel: var(--surface-support-panel);
-	}
-
-	.is-planner {
-		--surface-border: var(--surface-planner-border);
-		--surface-highlight: var(--surface-planner-highlight);
-		--surface-highlight-strong: var(--surface-planner-highlight-strong);
-		--surface-panel: var(--surface-planner-panel);
-	}
-
-	@media (max-width: 1100px) {
-		.surface-group-grid {
-			grid-template-columns: 1fr;
-		}
-	}
-
-	@media (max-width: 720px) {
-		.surface-card-grid {
-			grid-template-columns: 1fr;
-		}
-
-		.surface-card.is-featured {
-			grid-column: auto;
-		}
-	}
-
-	.surface-group--publish {
-		container: publish-resources / inline-size;
-	}
-
-	.surface-group--publish .surface-card-grid {
+		gap: .85rem;
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.surface-group--publish .surface-card.is-featured {
-		grid-column: 1 / -1;
+	.surface-card {
+		display: grid;
+		align-content: start;
+		gap: .6rem;
+		color: var(--ink);
+		background:
+			radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--surface-highlight) 16%, transparent) 0%, transparent 55%),
+			color-mix(in srgb, var(--surface-panel) 90%, #16110f);
+		border: 1px solid color-mix(in srgb, var(--surface-highlight) 26%, var(--surface-border));
+		border-radius: .85rem;
+		padding: 1rem;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+		transition: border-color 160ms ease, box-shadow 160ms ease;
+	}
+	.surface-card:is(:hover, :focus-visible) {
+		border-color: var(--surface-highlight);
+		box-shadow: inset 0 0 0 1px var(--surface-highlight);
+	}
+	.surface-heading {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-auto-flow: column;
+		align-items: center;
+		color: var(--surface-highlight-strong);
+		gap: .65rem;
+	}
+	.surface-icon {
+		display: grid;
+		place-items: center;
+		inline-size: 2.25rem;
+		aspect-ratio: 1;
+		background: color-mix(in srgb, var(--surface-highlight) 14%, transparent);
+		border-radius: .6rem;
+	}
+	.card-title { font-size: 1.04rem; line-height: 1.25; }
+	.card-copy { font-size: .94rem; line-height: 1.45; }
+	.tags { display: flex; flex-wrap: wrap; gap: .4rem; align-self: end; }
+	.tags span {
+		white-space: nowrap;
+		font-size: .72rem;
+		font-weight: 800;
+		letter-spacing: .03em;
+		color: var(--surface-highlight-strong);
+		padding: .12rem .42rem;
+		border-radius: .32rem;
+		background: color-mix(in srgb, var(--surface-highlight) 10%, transparent);
 	}
 
-	@container publish-resources (min-width: 24rem) {
-		.surface-group--publish .surface-card-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+	@container resources (min-width: 36rem) {
+		.surface-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.home-resource-directory .surface-card {
+			grid-row: span 3;
+			grid-template-rows: subgrid;
 		}
 	}
+	@container resources (min-width: 62rem) {
+		.surface-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+		.reference-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	}
+	@container resources (max-width: 36rem) {
+		.surface-card-grid { gap: .6rem; }
+		.surface-card { padding: .8rem; gap: .45rem; }
+	}
 
-	@container publish-resources (min-width: 33rem) {
-		.surface-group--publish .surface-card-grid {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+	.compact { gap: .7rem; }
+	.compact header { gap: .4rem .75rem; margin-block-end: .45rem; }
+	.compact .section-title { font-size: 1.04rem; line-height: 1.35; }
+	.compact .resource-status { font-size: .72rem; padding: .1rem .4rem; }
+	.compact .surface-card-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: .55rem;
+	}
+	.compact .surface-card {
+		grid-template-columns: auto minmax(0, 1fr);
+		align-content: center;
+		align-items: center;
+		gap: .5rem;
+		min-block-size: 3rem;
+		border-radius: .7rem;
+		padding: .4rem .5rem;
+	}
+	.compact .surface-heading { display: contents; }
+	.compact .surface-icon {
+		position: relative;
+		inline-size: 2rem;
+	}
+	.compact .card-title { font-size: .94rem; font-weight: 700; }
+	.compact .card-copy { display: none; font-size: .81rem; line-height: 1.35; }
+	.compact .surface-card:focus-visible {
+		outline: 2px solid var(--surface-highlight-strong);
+		outline-offset: 2px;
+	}
+	.surface-card[aria-current] {
+		box-shadow: inset 0 0 0 1px var(--surface-highlight);
+		border-color: var(--surface-highlight);
+	}
+	.current-marker {
+		position: absolute;
+		inset: auto -.2rem -.2rem auto;
+		display: grid;
+		place-items: center;
+		width: .95rem;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--surface-highlight-strong);
+		color: #16110f;
+	}
+	@container resources (min-width: 54rem) {
+		.compact .surface-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+		.compact .reference-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+		@media (height >= 42rem) {
+			.compact .surface-card { padding: .45rem .55rem; gap: .1rem .55rem; }
+			.compact .surface-icon { grid-row: 1 / 3; }
+			.compact .card-copy { display: block; }
 		}
+		@media (height >= 49rem) and (width >= 70rem) {
+			.compact .surface-card { padding: .65rem .75rem; gap: .2rem .65rem; }
+		}
+	}
+	@container resources (54rem <= width < 62rem) {
+		.compact .card-title { font-size: .875rem; }
+		.compact .card-copy { font-size: .78rem; }
+	}
+	@container resources (width < 54rem) {
+		.compact header { margin-block-end: .35rem; }
+		.compact .surface-card-grid { gap: .4rem; }
+	}
+	@container resources (width < 32rem) {
+		.compact .section-title { font-size: .95rem; }
+		.compact .surface-card { padding: .35rem; gap: .4rem; }
+		.compact .card-title { font-size: .82rem; }
+		.compact .surface-icon { inline-size: 1.75rem; }
+	}
+	@container resources (width < 17rem) {
+		.compact .surface-card-grid { grid-template-columns: 1fr; }
 	}
 </style>

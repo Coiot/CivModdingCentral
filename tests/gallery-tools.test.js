@@ -36,7 +36,7 @@ test("gallery imports reject arbitrary paths, mismatched assets and external cat
 	const requests = t.mock.method(globalThis, "fetch", async () => Response.json([external, samurai, emblem]));
 	await assert.rejects(loadGalleryFile("../outside.png"), /unavailable/);
 	await assert.rejects(loadGalleryFile(external.id), /unavailable/);
-	await assert.rejects(loadGalleryFile(samurai.id, undefined, { emblemOnly: true }), /emblem/);
+	await assert.rejects(loadGalleryFile(samurai.id, undefined, { emblemOnly: true }), /civilization alpha/);
 	await assert.rejects(loadGalleryFlag(emblem.id), /flag/);
 	assert.ok(requests.mock.calls.every((call) => call.arguments[0] === "/gallery-assets/manifest.json"));
 });

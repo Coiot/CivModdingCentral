@@ -23,7 +23,7 @@ const TOP_LEVEL_PAGES = [
 	{ path: "/dds-converter", changefreq: "monthly", priority: "0.8" },
 	{ path: "/mod-doctor", changefreq: "monthly", priority: "0.8" },
 	{ path: "/modinfo-builder", changefreq: "monthly", priority: "0.8" },
-	{ path: "/civ5mod-ziper", changefreq: "monthly", priority: "0.8" },
+	{ path: "/civ5mod-packager", changefreq: "monthly", priority: "0.8" },
 	{ path: "/workshop-uploader", changefreq: "monthly", priority: "0.9" },
 	{ path: "/community-links", changefreq: "monthly", priority: "0.7" },
 ];

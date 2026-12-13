@@ -1,14 +1,16 @@
 <script>
+	import Toast from "./Toast.svelte";
 	import { onMount } from "svelte";
 	import { assetHref, galleryHref, relatedArtwork } from "../data/gameArtGallery.js";
+	import { siteResourceForHref } from "../data/guidedPlannerData.js";
 	import { galleryPngName, galleryToolLinks } from "../utils/galleryTools.js";
+	import Icon from "./ReferenceIcon.svelte";
 
 	let { selected, entries, results, favorite, onFavorite, onClose, onSelect } = $props();
 	let dialog;
 	let stage = $state();
 	let startTouch;
 	let feedback = $state("");
-	let noticeTimer;
 	let zoom = $state(0);
 	let background = $state("transparent");
 	let customColor = $state("#405782");
@@ -33,7 +35,6 @@
 
 	onMount(() => {
 		dialog.showModal();
-		return () => clearTimeout(noticeTimer);
 	});
 
 	$effect(() => {
@@ -85,7 +86,7 @@
 
 	async function copy(label, value) {
 		const id = selected.id;
-		let message;
+		let message, kind = "success";
 		try {
 			if (value == null) {
 				await navigator.clipboard.write([new ClipboardItem({ "image/png": imageBlob(selected.url) })]);
@@ -94,17 +95,16 @@
 			}
 			message = label + " copied";
 		} catch {
+			kind = "error";
 			message = "Couldn’t copy. Check clipboard permissions.";
 		}
 		if (id !== selected.id) return;
-		clearTimeout(noticeTimer);
-		feedback = message;
-		noticeTimer = setTimeout(() => feedback = "", 2500);
+		feedback = { text: message, kind };
 	}
 
 	function itemKind(entry) {
 		if (entry.category === "Leader scenes") return "3D leader scene";
-		if (entry.category === "Alpha masks") return entry.group === "Civilization emblems" ? "Emblem" : "Unit flag";
+		if (entry.category === "Alpha masks") return entry.group === "Civilization emblems" ? "Civilization alpha" : "Unit flag";
 		return entry.variant || entry.group;
 	}
 
@@ -211,7 +211,7 @@
 					<div class="tools">
 						<h3>Open in</h3>
 						{#each tools as tool}
-							<a href={tool.href}>{tool.label} <span aria-hidden="true">→</span></a>
+							<a href={tool.href}><Icon name={siteResourceForHref(tool.href)?.icon ?? "link"} />{tool.label}</a>
 						{/each}
 					</div>
 				{/if}
@@ -242,7 +242,7 @@
 			{/key}
 		</section>
 	{/if}
-	<div class="feedback" role="status">{feedback}</div>
+	<Toast notice={feedback} />
 </dialog>
 
 <style>
@@ -271,8 +271,14 @@
 	.navigation button { width: 2.5rem; height: 2.5rem; padding: 0; font-size: 1.5rem; line-height: 1; }
 	.navigation button:last-child { margin-left: .5rem; }
 	a:hover, button[aria-pressed="true"] { border-color: var(--control-accent); color: var(--control-accent); }
-	.primary { background: var(--control-accent); color: #251327; font-weight: 800; }
-	.primary:hover { background: var(--surface-ui-highlight-strong); color: #251327; }
+	.primary {
+		background: var(--surface-ui-selected);
+		border-color: var(--surface-ui-highlight);
+		color: var(--surface-ui-highlight-strong);
+		font-weight: 600;
+		--button-hover-border: var(--surface-ui-highlight);
+	}
+	.primary:hover { background: var(--button-hover-bg); color: var(--surface-ui-highlight-strong); }
 	.preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 28%); }
 	.image-panel { display: grid; grid-template-rows: 1fr auto; min-height: min(58dvh, 40rem); background: #171417; }
 	.stage {
@@ -296,7 +302,8 @@
 	.actions { display: grid; grid-template-columns: auto auto; width: 100%; text-align: center; }
 	.actions > * { white-space: nowrap; padding-inline: .45rem; }
 	.tools h3 { flex-basis: 100%; }
-	.collection, .tools a span { color: var(--control-accent); }
+	.tools a { display: inline-flex; align-items: center; gap: .5rem; }
+	.collection, .tools a :global(svg) { color: var(--control-accent); }
 	.collection { background: none; padding: 0; border: 0; font-weight: 700; }
 	.collection:hover { text-decoration: underline; }
 	dl { width: 100%; font-size: .84rem; }
@@ -316,10 +323,6 @@
 	.strip a { flex: 0 0 9rem; padding: .5rem; overflow-wrap: anywhere; }
 	.strip img { width: 100%; height: 4.25rem; object-fit: contain; margin-bottom: .4rem; }
 	.strip small { display: block; }
-	.feedback:not(:empty) {
-		position: fixed; left: 50%; bottom: 6dvh; transform: translateX(-50%); width: max-content; max-width: 88vw;
-		background: #fce5f4; color: #291625; font-weight: 700; padding: .5rem 1rem; border-radius: .5rem;
-	}
 	@media (max-width: 54rem) {
 		.preview { grid-template-columns: minmax(0,1fr); }
 		.image-panel { min-height: 0; grid-template-rows: clamp(13rem, 42dvh, 30rem) auto; }
