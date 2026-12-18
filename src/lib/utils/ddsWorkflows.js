@@ -143,7 +143,7 @@ export function planExport({settings, name, info}, encoder) {
   const files = outputs.map(size => {
     const width = size ? size * (grid ? cols : 1) : info?.width || expected?.width;
     const height = size ? size * (grid ? rows : 1) : info?.height || expected?.height;
-    const filename = !token ? "" : size ? [prefix,suffix,size].join("_")+".dds" : base+"."+format.toLowerCase()+".dds";
+    const filename = !token ? "" : size ? [prefix,suffix,size].join("_")+".dds" : base+".dds";
     return { size, filename, width: width && pad(width), height: height && pad(height),
       padded: Boolean(width && (pad(width) !== width || pad(height) !== height)) };
   });

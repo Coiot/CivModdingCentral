@@ -1,4 +1,5 @@
 <script>
+	import { numericInput, numericValue } from "../utils/numericInput.js";
 	import { centerAt, fitEmblem, guideBox, percent, rounded, position, scaleAroundCenter, clamp, fitDiameter, guard } from "../utils/civIconLayout.js";
 	import { contrastRatio, minimumContrast } from "../utils/civIconPalettes.js";
 
@@ -24,8 +25,8 @@
 		if (Number.isFinite(value)) onChange(scaleAroundCenter(bounds,edit,clamp(Math.round(value),1,200)/100),continuous);
 	}
 	function offset(key, input) {
-		const next = {...edit,[key]:input.valueAsNumber};
-		if (Number.isFinite(input.valueAsNumber)) onChange(position(bounds,edit.iconScale,next.iconOffsetX,next.iconOffsetY));
+		const next = {...edit,[key]:numericValue(input)};
+		if (Number.isFinite(numericValue(input))) onChange(position(bounds,edit.iconScale,next.iconOffsetX,next.iconOffsetY));
 		input.value = rounded(edit[key]);
 	}
 	function align(axis, sign) {
@@ -44,8 +45,8 @@
 		<label for="icon-scale">Scale</label>
 		<input aria-label="Scale slider" type="range" min="1" max="200" step="1" value={scale} oninput={e=>resize(e.currentTarget.valueAsNumber,true)} />
 		<div class="percent">
-			<input id="icon-scale" type="number" min="1" max="200" step="1" value={scale}
-				onchange={e=>{ resize(e.currentTarget.valueAsNumber); e.currentTarget.value=scale; }}
+			<input id="icon-scale" type="text" data-number inputmode="numeric" use:numericInput min="1" max="200" step="1" value={scale}
+				onchange={e=>{ resize(numericValue(e.currentTarget)); e.currentTarget.value=scale; }}
 				onkeydown={e=>{if(e.key==="Enter") e.currentTarget.blur();}} />
 			<span>%</span>
 		</div>
@@ -54,7 +55,7 @@
 		{#each ["X","Y"] as axis,i}
 			{@const key = "iconOffset"+axis}
 			<label>Offset {axis}
-				<input type="number" step="0.01" value={rounded(edit[key])}
+				<input type="text" data-number inputmode="decimal" use:numericInput step="0.01" value={rounded(edit[key])}
 					onchange={e=>offset(key,e.currentTarget)} onkeydown={e=>{if(e.key==="Enter") e.currentTarget.blur();}} />
 			</label>
 			<div class="align" role="group" aria-label={i ? "Vertical alignment" : "Horizontal alignment"}>
@@ -96,10 +97,10 @@
 	.snap { color:var(--muted-ink); font-size:.78rem; cursor:pointer; }
 	.scale { gap:.6rem; }
 	.scale input[type=range] { min-width:0; flex:1; }
-	.scale input[type=number] { width:4.45rem; font-variant-numeric:tabular-nums; }
+	.scale input[data-number] { width:4.45rem; font-variant-numeric:tabular-nums; }
 	.axes { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.5rem .8rem; }
 	.axes input { width:100%; }
-	.position input[type=number] { padding:.4rem .51rem; font:inherit; background:var(--input-bg); font-weight:600; }
+	.position input[data-number] { padding:.4rem .51rem; font:inherit; background:var(--input-bg); font-weight:600; }
 	.position button { font-weight:700; }
 	.align { gap:.24rem; }
 	.align button { padding:.4rem .54rem; }

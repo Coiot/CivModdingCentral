@@ -1,4 +1,5 @@
 <script>
+	import { numericInput, numericValue } from "../utils/numericInput.js";
   import UiArtworkField from "./UiArtworkField.svelte";
   import UiMarkupField from "./UiMarkupField.svelte";
   import { civIconPreferences } from "../stores/toolPreferences.js";
@@ -34,8 +35,8 @@
     {#each ["Red", "Green", "Blue"] as name, i}
       {@const pos = i * 2 + 1}
       {@const byte = parseInt(hex.slice(pos, pos + 2), 16)}
-      <label>{name[0]}<input type="number" aria-label={field.label + " " + name} min="0" max="255" value={byte}
-        oninput={e => { if (e.currentTarget.value) edit(field.key, channel(hex, pos, e.currentTarget.valueAsNumber)); }}
+      <label>{name[0]}<input type="text" data-number inputmode="numeric" use:numericInput aria-label={field.label + " " + name} min="0" max="255" value={byte}
+        oninput={e => { if (e.currentTarget.value) edit(field.key, channel(hex, pos, numericValue(e.currentTarget))); }}
         onblur={e => e.currentTarget.value = byte} /></label>
     {/each}
   </div>
@@ -49,10 +50,10 @@
       <input type="range" aria-label={field.label + " slider"} min={field.min} max={field.key === "experience" ? Math.max(1, data.nextLevelExperience, value) : field.max}
         {step} {value} oninput={e => edit(field.key, e.currentTarget.valueAsNumber)} />
     {/if}
-    <input type="number" id={"field-" + field.key} min={field.min} max={field.max} {step} {value}
+    <input type="text" data-number inputmode="decimal" use:numericInput id={"field-" + field.key} min={field.min} max={field.max} {step} {value}
       oninput={e => {
         const input = e.currentTarget;
-        if (input.value) edit(field.key, Math.min(field.max, Math.max(field.min, input.valueAsNumber)));
+        if (input.value) edit(field.key, Math.min(field.max, Math.max(field.min, numericValue(input))));
       }} onblur={e => e.currentTarget.value = value} />
   </div>
 {/snippet}
@@ -122,7 +123,7 @@
   .numeric input[type=range] + input { width: 5rem; }
   .color-picker { display: grid; grid-template-columns: 2.2rem 5rem repeat(3, 1fr); align-items: end; gap: .3rem; }
   .color-picker input { padding-inline: .2rem; text-align: center; }
-  .color-picker input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+  .color-picker input[data-number] { appearance: textfield; -moz-appearance: textfield; }
   .color-picker input::-webkit-inner-spin-button { -webkit-appearance: none; }
   .color-picker input[type=color] { padding: .15rem; height: 2.25rem; cursor: pointer; }
   .color-picker label { font-size: .7rem; color: var(--muted-ink); text-align: center; min-width: 0; }

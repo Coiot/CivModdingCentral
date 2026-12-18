@@ -65,7 +65,8 @@ test("the output summary matches compression, padded dimensions, markup, and nat
   assert.equal(sv.mipLevels,8);
   assert.equal(plan("sv",256,256,{preset:"resource-sv"}).mipLevels,9);
   assert.equal(sv.filename,"Test_Civ_UnitSV_128.dds");
-  assert.equal(plan("terrain",9,11,{compression:"DXT5"}).filename,"Test_Civ.dxt5.dds");
+  assert.equal(plan("screen",1600,900).filename,"Test_Civ.dds");
+  assert.equal(plan("terrain",9,11,{compression:"DXT5"}).filename,"Test_Civ.dds");
 });
 
 async function convert(name,workflow,size) {

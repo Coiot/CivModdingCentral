@@ -138,7 +138,7 @@ export async function handler(event) {
 			return json(500, { error: error?.message || "DDS compression failed." });
 		}
 
-		const outputName = resolveRequestedOutputFilename(form.fields) || buildOutputFilename(form.filename, chosenFormat);
+		const outputName = resolveRequestedOutputFilename(form.fields) || buildOutputFilename(form.filename);
 		return {
 			statusCode: 200,
 			isBase64Encoded: true,
@@ -1657,14 +1657,14 @@ function buildDdsBuffer({ compressedData, width, height, format }) {
 	return Buffer.concat([header, payload]);
 }
 
-function buildOutputFilename(inputName, format) {
+function buildOutputFilename(inputName) {
 	const name = String(inputName || "texture")
 		.replace(/\\/g, "/")
 		.split("/")
 		.pop();
 	const withoutExt = name.replace(/\.[^.]+$/, "") || "texture";
 	const safeBase = withoutExt.replace(/[^a-z0-9._-]+/gi, "-").replace(/^-+|-+$/g, "") || "texture";
-	return `${safeBase}.${String(format || "dds").toLowerCase()}.dds`;
+	return `${safeBase}.dds`;
 }
 
 function buildFilenamePrefixFromToken(token) {

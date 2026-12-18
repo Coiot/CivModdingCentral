@@ -1,4 +1,5 @@
 <script>
+	import { numericInput, numericValue } from "../utils/numericInput.js";
   import { RESOLUTIONS } from "../ui-preview/project.js";
 
   let {
@@ -16,7 +17,7 @@
   const [width, height] = $derived(resolution.split("x").map(Number));
   function resize(event, horizontal) {
     const input = event.currentTarget;
-    const value = Math.max(+input.min, Math.min(+input.max, Math.round(input.valueAsNumber || 0)));
+    const value = Math.max(+input.min, Math.min(+input.max, Math.round(numericValue(input) || 0)));
     input.value = value;
     onResolution(horizontal ? value + "x" + height : width + "x" + value);
   }
@@ -44,9 +45,9 @@
     </select>
     {#if editingSize}
       <div class="custom">
-        <input aria-label="Custom width" type="number" min="640" max="5120" value={width} onchange={e => resize(e, true)} />
+        <input aria-label="Custom width" type="text" data-number inputmode="numeric" use:numericInput min="640" max="5120" value={width} onchange={e => resize(e, true)} />
         ×
-        <input aria-label="Custom height" type="number" min="360" max="2880" value={height} onchange={e => resize(e, false)} />
+        <input aria-label="Custom height" type="text" data-number inputmode="numeric" use:numericInput min="360" max="2880" value={height} onchange={e => resize(e, false)} />
       </div>
     {/if}
   {/if}
@@ -64,8 +65,8 @@
         <option value="custom">Custom</option>
       </select>
       {#if editingZoom}
-        <input aria-label="Custom zoom percent" type="number" min="10" max="400" value={zoom}
-          onchange={e => { customZoom = true; onZoom(e.currentTarget.valueAsNumber || 100); }} />
+        <input aria-label="Custom zoom percent" type="text" data-number inputmode="numeric" use:numericInput min="10" max="400" value={zoom}
+          onchange={e => { customZoom = true; onZoom(numericValue(e.currentTarget) || 100); }} />
       {/if}
       <button type="button" title="Zoom in" aria-label="Zoom in" onclick={() => onZoom((zoom || fitZoom) + 10)}>+</button>
     </div>
@@ -90,8 +91,8 @@
   .segments > :not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; margin-left: -1px; }
   .segments > :not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
   .screen-toolbar [aria-pressed=true], .screen-toolbar .enabled { color: var(--accent); background-color: var(--button-hover-bg); border-color: var(--accent); position: relative; z-index: 1; }
-  .screen-toolbar button, .screen-toolbar select, .screen-toolbar input[type=number] { display: inline-flex; align-items: center; gap: .4rem; height: 2.2rem; font-size: .84rem; font-weight: 700; }
-  .screen-toolbar input[type=number] { width: 4.6rem; }
+  .screen-toolbar button, .screen-toolbar select, .screen-toolbar input[data-number] { display: inline-flex; align-items: center; gap: .4rem; height: 2.2rem; font-size: .84rem; font-weight: 700; }
+  .screen-toolbar input[data-number] { width: 4.6rem; }
   .screen-toolbar select { max-width: 9rem; }
   .full { margin-inline-start: auto; }
   svg { width: 1.05rem; height: 1.05rem; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; }

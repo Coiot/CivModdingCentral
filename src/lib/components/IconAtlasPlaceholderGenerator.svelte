@@ -1,4 +1,5 @@
 <script>
+	import { numericInput } from "../utils/numericInput.js";
 	import { MAX_IMAGE_PIXELS } from "../utils/ddsInput.js";
 
 	let { grid = null, onGrid, linkedGrid = "conversion", fileName = $bindable("IconAtlas_Placeholder.png") } = $props();
@@ -120,11 +121,11 @@
 		<div class="icon-atlas-generator-controls">
 			<label>
 				Columns
-				<input type="number" min="1" max={maxColumns} step="1" value={columns} oninput={e => setGrid("cols", e.currentTarget)} onblur={e => e.currentTarget.value = columns} />
+				<input type="text" data-number inputmode="numeric" use:numericInput min="1" max={maxColumns} step="1" value={columns} oninput={e => setGrid("cols", e.currentTarget)} onblur={e => e.currentTarget.value = columns} />
 			</label>
 			<label>
 				Rows
-				<input type="number" min="1" max={maxRows} step="1" value={rows} oninput={e => setGrid("rows", e.currentTarget)} onblur={e => e.currentTarget.value = rows} />
+				<input type="text" data-number inputmode="numeric" use:numericInput min="1" max={maxRows} step="1" value={rows} oninput={e => setGrid("rows", e.currentTarget)} onblur={e => e.currentTarget.value = rows} />
 			</label>
 			<label class="icon-atlas-generator-file">
 				Filename

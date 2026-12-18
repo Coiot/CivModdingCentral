@@ -180,17 +180,22 @@
 		</header>
 		<article class="workshop-feature-card">
 			<div class="workshop-download-copy">
-				<div class="release-info">
-					<span class="workshop-kicker">Standalone App</span>
-					<span>v{CURRENT_VERSION}</span>
+				<div class="workshop-overview">
+					<div class="release-info">
+						<span class="workshop-kicker">Standalone App</span>
+						<span>v{CURRENT_VERSION}</span>
+					</div>
+					<h3 class="card-title">CMC Workshop Uploader</h3>
+					<p>{bundledTools}</p>
+					<p>
+						The uploader comes with QoL enhancements which makes it a better, faster alternative to the now deprecated and unsupported ModBuddy.
+					</p>
 				</div>
-				<h3 class="card-title">CMC Workshop Uploader</h3>
-				<p>{bundledTools}</p>
-				<p>
-					The uploader comes with QoL enhancements which makes it a better, faster alternative to the now deprecated and unsupported ModBuddy.
-				</p>
-				<p>Sign in to Steam with an account that owns Civilization V.</p>
-				<a class="card-link" href="/workshop-uploader?section=installation">Setup instructions <Icon name="arrow" /></a>
+				<div class="workshop-setup">
+					<h3 class="card-title"><Icon name="steam" size={24} /> Steam sign-in</h3>
+					<p>Sign in to Steam with an account that owns Civilization V.</p>
+					<a class="card-link" href="/workshop-uploader?section=installation">Setup instructions <Icon name="arrow" /></a>
+				</div>
 			</div>
 			<div class="workshop-download-stack">
 				{#each workshopUploaderDownloadCards as card (card.id)}
@@ -599,9 +604,10 @@
 		background: var(--surface-panel);
 		border-color: var(--surface-border);
 	}
-	.workshop-download-copy, .workshop-download-stack { display: grid; gap: .7rem; }
-	.workshop-download-copy { justify-items: start; max-width: 64ch; }
-	.workshop-download-copy p { color: var(--muted-ink); }
+	.workshop-download-copy, .workshop-overview, .workshop-setup, .workshop-download-stack { display: grid; gap: .7rem; }
+	.workshop-overview, .workshop-setup { justify-items: start; }
+	.workshop-setup h3 { display: none; }
+	.workshop-download-copy p { color: var(--muted-ink); text-wrap: pretty; }
 	.release-info { color: var(--surface-highlight-strong); font-size: .88rem; }
 	.platform-download {
 		grid-template-columns: auto minmax(0, 1fr);
@@ -617,6 +623,22 @@
 	.platform-download[aria-disabled] { opacity: .7; }
 	.platform-download svg { width: 2rem; fill: var(--surface-highlight-strong); }
 
+	@media (min-width: 1200px) {
+		.workshop-feature-card {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+			gap: 2rem;
+		}
+		.workshop-download-copy {
+			grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+			align-items: center;
+			gap: 2rem;
+		}
+		.workshop-setup {
+			border-inline-start: 1px solid var(--surface-border);
+			padding: 1rem 0 1rem 2rem;
+		}
+		.workshop-setup h3 { display: flex; align-items: center; gap: .6rem; }
+	}
 	@media (max-width: 1100px) {
 		.curated-grid, .release-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.pedia-spotlight-grid { gap: .65rem; }

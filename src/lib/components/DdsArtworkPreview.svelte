@@ -1,4 +1,5 @@
 <script>
+	import { numericInput, numericValue } from "../utils/numericInput.js";
 	import { tick, untrack } from "svelte";
 	import IconAtlasPlaceholderGenerator from "./IconAtlasPlaceholderGenerator.svelte";
 	import { inspectDdsArtwork, gridFitsArtwork } from "../utils/ddsArtwork.js";
@@ -182,8 +183,8 @@
 				{#if inspecting}
 					<div class="controls">
 						<label>PortraitIndex
-							<input type="number" min="0" max={cols * rows - 1} value={selected}
-								onchange={e => { selectCell(e.currentTarget.valueAsNumber); e.currentTarget.value = selected; }} />
+							<input type="text" data-number inputmode="numeric" use:numericInput min="0" max={cols * rows - 1} value={selected}
+								onchange={e => { selectCell(numericValue(e.currentTarget)); e.currentTarget.value = selected; }} />
 						</label>
 						<small>Row {Math.floor(selected / cols) + 1} · Column {selected % cols + 1}
 							{#if analysis?.empty.includes(selected)} · Empty
@@ -225,7 +226,7 @@
 	.controls select { padding-inline-end: 2rem; }
 	.controls :disabled { opacity: .55; cursor: default; }
 	.controls label { font-size: .84rem; }
-	.controls input[type=number] { width: 5rem; cursor: text; }
+	.controls input[data-number] { width: 5rem; cursor: text; }
 	.controls input[type=color] { width: 2.1rem; padding: .15rem; }
 	.controls [aria-pressed=true] { color: var(--highlight); border-color: var(--highlight); background-color: var(--button-hover-bg); }
 	.zoom span { min-width: 4.5ch; text-align: center; font-size: .8rem; font-variant-numeric: tabular-nums; }

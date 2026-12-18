@@ -1,4 +1,5 @@
 <script>
+	import { numericInput } from "../utils/numericInput.js";
 	import ConfirmDialog from "./ConfirmDialog.svelte";
 	let confirmation;
 	import { profileFor } from "../generators/generatorProject.js";
@@ -130,13 +131,13 @@
 								bind:value={tuning[key][item.key]}
 							/>
 							<input
-								type="number"
+								type="text" data-number inputmode="numeric" use:numericInput
 								id={"gen-" + item.key}
 								aria-describedby={description}
 								min="0"
 								{max}
 								step="1"
-								bind:value={tuning[key][item.key]}
+								value={tuning[key][item.key]} oninput={e => tuning[key][item.key] = e.currentTarget.value === "" ? undefined : Number(e.currentTarget.value)}
 								onblur={() => {
 									if (!Number.isFinite(weight)) tuning[key][item.key] = base;
 								}}
@@ -225,7 +226,7 @@
 		margin: 0;
 		cursor: pointer;
 	}
-	.gen-section .weights .weight input[type="number"] {
+	.gen-section .weights .weight input[data-number] {
 		font-weight: 700;
 		text-align: center;
 		padding: 0.45rem 0.25rem;

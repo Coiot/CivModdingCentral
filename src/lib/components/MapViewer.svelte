@@ -1,4 +1,5 @@
 <script>
+	import { digitInput, numericInput } from "../utils/numericInput.js";
 	import PageState from "./PageState.svelte";
 	import ConfirmDialog from "./ConfirmDialog.svelte";
 	let confirmation;
@@ -4438,7 +4439,7 @@
 				<div class="tile-map-controls" role="group" aria-label="Map controls">
 					<div class="zoom-group">
 						<button onclick={() => zoomBy(1/1.2)} disabled={!canZoomOut} aria-label="Zoom out">{@render icon("minus")}</button>
-						<input aria-label="Zoom percentage" inputmode="numeric" value={zoomPercent + "%"} title="Enter 100% to 600%. Hold Ctrl or ⌘ and scroll to zoom."
+						<input aria-label="Zoom percentage" inputmode="numeric" use:digitInput={true} value={zoomPercent + "%"} title="Enter 100% to 600%. Hold Ctrl or ⌘ and scroll to zoom."
 							onfocus={e => e.currentTarget.select()} onclick={e => e.currentTarget.select()} onchange={e => updateZoom(e.currentTarget)}
 							onkeydown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />
 						<button onclick={() => zoomBy(1.2)} disabled={!canZoomIn} aria-label="Zoom in">{@render icon("plus")}</button>
@@ -5012,7 +5013,7 @@
 								<label class="pin-meta-field ui-tooltip-anchor">
 									Size
 									<input
-										type="number"
+										type="text" data-number inputmode="decimal" use:numericInput
 										step="0.05"
 										min="0.6"
 										max="2.4"
@@ -5027,7 +5028,7 @@
 								<label class="pin-meta-field ui-tooltip-anchor">
 									Rotation
 									<input
-										type="number"
+										type="text" data-number inputmode="numeric" use:numericInput
 										step="1"
 										min="-180"
 										max="180"
@@ -5042,7 +5043,7 @@
 								<label class="pin-meta-field ui-tooltip-anchor">
 									Min Zoom (%)
 									<input
-										type="number"
+										type="text" data-number inputmode="numeric" use:numericInput
 										step="1"
 										min="0"
 										max="1000"
@@ -5058,7 +5059,7 @@
 								<label class="pin-meta-field ui-tooltip-anchor">
 									Max Zoom (%)
 									<input
-										type="number"
+										type="text" data-number inputmode="numeric" use:numericInput
 										step="1"
 										min="0"
 										max="1000"
@@ -5333,8 +5334,8 @@
 									<details bind:open={showAlternate}>
 										<summary>Alternate start (optional)</summary>
 										<div class="alternates">
-											<label>Alt X<input inputmode="numeric" bind:value={ynaempAltXInput} /></label>
-											<label>Alt Y<input inputmode="numeric" bind:value={ynaempAltYInput} /></label>
+											<label>Alt X<input inputmode="numeric" use:digitInput bind:value={ynaempAltXInput} /></label>
+											<label>Alt Y<input inputmode="numeric" use:digitInput bind:value={ynaempAltYInput} /></label>
 											<label>Alternate capital<input bind:value={ynaempAltCapitalNameInput} /></label>
 										</div>
 									</details>

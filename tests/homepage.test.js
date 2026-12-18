@@ -113,7 +113,7 @@ test("homepage navigation, rotating cards, artwork failures and mobile layout", 
 	assert.deepEqual(await links(".surface-card"), resources.map(item => item.href));
 	assert.equal(await page.locator(".home-page a[href^='/'][target='_blank']").count(), 0);
 	assert.match(await page.locator(".nav-menu-copy").textContent(), new RegExp(resources.length + " Pages"));
-	assert.match(await page.locator(".resource-status").textContent(), /Tutorials · Coming Soon/);
+	assert.match(await page.locator(".resource-status").textContent(), /Tutorials Coming Soon/);
 	assert.doesNotMatch(await page.locator(".workshop-download-stack").innerText(), /\d\s*(KB|MB|GB)\b/i);
 	assert.deepEqual(await links(".release-steps a"), ["/modinfo-builder", "/mod-doctor", "/civ5mod-packager", "/workshop-uploader"]);
 	for (const width of [1440, 1024, 768, 390, 320]) {

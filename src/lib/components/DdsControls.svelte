@@ -1,4 +1,5 @@
 <script>
+	import { numericInput } from "../utils/numericInput.js";
   import { workflowGroups, workflows, settingsFor, dimensions } from "../utils/ddsWorkflows.js";
 
   let { job, plan, onSettings, onName, onWorkflow } = $props();
@@ -55,10 +56,10 @@
   <p class="wide hint">{spec.description}</p>
   {#if plan.grid && !spec.single}
     <label>Columns
-      <input type="number" min="1" max="64" step="1" value={s.cols} oninput={e => setGrid("cols",e.currentTarget.value)} />
+      <input type="text" data-number inputmode="numeric" use:numericInput min="1" max="64" step="1" value={s.cols} oninput={e => setGrid("cols",e.currentTarget.value)} />
     </label>
     <label>Rows
-      <input type="number" min="1" max="64" step="1" value={s.rows} oninput={e => setGrid("rows",e.currentTarget.value)} />
+      <input type="text" data-number inputmode="numeric" use:numericInput min="1" max="64" step="1" value={s.rows} oninput={e => setGrid("rows",e.currentTarget.value)} />
     </label>
   {/if}
   {#if options.length}

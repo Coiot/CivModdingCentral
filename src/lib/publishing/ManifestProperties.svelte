@@ -1,4 +1,5 @@
 <script>
+	import { digitInput } from "../utils/numericInput.js";
 	import { tick } from "svelte";
 	import { CIV5_COLOR_HEX, CIV5_COLOR_OPTIONS, STABILITY_OPTIONS, newModId } from "./manifest.js";
 
@@ -92,7 +93,7 @@
 		<div class="pub-field">
 			<div class="with-button">
 				<label class="pub-field">Version
-					<input type="text" inputmode="numeric" bind:value={model.version} data-field="version" aria-invalid={invalid("version")} required />
+					<input type="text" inputmode="numeric" use:digitInput bind:value={model.version} data-field="version" aria-invalid={invalid("version")} required />
 				</label>
 				<button type="button" onclick={() => model.version = String(Number(model.version) + 1)} disabled={!validVersion}
 					aria-label="Increase version by one" title="Increase version by one">+1</button>
@@ -176,7 +177,7 @@
 					Affects saved games
 				</label>
 				<label class="pub-field">Minimum compatible save version
-					<input type="text" inputmode="numeric" bind:value={properties.minCompatibleSaveVersion} data-field="minCompatibleSaveVersion"
+					<input type="text" inputmode="numeric" use:digitInput bind:value={properties.minCompatibleSaveVersion} data-field="minCompatibleSaveVersion"
 						aria-invalid={invalid("minCompatibleSaveVersion")} />
 					{@render messages("minCompatibleSaveVersion")}
 				</label>

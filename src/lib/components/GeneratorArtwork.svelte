@@ -1,4 +1,5 @@
 <script>
+	import { numericInput } from "../utils/numericInput.js";
 	import { get } from "svelte/store";
 	import { civIconPreferences, ddsPreferences } from "../stores/toolPreferences.js";
 	import { schemaHref } from "../utils/siteLinks.js";
@@ -152,8 +153,8 @@
 	{:else}
 		<div class="gen-cols">
 			<div class="gen-fields">
-				<label class="field">Columns<input id="gen-cols" type="number" min="1" max="64" bind:value={art.cols} /></label>
-				<label class="field">Rows<input id="gen-rows" type="number" min="1" max="64" bind:value={art.rows} /></label>
+				<label class="field">Columns<input id="gen-cols" type="text" data-number inputmode="numeric" use:numericInput min="1" max="64" value={art.cols} oninput={e => art.cols = e.currentTarget.value === "" ? undefined : Number(e.currentTarget.value)} /></label>
+				<label class="field">Rows<input id="gen-rows" type="text" data-number inputmode="numeric" use:numericInput min="1" max="64" value={art.rows} oninput={e => art.rows = e.currentTarget.value === "" ? undefined : Number(e.currentTarget.value)} /></label>
 			</div>
 			<div class="gen-fields">
 				{#each [["sizes", "Icon sizes", "iconAtlas"], ["alpha", "Alpha sizes", "alphaAtlas"], ["flags", "Unit flag sizes", "unitFlagAtlas"]] as [key, label, id]}
@@ -219,7 +220,7 @@
 						></label
 					>
 					{@render field("landmark", "Landmark name")}
-					<label class="field">Scale<input id="gen-scale" type="number" min="0.01" step="0.01" bind:value={art.scale} /></label>
+					<label class="field">Scale<input id="gen-scale" type="text" data-number inputmode="decimal" use:numericInput min="0.01" step="0.01" value={art.scale} oninput={e => art.scale = e.currentTarget.value === "" ? undefined : Number(e.currentTarget.value)} /></label>
 				</div>
 				<div class="gen-cols">{@render field("landmarkModel", "Landmark model")}{@render field("landmarkAsset", "Strategic view asset")}</div>
 				<code class="identifier">{model.landmark.type}</code>

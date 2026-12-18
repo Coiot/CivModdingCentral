@@ -1,4 +1,5 @@
 <script>
+	import { digitInput } from "../utils/numericInput.js";
 	import { tick } from "svelte";
 	import { COMMON_DEPENDENCY_PRESETS, COMMON_REFERENCE_PRESETS, parseManifest } from "./manifest.js";
 
@@ -108,10 +109,10 @@
 					<input type="text" bind:value={row.id} data-field="id" spellcheck="false" placeholder="UUID" />
 				</label>
 				<label class="pub-field">Min version
-					<input type="text" inputmode="numeric" bind:value={row.minversion} data-field="minversion" placeholder="0" />
+					<input type="text" inputmode="numeric" use:digitInput bind:value={row.minversion} data-field="minversion" placeholder="0" />
 				</label>
 				<label class="pub-field">Max version
-					<input type="text" inputmode="numeric" bind:value={row.maxversion} data-field="maxversion" placeholder="999" />
+					<input type="text" inputmode="numeric" use:digitInput bind:value={row.maxversion} data-field="maxversion" placeholder="999" />
 				</label>
 				<button type="button" class="danger" aria-label={"Remove " + label + " " + (row.title || index + 1)}
 					onclick={() => { rows.splice(index, 1); message = ""; }}>Remove</button>

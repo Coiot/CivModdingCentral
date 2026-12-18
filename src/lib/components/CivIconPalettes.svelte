@@ -1,4 +1,5 @@
 <script>
+	import { numericInput } from "../utils/numericInput.js";
   import { onMount, tick, untrack } from "svelte";
   import { buildPalettes, contrastRatio, filterCivilizations, minimumContrast, paletteGroups, paletteKey, readPalettes } from "../utils/civIconPalettes.js";
 
@@ -180,7 +181,7 @@
       <label><input type="checkbox" bind:checked={lockHue} /> Lock hue</label>
       <label><input type="checkbox" bind:checked={lockSaturation} /> Lock saturation</label>
       {#if group === "Randomized"}
-        <label>Variations <input type="number" min="1" max="24" bind:value={count}
+        <label>Variations <input type="text" data-number inputmode="numeric" use:numericInput min="1" max="24" value={count} oninput={e => count = e.currentTarget.value === "" ? undefined : Number(e.currentTarget.value)}
           onchange={() => count = Math.max(1, Math.min(Math.round(count || 1), 24))} /></label>
         <button type="button" onclick={() => seed++}>Randomize again</button>
       {/if}
@@ -257,7 +258,7 @@
   button:disabled { opacity:.65; cursor:default; }
   input { background:var(--input-bg); }
   input[type=checkbox] { margin:0; width:.9rem; height:.9rem; }
-  .tools input[type=number] { width:4.4rem; }
+  .tools input[data-number] { width:4.4rem; }
   .tools input[type=search] { width:min(20rem,100%); }
   form input { flex:0 1 16rem; }
   .save, .more { color:var(--surface-ui-highlight); }
