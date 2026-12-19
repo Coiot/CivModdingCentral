@@ -1,6 +1,6 @@
-// Use the published release, independent of the development build shown in App Preview.
-export const CURRENT_VERSION = "1.1.7";
-export const bundledTools = "Use the standalone app to build your .modinfo file, package your mod as a .civ5mod archive, and publish it to the Steam Workshop.";
+// Check the published assets before deploying with CHECK_WORKSHOP_RELEASE=1 node --test tests/workshop-uploader.test.js
+export const CURRENT_VERSION = "1.1.8";
+export const bundledTools = "Use the standalone app to build your .modinfo file, check it with Mod Doctor, package your mod as a .civ5mod archive, and publish it to the Steam Workshop.";
 const releases = "https://github.com/Coiot/cmc-workshop-uploader/releases";
 export const releaseUrl = `${releases}/tag/v${CURRENT_VERSION}`;
 const downloadBase = `${releases}/download/v${CURRENT_VERSION}/`;
