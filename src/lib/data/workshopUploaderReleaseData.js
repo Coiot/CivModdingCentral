@@ -1,5 +1,6 @@
-export const CURRENT_VERSION = "1.1.8";
-export const bundledTools = `The standalone app includes the .modinfo Builder, Mod Doctor, and the .civ5mod Packager so you can prepare, check, and package your mod in one place.`;
+// Use the published release, independent of the development build shown in App Preview.
+export const CURRENT_VERSION = "1.1.7";
+export const bundledTools = "Use the standalone app to build your .modinfo file, package your mod as a .civ5mod archive, and publish it to the Steam Workshop.";
 const releases = "https://github.com/Coiot/cmc-workshop-uploader/releases";
 export const releaseUrl = `${releases}/tag/v${CURRENT_VERSION}`;
 const downloadBase = `${releases}/download/v${CURRENT_VERSION}/`;

@@ -21,6 +21,17 @@ test("the uploader only highlights supported desktop builds", async () => {
 	assert.equal(await workshopPlatform({ userAgentData: { platform: "macOS", getHighEntropyValues: async () => { throw new Error("denied"); } } }), null);
 });
 
+test("GitHub serves the release notes and advertised uploader downloads", { skip: process.env.CHECK_WORKSHOP_RELEASE !== "1" }, async () => {
+	const urls = [releaseUrl];
+	for (const card of workshopUploaderDownloadCards) {
+		if (card.available) urls.push(card.href, ...card.alternatives.map(link => link.href));
+	}
+	await Promise.all(urls.map(async url => {
+		const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(20000) });
+		assert.equal(response.status, 200, `${url} returned HTTP ${response.status}`);
+	}));
+});
+
 const baseURL = process.env.PUBLISHING_BASE_URL;
 test("Workshop Uploader downloads, mobile handoff and app preview", { skip: !baseURL }, async t => {
 	const { chromium } = createRequire(import.meta.url)(process.env.PUBLISHING_PLAYWRIGHT_PATH || "playwright");
