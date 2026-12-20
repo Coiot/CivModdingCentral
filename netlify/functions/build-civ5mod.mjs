@@ -1,5 +1,5 @@
 import Busboy from "busboy";
-import { path7za } from "7zip-bin";
+import { path7zzs as path7za } from "7zip-bin-full";
 import os from "node:os";
 import path from "node:path";
 import { promises as fs, constants as fsConstants } from "node:fs";
@@ -246,7 +246,7 @@ async function build7zArchive({ cwd, outputFileName }) {
 	try {
 		await fs.access(path7za, fsConstants.X_OK);
 	} catch (error) {
-		throw createHttpError(500, `7zip binary is missing or not executable at "${path7za}". Ensure Netlify includes node_modules/7zip-bin/** and preserves executable permissions.`);
+		throw createHttpError(500, `7zip binary is missing or not executable at "${path7za}". Ensure Netlify includes node_modules/7zip-bin-full/** and preserves executable permissions.`);
 	}
 
 	const args = ["a", "-t7z", "-m0=lzma", "-mx=9", "-bd", outputFileName, "."];

@@ -6,8 +6,8 @@
   node_bundler = "esbuild"
 
 [functions."build-civ5mod"]
-  external_node_modules = ["7zip-bin"]
-  included_files = ["node_modules/7zip-bin/**"]
+  external_node_modules = ["7zip-bin-full"]
+  included_files = ["node_modules/7zip-bin-full/linux/*/7zzs"]
 
 [[redirects]]
   from = "/guided-planner-preview"

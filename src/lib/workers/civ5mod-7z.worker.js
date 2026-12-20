@@ -1,7 +1,7 @@
 import { md5HexBytes, inspectPackagePaths, normalizeArchivePath, synchronizeModinfoMd5Entries, validateModinfoMd5Entries } from "../civ5mod/modinfo.js";
 
-const SEVEN_ZIP_MODULE_URL = "https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js";
-const SEVEN_ZIP_WASM_URL = "https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.wasm";
+import SEVEN_ZIP_MODULE_URL from "../vendor/7zip/7zr.mjs?url";
+import SEVEN_ZIP_WASM_URL from "../vendor/7zip/7zr.wasm?url";
 
 let sevenZipPromise = null;
 

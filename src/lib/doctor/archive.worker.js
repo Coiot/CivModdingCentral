@@ -1,7 +1,7 @@
 // A new worker and in-memory filesystem for each scan. Inventory binary assets,
 // then decompress only the bounded set of files that the analyzer reads.
-import moduleUrl from "7z-wasm/7zz.es6.js?url";
-import wasmUrl from "7z-wasm/7zz.wasm?url";
+import moduleUrl from "../vendor/7zip/7zr.mjs?url";
+import wasmUrl from "../vendor/7zip/7zr.wasm?url";
 import { isTextLikeDoctorFile, normalizeDoctorPath } from "../utils/modDoctorInput.js";
 
 const MiB = 1024 * 1024;

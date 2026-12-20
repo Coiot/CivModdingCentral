@@ -144,7 +144,8 @@ test("Mod Doctor keeps scans through navigation, cancellation and a failed archi
 	await button("Clear current scan").click();
 
 	// Build a local archive in memory and verify a real 7z round trip.
-	const zip=await require("7z-wasm")({print:()=>{},printErr:()=>{},noInitialRun:true});
+	const {default: SevenZip}=await import("../src/lib/vendor/7zip/7zr.mjs");
+	const zip=await SevenZip({print:()=>{},printErr:()=>{},noInitialRun:true});
 	zip.FS.writeFile("/Test.modinfo",'<Mod><Files><File>Art/Missing.dds</File></Files></Mod>');
 	assert.equal(zip.callMain(["a","-t7z","/Test.civ5mod","/Test.modinfo"]),0);
 	const input=root.locator('input[aria-label="Current package"]');
