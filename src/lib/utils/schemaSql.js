@@ -9,7 +9,7 @@ export function tableQuery(table, row) {
 
 // Reopen a clean image so changes(), total_changes() and last_insert_rowid()
 // describe the mod script, never the inserts that populated the reference data.
-export function buildSchemaDatabase(SQL, ddl, tables) {
+export function buildSchemaDatabase(SQL, ddl, tables, setup = "") {
 	const db = new SQL.Database();
 	try {
 		db.run("PRAGMA foreign_keys = OFF; BEGIN;\n" + ddl);
@@ -23,6 +23,8 @@ export function buildSchemaDatabase(SQL, ddl, tables) {
 				insert.free();
 			}
 		}
+		// Sample prerequisites belong to the starting data for both previews.
+		if (setup) db.run(setup);
 		db.run("COMMIT;");
 		return db.export();
 	} finally {

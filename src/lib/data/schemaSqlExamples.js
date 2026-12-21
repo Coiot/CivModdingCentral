@@ -1,5 +1,8 @@
+import { civilizationExamples } from "./schemaCivilizationExamples.js";
+
 // Each check is separate from the SQL a modder will copy.
 export const sqlExamples = [
+	...civilizationExamples,
 	{
 		id: "units-by-era",
 		table: "Units",

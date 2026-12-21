@@ -249,6 +249,61 @@ test("browser reference navigation, shortcuts and mobile row inspection", { skip
 	assert.deepEqual(errors, []);
 });
 
+test("Schema SQL teaches a new civilization one step at a time and combines edited drafts", { skip: !baseURL }, async (t) => {
+	const { chromium } = require(process.env.REFERENCE_PLAYWRIGHT_PATH || "playwright");
+	const browser = await chromium.launch();
+	t.after(() => browser.close());
+	const page = await browser.newPage({ baseURL, permissions: ["clipboard-read", "clipboard-write"] });
+	await page.route("**/*", (route) => (new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort()));
+	const button = (name) => page.getByRole("button", { name, exact: true });
+	const script = page.getByRole("textbox", { name: "SQL script" });
+	const examples = page.getByLabel("Load example");
+	const results = page.getByRole("table", { name: "SQL results" });
+	const copy = async () => {
+		await button("Copy SQL").click();
+		await button("Copied").waitFor();
+		return page.evaluate(() => navigator.clipboard.readText());
+	};
+	await page.goto("/schema-browser?table=Civilizations&tab=sql");
+	await button("Build a civilization").click();
+	assert.equal(await examples.inputValue(), "civ-create");
+	await button("Next").click();
+	assert.equal(await examples.inputValue(), "civ-leader");
+	await button("Next").click();
+	assert.equal(await examples.inputValue(), "civ-trait");
+	const ability = sqlExamples.find(({ id }) => id === "civ-trait").script.replace(", 15,", ", 25,");
+	await script.press("ControlOrMeta+a");
+	await page.keyboard.insertText(ability);
+	await button("Run SQL").click();
+	await results.getByRole("cell", { name: "25", exact: true }).waitFor();
+	assert.equal(await copy(), ability);
+	await button("Previous").click();
+	await button("Next").click();
+	assert.match(await script.innerText(), /'TRAIT_SHAMBHALA_UA', 25/);
+	await button("All steps").click();
+	await button("Run SQL").click();
+	await results.getByRole("cell", { name: "UNIT_SHAMBHALA_LOTUS_GUARD", exact: true }).waitFor();
+	await results.getByRole("cell", { name: "25% Great Person rate", exact: true }).waitFor();
+	const full = await copy();
+	assert.ok(full.includes(ability));
+	assert.ok(full.includes("INSERT INTO Civilizations"));
+	assert.ok(full.includes("INSERT INTO Civilization_BuildingClassOverrides"));
+	assert.ok(!full.includes("BonusPercent"));
+	assert.ok(!full.includes("WITH civ AS"));
+	assert.equal(await page.getByRole("link", { name: "Civilization Starter" }).getAttribute("href"), "/template-generators?generator=civilization-starter");
+	await script.press("ControlOrMeta+a");
+	await page.keyboard.insertText("SELECT 42;");
+	await examples.selectOption("civ-trait");
+	assert.match(await script.innerText(), /'TRAIT_SHAMBHALA_UA', 25/);
+	await button("All steps").click();
+	assert.equal(await script.innerText(), "SELECT 42;");
+	await button("Reset example").click();
+	const dialog = page.getByRole("dialog", { name: "Reset example?" });
+	await dialog.getByRole("button", { name: "Reset example" }).click();
+	await dialog.waitFor({ state: "hidden" });
+	assert.equal(await copy(), full);
+});
+
 test("Schema SQL previews a mod on a fresh snapshot and copies only the script", { skip: !baseURL }, async (t) => {
 	const { chromium } = require(process.env.REFERENCE_PLAYWRIGHT_PATH || "playwright");
 	const browser = await chromium.launch();
@@ -373,6 +428,11 @@ test("Schema SQL previews a mod on a fresh snapshot and copies only the script",
 		await page.getByRole("table", { name: "SQL results" }).waitFor({ timeout: 5000 });
 		assert.equal(await button("Before").count(), check ? 1 : 0, id);
 		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
+		if (id === "civ-all") {
+			const report = page.getByRole("table", { name: "SQL results" });
+			assert.ok(await report.evaluate((element) => element.parentElement.scrollWidth <= element.parentElement.clientWidth));
+			await report.getByRole("cell", { name: "Strength 16", exact: true }).waitFor();
+		}
 		if (id === "warrior-promotion") {
 			await button("Before").click();
 			await page.getByText("No matching rows.", { exact: true }).waitFor();

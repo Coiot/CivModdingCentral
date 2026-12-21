@@ -178,6 +178,14 @@ function copyRows(table, key, source, target, columns) {
 	return `INSERT INTO ${table} (${key}, ${columns})\nSELECT '${target}', ${columns} FROM ${table} WHERE ${key} = '${source}';`;
 }
 
+export function copyUnitSupportSql(source, target) {
+	return [
+		["Unit_AITypes", "UnitAIType"], ["Unit_ClassUpgrades", "UnitClassType"], ["Unit_Flavors", "FlavorType, Flavor"],
+		["Unit_ResourceQuantityRequirements", "ResourceType, Cost"], ["Unit_FreePromotions", "PromotionType"],
+		["UnitGameplay2DScripts", "SelectionSound, FirstSelectionSound"],
+	].map(([table, columns]) => copyRows(table, "UnitType", source, target, columns)).join("\n\n");
+}
+
 function unitSql(identity, u) {
 	const stats = "Class, CombatClass, PrereqTech, Combat, RangedCombat, Range, Cost, FaithCost, RequiresFaithPurchaseEnabled, Moves, DefaultUnitAI, Domain, MilitarySupport, MilitaryProduction, Pillage, ObsoleteTech, GoodyHutUpgradeUnitClass, HurryCostModifier, AdvancedStartCost, XPValueAttack, XPValueDefense, Conscription, UnitArtInfo, MoveRate";
 	return [
@@ -185,11 +193,7 @@ function unitSql(identity, u) {
 		`INSERT INTO Units (Type, Description, Help, Civilopedia, Strategy, UnitFlagAtlas, UnitFlagIconOffset, IconAtlas, PortraitIndex, ${stats})\n` +
 			`SELECT '${u.type}', '${u.nameKey}', '${u.helpKey}', '${u.pediaKey}', '${u.strategyKey}', '${identity.unitFlagAtlas}', ${u.flag}, '${identity.iconAtlas}', ${u.portrait},\n\t${stats}\nFROM Units WHERE Type = '${u.baseType}';`,
 		`INSERT INTO Civilization_UnitClassOverrides (CivilizationType, UnitClassType, UnitType)\nVALUES ('${identity.civType}', '${u.unitClassType}', '${u.type}');`,
-		...[
-			["Unit_AITypes", "UnitAIType"], ["Unit_ClassUpgrades", "UnitClassType"], ["Unit_Flavors", "FlavorType, Flavor"],
-			["Unit_ResourceQuantityRequirements", "ResourceType, Cost"], ["Unit_FreePromotions", "PromotionType"],
-			["UnitGameplay2DScripts", "SelectionSound, FirstSelectionSound"],
-		].map(([table, columns]) => copyRows(table, "UnitType", u.baseType, u.type, columns)),
+		copyUnitSupportSql(u.baseType, u.type),
 	].join("\n\n");
 }
 

@@ -1,5 +1,6 @@
 <script>
 	import { onDestroy, tick } from "svelte";
+	import { civilizationExamples, combinedCivilizationSql } from "../data/schemaCivilizationExamples.js";
 	import { sqlExamples } from "../data/schemaSqlExamples.js";
 	import { tableQuery } from "../utils/schemaSql.js";
 	import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -12,8 +13,12 @@
 		name, items: sqlExamples.filter((example) => example.group === name),
 	}));
 	const example = $derived(sqlExamples.find((item) => item.id === draft.active));
+	const step = $derived(civilizationExamples.indexOf(example));
+	const stepCount = civilizationExamples.length - 1;
+	const combined = $derived(step === stepCount);
 	const key = $derived(draft.active === "current" ? table.name : draft.active);
-	const original = $derived(example?.script ?? (draft.active === "blank" ? "" : tableQuery(table, row)));
+	const original = $derived(combined ? combinedCivilizationSql(draft.edits)
+		: example?.script ?? (draft.active === "blank" ? "" : tableQuery(table, row)));
 	const version = $derived(draft.edits[key]);
 	const script = $derived(version?.script ?? original);
 	const check = $derived(version ? version.check : example?.check ?? null);
@@ -62,6 +67,7 @@
 		const title = clearing ? "Clear script" : "Reset example";
 		const message = clearing
 			? "This will clear your SQL script and remove its test query."
+			: combined ? "This will rebuild the script from your current steps and restore its test query."
 			: "This will restore the original SQL and test query for this example.";
 		if (!(await confirmation.ask(title + "?", message, title))) return;
 		clearResults();
@@ -105,7 +111,7 @@
 				}
 				tick().then(() => feedback?.scrollIntoView({ block: "nearest" }));
 			};
-			active.postMessage({ tables, script, check, compare });
+			active.postMessage({ tables, script, check, compare, setup: example?.setup });
 		} catch (e) {
 			stop(e.message);
 		}
@@ -136,6 +142,47 @@
 				onclick={() => (wide = !wide)}><Icon name={wide ? "shrink" : "expand"} /></button>
 		</div>
 	</div>
+	{#if step >= 0}
+		<div class="sql-lesson">
+			<div class="ref-row">
+				<strong>{combined ? "Shambhala · All steps" : `Shambhala · Step ${step + 1} of ${stepCount}`}</strong>
+				<div class="ref-line">
+					{#if step > 0}
+						<button class="ref-link" disabled={!!status} onclick={() => loadExample(civilizationExamples[step - 1].id)}>
+							<Icon name="left" /> Previous
+						</button>
+					{/if}
+					{#if step < stepCount - 1}
+						<button class="ref-link" disabled={!!status} onclick={() => loadExample(civilizationExamples[step + 1].id)}>
+							Next <Icon name="right" />
+						</button>
+					{/if}
+					{#if !combined}
+						<button class="ref-link" disabled={!!status} onclick={() => loadExample(civilizationExamples[stepCount].id)}>
+							All steps <Icon name="code" />
+						</button>
+					{/if}
+				</div>
+			</div>
+			<p>{example.hint}</p>
+			{#if combined}
+				<small>{version ? "This draft is separate. Reset it to include your latest step edits." : "Includes your edits to individual steps. Editing here creates a separate draft."}</small>
+			{:else if step > 0}
+				<small>Preview includes {step === 1 ? "the original first step" : `original steps 1–${step}`}. Copy SQL copies only this step.</small>
+			{:else}
+				<small>Run SQL to see your new civ. Choose All steps to combine your edits into one script.</small>
+			{/if}
+		</div>
+	{:else if example && !version}
+		<p>{example.hint}</p>
+	{:else if !version}
+		<div class="ref-row">
+			<p>Type <code>{table.name}.</code> to see columns. Inside single quotes, type <code>UNIT_AR</code> to find <code>UNIT_ARCHER</code>.</p>
+			<button class="ref-link" disabled={!!status} onclick={() => loadExample(civilizationExamples[0].id)}>
+				Build a civilization <Icon name="arrow" />
+			</button>
+		</div>
+	{/if}
 	{#if version}
 		<div class="ref-row">
 			<small>Edits stay with this script until you leave the Schema Browser.</small>
@@ -143,10 +190,6 @@
 				{draft.active === "blank" ? "Clear script" : "Reset example"}
 			</button>
 		</div>
-	{:else if example}
-		<p>{example.hint}</p>
-	{:else}
-		<p>Type <code>{table.name}.</code> to see columns. Inside single quotes, type <code>UNIT_AR</code> to find <code>UNIT_ARCHER</code>.</p>
 	{/if}
 	<Field label="SQL script" bind:this={scriptEditor} {tables} {tableName} value={script} readonly={!!status} onrun={run}
 		oninput={(value) => edit(value, check)} />
@@ -175,9 +218,14 @@
 				<button class="ref-link" bind:this={addTestQuery} disabled={!!status} onclick={toggleCheck}>+ Add test query</button>
 			{/if}
 		</div>
-		<Copy label="Copy SQL" value={script} showLabel />
+		{#key key}<Copy label="Copy SQL" value={script} showLabel />{/key}
 	</div>
 	<small>Each run starts with a fresh copy of all {tables.length} gameplay tables in your browser.</small>
+	{#if combined}
+		<p>For the matching files, open <a class="ref-link" href="/template-generators?generator=civilization-starter" target="_blank" rel="noopener">Civilization Starter</a>
+			and use the Shambhala example. Replace its <code>GameDefines.sql</code> contents with this script to avoid duplicate IDs.
+			Fill in <code>GameText.xml</code>, extend the city and spy lists, and supply the artwork before testing in Civ V.</p>
+	{/if}
 	{#if error}
 		<p role="alert" bind:this={feedback}>{error}</p>
 	{:else}
@@ -218,7 +266,7 @@
 			{:else}
 				{#key result}
 					<div class="ref-grid">
-						<table aria-label="SQL results">
+						<table aria-label="SQL results" class={{ "sql-report": combined && check === example.check && result.label === "Test query 1" }}>
 							<thead><tr>{#each result.columns as name}<th scope="col">{name}</th>{/each}</tr></thead>
 							<tbody>
 								{#each result.rows as values}
