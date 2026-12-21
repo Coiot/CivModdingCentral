@@ -173,6 +173,7 @@
 									href={nav.href({ generator: current.id, section: "download", file: null })}
 									onclick={(event) => nav.visit(event, { target: "#gen-download", previousPage: nav.previous })}
 								>Jump to ZIP download <Icon name="down" /></a>
+								<a class="ref-link" href="/schema-browser?table=Civilizations&tab=sql&example=civ-create">Try this civilization in the SQL editor <Icon name="arrow" /></a>
 							{/if}
 						</div>
 					{/each}

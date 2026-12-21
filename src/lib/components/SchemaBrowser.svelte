@@ -147,7 +147,7 @@
 		rowView = $state();
 	let cursor = $state("");
 	let wide = $state(false);
-	let sqlDraft = $state({ active: "current", edits: {} });
+	let sqlDraft = $state({ active: new URLSearchParams(location.search).get("example") === "civ-create" ? "civ-create" : "current", edits: {} });
 	const nav = referenceNavigation("/schema-browser", () => root, restore);
 	const params = $derived(nav.params);
 	const requested = $derived(params.get("table"));

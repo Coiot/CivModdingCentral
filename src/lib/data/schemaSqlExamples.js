@@ -1,8 +1,7 @@
 import { civilizationExamples } from "./schemaCivilizationExamples.js";
 
 // Each check is separate from the SQL a modder will copy.
-export const sqlExamples = [
-	...civilizationExamples,
+export const generalSqlExamples = [
 	{
 		id: "units-by-era",
 		table: "Units",
@@ -244,3 +243,5 @@ WHERE BuildingType = 'BUILDING_WATERMILL'
 ORDER BY ResourceType, YieldType;`,
 	},
 ];
+
+export const sqlExamples = [...civilizationExamples, ...generalSqlExamples];

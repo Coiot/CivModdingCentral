@@ -1,7 +1,9 @@
 <script>
 	import { onDestroy, tick } from "svelte";
-	import { civilizationExamples, combinedCivilizationSql } from "../data/schemaCivilizationExamples.js";
-	import { sqlExamples } from "../data/schemaSqlExamples.js";
+	import { civilizationWalkthrough } from "../data/schemaCivilizationExamples.js";
+	import { generalSqlExamples } from "../data/schemaSqlExamples.js";
+	import { newProject, projectKey, restoreProject } from "../generators/generatorProject.js";
+	import { scaffoldInputErrors, stockScaffoldIds } from "../generators/civilizationStarter.js";
 	import { tableQuery } from "../utils/schemaSql.js";
 	import ConfirmDialog from "./ConfirmDialog.svelte";
 	import Copy from "./ReferenceCopy.svelte";
@@ -9,15 +11,39 @@
 	import Field from "./SchemaSqlField.svelte";
 
 	let { table, row, tables, draft = $bindable(), wide = $bindable() } = $props();
-	const groups = [...new Set(sqlExamples.map((example) => example.group))].map((name) => ({
+	const sample = newProject().starter;
+	function readStarter() {
+		try {
+			const raw = localStorage.getItem(projectKey);
+			const legacy = sessionStorage.getItem("cmc.civilizationStarter.session.v1");
+			if (raw || legacy) return restoreProject(raw, legacy).starter;
+		} catch {
+			// The sample is also available when browser storage is unavailable.
+		}
+		return null;
+	}
+	let savedStarter = $state.raw(readStarter());
+	const stock = $derived(stockScaffoldIds({ tables }));
+	const projectIssue = $derived.by(() => {
+		if (!savedStarter) return "";
+		const { civ, leader, unit, kind, second, ids } = savedStarter;
+		if (!["unit", "building", "improvement"].includes(kind)) return "Choose a second unique type.";
+		return Object.values(scaffoldInputErrors(civ, leader, unit, kind, second, stock, ids))[0] ?? "";
+	});
+	const starter = $derived(savedStarter && !projectIssue ? savedStarter : sample);
+	const walkthrough = $derived(civilizationWalkthrough(starter));
+	const civilizationExamples = $derived(walkthrough.civilizationExamples);
+	const sqlExamples = $derived([...civilizationExamples, ...generalSqlExamples]);
+	const prefix = $derived(JSON.stringify(starter) + "/");
+	const groups = $derived([...new Set(sqlExamples.map((example) => example.group))].map((name) => ({
 		name, items: sqlExamples.filter((example) => example.group === name),
-	}));
+	})));
 	const example = $derived(sqlExamples.find((item) => item.id === draft.active));
 	const step = $derived(civilizationExamples.indexOf(example));
-	const stepCount = civilizationExamples.length - 1;
+	const stepCount = $derived(civilizationExamples.length - 1);
 	const combined = $derived(step === stepCount);
-	const key = $derived(draft.active === "current" ? table.name : draft.active);
-	const original = $derived(combined ? combinedCivilizationSql(draft.edits)
+	const key = $derived(draft.active === "current" ? table.name : editKey(draft.active));
+	const original = $derived(combined ? walkthrough.combinedCivilizationSql(draft.edits, prefix)
 		: example?.script ?? (draft.active === "blank" ? "" : tableQuery(table, row)));
 	const version = $derived(draft.edits[key]);
 	const script = $derived(version?.script ?? original);
@@ -39,6 +65,19 @@
 	let error = $state("");
 	let worker, timer;
 
+	function editKey(id) {
+		return id.startsWith("civ-") ? prefix + id : id;
+	}
+	function syncStarter(event) {
+		if (event.storageArea !== localStorage || (event.key !== null && event.key !== projectKey)) return;
+		const next = readStarter();
+		if (JSON.stringify(next) === JSON.stringify(savedStarter)) return;
+		if (step >= 0) {
+			stop();
+			clearResults();
+		}
+		savedStarter = next;
+	}
 	function stop(message = "") {
 		clearTimeout(timer);
 		worker?.terminate();
@@ -118,6 +157,7 @@
 	}
 </script>
 
+<svelte:window onstorage={syncStarter} />
 <ConfirmDialog bind:this={confirmation} />
 
 <div class="ref-article schema-sql">
@@ -132,7 +172,7 @@
 					{#each groups as group}
 						<optgroup label={group.name}>
 							{#each group.items as item}
-								<option value={item.id}>{item.label}{draft.edits[item.id] ? " (edited)" : ""}</option>
+								<option value={item.id}>{item.label}{draft.edits[editKey(item.id)] ? " (edited)" : ""}</option>
 							{/each}
 						</optgroup>
 					{/each}
@@ -145,7 +185,7 @@
 	{#if step >= 0}
 		<div class="sql-lesson">
 			<div class="ref-row">
-				<strong>{combined ? "Shambhala · All steps" : `Shambhala · Step ${step + 1} of ${stepCount}`}</strong>
+				<strong>{starter.civ} · {combined ? "All steps" : `Step ${step + 1} of ${stepCount}`}</strong>
 				<div class="ref-line">
 					{#if step > 0}
 						<button class="ref-link" disabled={!!status} onclick={() => loadExample(civilizationExamples[step - 1].id)}>
@@ -164,6 +204,9 @@
 					{/if}
 				</div>
 			</div>
+			{#if projectIssue}
+				<p>Showing the sample. Check your <a class="ref-link" href="/template-generators?generator=civilization-starter" target="_blank" rel="noopener">Civilization Starter project</a> to use its IDs. {projectIssue}</p>
+			{/if}
 			<p>{example.hint}</p>
 			{#if combined}
 				<small>{version ? "This draft is separate. Reset it to include your latest step edits." : "Includes your edits to individual steps. Editing here creates a separate draft."}</small>
@@ -223,7 +266,7 @@
 	<small>Each run starts with a fresh copy of all {tables.length} gameplay tables in your browser.</small>
 	{#if combined}
 		<p>For the matching files, open <a class="ref-link" href="/template-generators?generator=civilization-starter" target="_blank" rel="noopener">Civilization Starter</a>
-			and use the Shambhala example. Replace its <code>GameDefines.sql</code> contents with this script to avoid duplicate IDs.
+			and use the {starter.civ} project. Use this script in place of the starter’s generated <code>GameDefines.sql</code> when setting up a new mod.
 			Fill in <code>GameText.xml</code>, extend the city and spy lists, and supply the artwork before testing in Civ V.</p>
 	{/if}
 	{#if error}

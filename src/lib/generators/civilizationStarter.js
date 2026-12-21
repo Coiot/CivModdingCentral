@@ -186,7 +186,7 @@ export function copyUnitSupportSql(source, target) {
 	].map(([table, columns]) => copyRows(table, "UnitType", source, target, columns)).join("\n\n");
 }
 
-function unitSql(identity, u) {
+export function unitSql(identity, u) {
 	const stats = "Class, CombatClass, PrereqTech, Combat, RangedCombat, Range, Cost, FaithCost, RequiresFaithPurchaseEnabled, Moves, DefaultUnitAI, Domain, MilitarySupport, MilitaryProduction, Pillage, ObsoleteTech, GoodyHutUpgradeUnitClass, HurryCostModifier, AdvancedStartCost, XPValueAttack, XPValueDefense, Conscription, UnitArtInfo, MoveRate";
 	return [
 		`-- Unique unit based on ${u.baseType}; change its inherited stats or promotions below.`,
@@ -209,7 +209,7 @@ function buildingSql(identity, u) {
 	].join("\n\n");
 }
 
-function improvementSql(identity, u) {
+export function improvementSql(identity, u) {
 	return [
 		`-- Civ-only improvement based on ${u.baseType}; the Worker action retains the stock button.`,
 		"INSERT INTO Improvements (Type, Description, Help, Civilopedia, IconAtlas, PortraitIndex, CivilizationType, SpecificCivRequired, ArtDefineTag, PillageGold, CreatedByGreatPerson)\n" +

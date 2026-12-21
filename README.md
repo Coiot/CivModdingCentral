@@ -39,9 +39,9 @@ To refresh the optional CBRX-S5 Tech Tree Viewer dataset, run `node scripts/buil
 
 Open `/schema-browser?table=Units&tab=sql` and choose **Change Archer cost** from **Examples**. **Run SQL** applies the script and runs its test query. Switch between **Before** and **After** to see the Archer’s cost change from 40 to 45. **Copy SQL** copies the script. Each example keeps its own draft until you leave or reload the Schema Browser.
 
-Choose **Build a civilization** for an eight-step Shambhala walkthrough. Each step starts with the original earlier steps already loaded, so you can jump straight to a unique unit or building. **All steps** assembles your edited scripts and checks them together. Editing the combined script creates a separate draft. Reset that draft to rebuild it from the individual steps.
+Choose **Build a civilization** for an eight-step walkthrough using the Civilization Starter project saved in this browser. Each step starts with the original earlier steps already loaded, so you can jump straight to a unique unit or building. **All steps** assembles your edited scripts and checks them together. Editing the combined script creates a separate draft. Reset that draft to rebuild it from the individual steps.
 
-The walkthrough in `src/lib/data/schemaCivilizationExamples.js` uses the default Civilization Starter IDs. Use the combined script in place of the starter’s `Shambhala_Maitreya_GameDefines.sql`. Complete the names, game text and artwork in the starter project before testing in Civ V.
+The walkthrough in `src/lib/data/schemaCivilizationExamples.js` uses the project’s generated IDs, text keys, asset names and second unique type. Shambhala is the sample for browsers without a complete project. Use the combined script in place of your starter’s generated `GameDefines.sql`. Complete the names, game text and artwork in the starter project before testing in Civ V.
 
 The CodeMirror editor suggests SQL keywords, tables, columns and quoted Civ V Type keys. Try typing `Units.` or `'UNIT_AR`. Press Ctrl+Space for suggestions and Ctrl+Enter (⌘+Enter on Mac) to run. Add examples in `src/lib/data/schemaSqlExamples.js` with expected results in `tests/schema-sql.test.js`. Run `node --test tests/schema-sql.test.js` to check them against the bundled snapshot.
 

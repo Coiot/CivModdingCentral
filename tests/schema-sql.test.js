@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import initSqlJs from "sql.js";
-import { civilizationExamples, combinedCivilizationSql } from "../src/lib/data/schemaCivilizationExamples.js";
+import { civilizationExamples, combinedCivilizationSql, civilizationWalkthrough } from "../src/lib/data/schemaCivilizationExamples.js";
 import { sqlExamples } from "../src/lib/data/schemaSqlExamples.js";
 import { starterFilesFor, starterModel } from "../src/lib/generators/generatorFiles.js";
 import { newProject } from "../src/lib/generators/generatorProject.js";
@@ -76,7 +76,7 @@ test("every SQL example produces its advertised results and leaves comparison ro
 		"civ-start": { changes: 3, before: [], rows: [["UNITCLASS_SETTLER", 1], ["BUILDINGCLASS_PALACE", 1], ["TECH_AGRICULTURE", 1]] },
 		"civ-bias": { changes: 1, before: [], rows: [[civ, "REGION_HILLS"]] },
 		"civ-unit": { changes: 9, before: [swordsman], rows: [swordsman, [guard, 16, 75, 1]] },
-		"civ-building": { changes: 5, before: [], rows: [[hall, "YIELD_CULTURE", 2], [hall, "YIELD_FAITH", 1]] },
+		"civ-secondary": { changes: 5, before: [], rows: [[hall, "YIELD_CULTURE", 2], [hall, "YIELD_FAITH", 1]] },
 		"civ-all": { changes: 79, before: [], rows: [
 			["1. Civilization", civ, "ARTSTYLE_SOUTH_AMERICA"], ["2. Leader", leader, "Boldness 7"],
 			["3. Ability", trait, "15% Great Person rate"], ...names.map(([type, key]) => ["4. Names", key, type]),
@@ -134,7 +134,7 @@ test("the suggested edits work together and leave test queries out of the mod", 
 	change("civ-start", "'UNITCLASS_SETTLER', 1", "'UNITCLASS_SETTLER', 2");
 	change("civ-bias", "REGION_HILLS", "REGION_FOREST");
 	change("civ-unit", "Combat + 2", "Combat + 3");
-	change("civ-building", "'YIELD_FAITH', 1", "'YIELD_FAITH', 2");
+	change("civ-secondary", "'YIELD_FAITH', 1", "'YIELD_FAITH', 2");
 	const sql = combinedCivilizationSql(edits);
 	assert.doesNotMatch(sql, /SELECT 99/);
 	const { rows } = run(sql, civilizationExamples.at(-1).check).results[0];
@@ -211,4 +211,22 @@ test("previews preserve empty results and duplicate columns, bound large outputs
 	const many = run(Array.from({ length: 10 }, (_, i) => "SELECT " + i + ";").join(""));
 	assert.equal(many.omitted, 2);
 	assert.deepEqual(many.results.at(-1).rows, [[9]]);
+});
+
+test("all walkthrough steps use the Starter project IDs for each second unique type", () => {
+	for (const kind of ["unit", "building", "improvement"]) {
+		const starter = { civ: "王国", leader: "D’Arcy", unit: "Élite Guard", second: "雲", kind, ids: { civ: "RIVER_REALM", second: "CLOUD" } };
+		const { identity, primary, secondary } = starterModel(starter);
+		const { civilizationExamples: lessons, combinedCivilizationSql: combine } = civilizationWalkthrough(starter);
+		assert.doesNotMatch(JSON.stringify(lessons), /SHAMBHALA|MAITREYA|LOTUS_GUARD|KALACHAKRA_HALL/i);
+		for (const { script, setup, check } of lessons) {
+			const result = run((setup || "") + "\n" + script, check).results[0];
+			assert.ok(result.rows.length);
+		}
+		const report = run(combine(), lessons.at(-1).check).results[0].rows;
+		for (const key of [identity.civType, identity.leaderType, identity.traitType, primary.type, secondary.type]) {
+			assert.ok(report.some((row) => row.includes(key)), key);
+		}
+		assert.ok(report.flat().every(value => value != null), kind);
+	}
 });

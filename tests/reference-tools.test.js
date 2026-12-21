@@ -445,3 +445,32 @@ test("Schema SQL previews a mod on a fresh snapshot and copies only the script",
 	assert.equal(await button("Before").count(), 0);
 	assert.deepEqual(errors, []);
 });
+
+test("Civilization Starter opens the SQL walkthrough with the modder’s saved IDs", { skip: !baseURL }, async (t) => {
+	const { chromium } = require(process.env.REFERENCE_PLAYWRIGHT_PATH || "playwright");
+	const browser = await chromium.launch();
+	t.after(() => browser.close());
+	const page = await browser.newPage({ baseURL, permissions: ["clipboard-read", "clipboard-write"] });
+	await page.route("**/*", (route) => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort());
+	await page.goto("/template-generators?generator=civilization-starter");
+	await page.getByLabel("Civilization name", { exact: true }).fill("River Realm");
+	await page.getByLabel("Leader name", { exact: true }).fill("D’Arcy");
+	await page.getByLabel("Unique unit name", { exact: true }).fill("Élite Guard");
+	await page.getByLabel("Second unique type").selectOption("improvement");
+	await page.getByLabel("Second unique name", { exact: true }).fill("Hill Lodge");
+	await page.getByRole("link", { name: "Try this civilization in the SQL editor" }).click();
+	await page.getByText("River Realm · Step 1 of 8", { exact: true }).waitFor();
+	const examples = page.getByLabel("Load example");
+	await examples.selectOption({ label: "8. Create a unique improvement" });
+	await page.getByRole("button", { name: "Run SQL" }).click();
+	const results = page.getByRole("table", { name: "SQL results" });
+	await results.getByRole("cell", { name: "BUILD_RIVER_REALM_HILL_LODGE", exact: true }).waitFor();
+	await page.getByRole("button", { name: "All steps", exact: true }).click();
+	await page.getByRole("button", { name: "Run SQL" }).click();
+	await results.getByRole("cell", { name: "LEADER_D_ARCY", exact: true }).waitFor();
+	await page.getByRole("button", { name: "Copy SQL", exact: true }).click();
+	const copied = await page.evaluate(() => navigator.clipboard.readText());
+	assert.match(copied, /UNIT_RIVER_REALM_ELITE_GUARD/);
+	assert.match(copied, /IMPROVEMENT_RIVER_REALM_HILL_LODGE/);
+	assert.doesNotMatch(copied, /SHAMBHALA|MAITREYA|WITH civ AS/i);
+});
