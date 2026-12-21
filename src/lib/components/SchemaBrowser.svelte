@@ -10,7 +10,6 @@
 	import Icon from "./ReferenceIcon.svelte";
 	import Copy from "./ReferenceCopy.svelte";
 	import SchemaRows from "./SchemaRows.svelte";
-	import SchemaSql from "./SchemaSql.svelte";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
 	import "./reference.css";
 	import "./schemaBrowser.css";
@@ -148,7 +147,7 @@
 		rowView = $state();
 	let cursor = $state("");
 	let wide = $state(false);
-	let sqlDraft = $state.raw(null);
+	let sqlDraft = $state({ active: "current", edits: {} });
 	const nav = referenceNavigation("/schema-browser", () => root, restore);
 	const params = $derived(nav.params);
 	const requested = $derived(params.get("table"));
@@ -188,6 +187,7 @@
 		{ label: "Frequently used tables", items: QUICK_STARTS.map((item) => ({ ...shortcut(item.tableName), label: item.label, copy: item.copy })) },
 	]);
 	const luaPanel = $derived(tab === "lua" ? import("./SchemaLua.svelte") : null);
+	const sqlPanel = $derived(tab === "sql" ? import("./SchemaSql.svelte") : null);
 	function shortcut(name) {
 		if (byName.has(name)) return { id: name, label: name, href: schemaHref(name), selected: table?.name === name };
 	}
@@ -407,13 +407,19 @@
 						{#key table.name}
 							<SchemaRows bind:this={rowView} {table} {nav} {byName} {selected} bind:wide />
 						{/key}
-					{:else if tab === "sql"}
-						<SchemaSql
-							{table}
-							row={table.rows[params.get("rowIndex") ?? selected.first]}
-							tables={schemaData.tables}
-							bind:draft={sqlDraft}
-						/>
+					{:else if sqlPanel}
+						{#await sqlPanel}<p class="ref-article">Loading SQL editor…</p>
+						{:then module}
+							{#key table.name}
+								<module.default
+									{table}
+									row={table.rows[params.get("rowIndex") ?? selected.first]}
+									tables={schemaData.tables}
+									bind:draft={sqlDraft}
+									bind:wide
+								/>
+							{/key}
+						{:catch}<p class="ref-article">The SQL editor could not load. Reload the page to try again.</p>{/await}
 					{:else if tab === "columns"}
 						<div class="ref-article">
 							<div class="ref-row">

@@ -56,41 +56,63 @@ function preview(statement, label) {
 	return { label, columns, rows, truncated };
 }
 
-export function runSchemaSql(SQL, snapshot, script, check = "") {
+function execute(db, sql, prefix, collect) {
+	let count = 0;
+	let offset = 0;
+	try {
+		// Let SQLite parse the boundaries, including triggers and quoted semicolons.
+		for (const statement of db.iterateStatements(sql)) {
+			const result = preview(statement, prefix + " " + (count + 1));
+			if (result.columns.length) collect(result);
+			offset += statement.getSQL().length;
+			count++;
+		}
+	} catch (error) {
+		const leading = sql.slice(offset).match(/^(?:\s|;|--[^\n]*|\/\*[\s\S]*?\*\/)+/)?.[0] ?? "";
+		const line = sql.slice(0, offset + leading.length).split("\n").length;
+		throw new Error(`${prefix} ${count + 1} starts on line ${line} · ${error.message || error}`);
+	}
+	return count;
+}
+
+export function runSchemaSql(SQL, snapshot, script, check = "", compare = false) {
 	const db = new SQL.Database(snapshot);
 	const results = [];
 	let omitted = 0;
-	function execute(sql, prefix) {
-		let count = 0;
-		try {
-			// Let SQLite parse the boundaries, including triggers and quoted semicolons.
-			for (const statement of db.iterateStatements(sql)) {
-				const result = preview(statement, prefix + " " + (count + 1));
-				if (result.columns.length) {
-					if (results.length === 8) {
-						results.shift();
-						omitted++;
-					}
-					results.push(result);
-				}
-				count++;
-			}
-		} catch (error) {
-			throw new Error(`${prefix} ${count + 1} · ${error.message || error}`);
+	let comparisonError;
+	function collect(result) {
+		if (results.length === 8) {
+			results.shift();
+			omitted++;
 		}
-		return count;
+		results.push(result);
 	}
 	try {
 		// Cap SQLite allocations and the virtual database file separately.
 		db.run("PRAGMA foreign_keys = OFF; PRAGMA hard_heap_limit = 67108864; PRAGMA max_page_count = 8192;");
-		const statements = execute(script, "Statement");
+		const statements = execute(db, script, "Statement", collect);
 		if (!statements) throw new Error("Enter a SQL statement to run.");
 		const changes = db.exec("SELECT total_changes()")[0].values[0][0];
 		if (check?.trim()) {
 			db.run("PRAGMA query_only = ON;");
-			execute(check, "Test query");
+			execute(db, check, "Test query", collect);
+			if (compare) {
+				const original = new SQL.Database(snapshot);
+				try {
+					original.run("PRAGMA query_only = ON;");
+					execute(original, check, "Test query", (before) => {
+						const after = results.find((item) => item.label === before.label);
+						if (after) after.before = before;
+					});
+				} catch (error) {
+					// A test can reference a table or column created by the script.
+					comparisonError = error.message;
+				} finally {
+					original.close();
+				}
+			}
 		}
-		return { statements, changes, results, omitted };
+		return { statements, changes, results, omitted, comparisonError };
 	} finally {
 		db.close();
 	}

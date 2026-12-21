@@ -37,7 +37,9 @@ To refresh the optional CBRX-S5 Tech Tree Viewer dataset, run `node scripts/buil
 
 ### Schema Browser SQL
 
-Open `/schema-browser?table=Units&tab=sql` and load **Change Archer cost**. **Run SQL** applies the script and runs the optional test query on the same copy. Copy and download include only the script. Drafts survive switching table views until you leave or reload the Schema Browser.
+Open `/schema-browser?table=Units&tab=sql` and choose **Change Archer cost** from **Examples**. **Run SQL** applies the script and runs its test query. Switch between **Before** and **After** to see the Archer’s cost change from 40 to 45. **Copy SQL** copies the script. Each example keeps its own draft until you leave or reload the Schema Browser.
+
+The CodeMirror editor suggests SQL keywords, tables, columns and quoted Civ V Type keys. Try typing `Units.` or `'UNIT_AR`. Press Ctrl+Space for suggestions and Ctrl+Enter (⌘+Enter on Mac) to run. Add examples in `src/lib/data/schemaSqlExamples.js` with expected results in `tests/schema-sql.test.js`. Run `node --test tests/schema-sql.test.js` to check them against the bundled snapshot.
 
 The browser loads sql.js on the first run. Each run creates a disposable worker and a fresh SQLite database using the rows in `src/lib/data/civ-schema.json` and the table definitions, indexes and triggers in `src/lib/data/civ-schema.sql`. Refresh both files together with `npm run build:reference-data`. The editor sends no SQL to the server.
 

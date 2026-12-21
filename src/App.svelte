@@ -71,7 +71,7 @@
 	function currentBrowserPath() {
 		const { pathname, search, hash } = window.location;
 		const path = normalizePathname(pathname);
-		if ((path === "/guided-planner" || path === "/civ5mod-packager") && path !== pathname) {
+		if ((path === "/guided-planner" || path === "/civ5mod-packager" || path === "/schema-browser") && path !== pathname) {
 			window.history.replaceState(window.history.state, "", path + search + hash);
 		}
 		return path;

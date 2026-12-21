@@ -4,6 +4,7 @@
 	import { MediaQuery } from "svelte/reactivity";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
 	import ArrowUpRight from "./ArrowUpRight.svelte";
+	import ManualCopyDialog from "./ManualCopyDialog.svelte";
 	import { religionLinks } from "../data/helpfulLinks.js";
 	import catalog from "../data/religion-support.json";
 	import { catalogEntries, fold, packKey, religionHref, searchPacks } from "../utils/religionCatalog.js";
@@ -18,12 +19,13 @@
 	const toggle = (list, key) => list.includes(key) ? list.filter(id => id !== key) : [...list, key];
 
 	let notice = $state("");
+	let manualCopy;
 	function notify(text, kind = "success") {
 		notice = { text, kind };
 	}
 	async function copy(value, label) {
 		try { await navigator.clipboard.writeText(value); notify(label + " copied"); }
-		catch { window.prompt("Copy this value", value); }
+		catch { await manualCopy?.show(value, "Copy " + label.toLowerCase()); }
 	}
 	async function preview({ pack, religion }) {
 		try { await openReligionPreview(pack, religion); }
@@ -220,7 +222,7 @@
 		}
 	}
 	function keyboard(e) {
-		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,select,textarea,[contenteditable=true]")) return;
+		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,select,textarea,[contenteditable=true],.manual-copy-dialog")) return;
 		if (selected) {
 			if (e.key === "ArrowLeft" || e.key === "[") move(-1);
 			if (e.key === "ArrowRight" || e.key === "]") move(1);
@@ -477,6 +479,7 @@
 			</footer>
 		{/if}
 	</dialog>
+	<ManualCopyDialog bind:this={manualCopy} />
 	<Toast {notice} />
 	<HelpfulLinksPanel ariaLabel="Related religion support tools" links={religionLinks} tone="support" />
 </section>

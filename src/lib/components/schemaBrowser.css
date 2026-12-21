@@ -455,17 +455,34 @@
 .schema-page .schema-sql .ref-field {
 	max-width: 100%;
 }
-.schema-page .schema-sql textarea {
-	field-sizing: fixed;
-	width: 100%;
-	resize: vertical;
-	tab-size: 4;
-	padding: 0.85rem 1rem;
-	border: 1px solid var(--ref-edge);
-	border-radius: 0.7rem;
-	background: var(--ref-field);
-	color: #e0edf9;
-	font: 0.92rem/1.55 var(--ref-mono);
+.schema-page .schema-sql .sql-heading > .ref-line {
+	max-width: 100%;
+	flex-wrap: nowrap;
+}
+.schema-page .schema-sql .sql-heading select {
+	font-weight: 700;
+	color: var(--ref);
+	text-overflow: ellipsis;
+}
+.schema-page .schema-sql .sql-examples span {
+	border-right: 1px solid var(--ref-edge);
+	padding-right: 0.65rem;
+	font-size: 0.83rem;
+}
+.schema-page .schema-sql optgroup {
+	color: var(--ref-muted);
+	background: var(--ref-panel);
+}
+.schema-page .schema-sql code {
+	color: var(--ref);
+}
+.schema-page .schema-sql .ref-segment button {
+	padding: 0.36rem 0.68rem;
+	color: var(--ref-muted);
+}
+.schema-page .schema-sql .ref-segment [aria-pressed="true"] {
+	background: var(--ref-wash);
+	color: var(--ref);
 }
 .schema-page .schema-sql .sql-run {
 	--button-hover-bg: color-mix(in srgb, var(--ref) 75%, white);
@@ -474,11 +491,19 @@
 	border-color: var(--ref);
 }
 .schema-page .schema-sql .sql-check label {
-	flex: 1;
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0.2rem 0.65rem;
+	align-items: center;
+	gap: 0.42rem;
+	cursor: pointer;
+	font-size: 0.86rem;
+	color: var(--ref-muted);
+}
+.schema-page .schema-sql .sql-check input {
+	width: 1rem;
+	height: 1rem;
+}
+.schema-page .schema-sql .sql-check small {
+	margin-left: 0.35rem;
 }
 .schema-page .schema-sql kbd {
 	padding: 0.12rem 0.3rem;
@@ -521,11 +546,16 @@
 	margin-top: 0.55rem;
 }
 @media (max-width: 760px) {
-	.schema-page .schema-sql textarea {
-		font-size: 1rem;
-		padding: 0.6rem;
-	}
+	.schema-page .schema-sql .sql-expand,
 	.schema-page .schema-sql kbd {
 		display: none;
+	}
+	.schema-page .schema-sql .sql-check small {
+		display: block;
+		margin: 0.2rem 0 0;
+	}
+	.schema-page .schema-sql .sql-check > .ref-line {
+		width: 100%;
+		justify-content: space-between;
 	}
 }

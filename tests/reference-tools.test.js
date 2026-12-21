@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { recipeLaunchRecipes } from "../src/lib/data/generatorPageData.js";
+import { sqlExamples } from "../src/lib/data/schemaSqlExamples.js";
 import { referenceSlug } from "../src/lib/utils/siteLinks.js";
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { luaCatalog, luaSearch, highlightLua } from "../src/lib/utils/luaReference.js";
@@ -249,7 +249,7 @@ test("browser reference navigation, shortcuts and mobile row inspection", { skip
 	assert.deepEqual(errors, []);
 });
 
-test("Schema SQL previews a mod on a fresh snapshot and exports only the script", { skip: !baseURL }, async (t) => {
+test("Schema SQL previews a mod on a fresh snapshot and copies only the script", { skip: !baseURL }, async (t) => {
 	const { chromium } = require(process.env.REFERENCE_PLAYWRIGHT_PATH || "playwright");
 	const browser = await chromium.launch();
 	t.after(() => browser.close());
@@ -261,34 +261,127 @@ test("Schema SQL previews a mod on a fresh snapshot and exports only the script"
 	const button = (name) => page.getByRole("button", { name, exact: true });
 	const script = page.getByRole("textbox", { name: "SQL script" });
 	const query = page.getByRole("textbox", { name: "Test query" });
+	const examples = page.getByLabel("Load example");
+	const replaceScript = async (sql) => {
+		await script.press("ControlOrMeta+a");
+		await page.keyboard.insertText(sql);
+	};
 	const archer = page.getByRole("table", { name: "SQL results" }).getByRole("row").filter({ hasText: "UNIT_ARCHER" });
+	const sqliteRequests = [];
+	page.on("request", (request) => {
+		if (request.url().includes("sql-wasm-browser") && request.url().endsWith(".wasm")) sqliteRequests.push(request.url());
+	});
 
-	await page.goto("/schema-browser?table=Units&tab=rows");
+	// Direct visits to the static site can include a trailing slash.
+	await page.goto("/schema-browser/?table=Units&tab=rows");
 	await tab("SQL").click();
-	assert.match(await script.inputValue(), /FROM\s+"?Units\b/i);
-	await page.getByLabel("Load example").selectOption({ label: "Change Archer cost" });
-	const update = await script.inputValue();
+	assert.match(await script.innerText(), /FROM\s+"?Units\b/i);
+	await examples.selectOption({ label: "Change Archer cost" });
+	const update = await script.innerText();
 	assert.match(update, /UPDATE Units\s+SET Cost = Cost \+ 5\s+WHERE Type = 'UNIT_ARCHER';/i);
-	assert.match(await query.inputValue(), /SELECT/i);
+	assert.match(await query.innerText(), /SELECT/i);
 	await tab("Columns").click();
 	await tab("SQL").click();
-	assert.equal(await script.inputValue(), update);
+	assert.equal(await script.innerText(), update);
+	assert.equal(sqliteRequests.length, 0);
 	await button("Run SQL").click();
 	await archer.getByRole("cell", { name: "45", exact: true }).waitFor();
+	assert.ok(sqliteRequests.length);
+	await button("Before").click();
+	await archer.getByRole("cell", { name: "40", exact: true }).waitFor();
+	await button("After").click();
+	await archer.getByRole("cell", { name: "45", exact: true }).waitFor();
+	await button("Expand editor").click();
+	await button("Exit wide editor").click();
 	await button("Copy SQL").click();
 	assert.equal(await page.evaluate(() => navigator.clipboard.readText()), update);
-	const [download] = await Promise.all([page.waitForEvent("download"), button("Download .sql").click()]);
-	assert.match(download.suggestedFilename(), /\.sql$/i);
-	assert.equal((await readFile(await download.path(), "utf8")).trim(), update.trim());
+	await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+	const manualCopy = page.getByRole("dialog", { name: "Copy SQL" });
+	await button("Copy SQL").click();
+	assert.equal(await manualCopy.getByRole("textbox", { name: "Selected text" }).inputValue(), update);
+	await manualCopy.getByRole("button", { name: "Close" }).click();
+	await manualCopy.waitFor({ state: "hidden" });
+
+	await replaceScript("SELECT 73;");
+	await examples.selectOption("granary-wheat");
+	await examples.selectOption("archer-cost");
+	assert.equal(await script.innerText(), "SELECT 73;");
+	const resetDialog = page.getByRole("dialog", { name: "Reset example?" });
+	await button("Reset example").click();
+	await resetDialog.getByRole("button", { name: "Cancel" }).click();
+	await resetDialog.waitFor({ state: "hidden" });
+	assert.equal(await script.innerText(), "SELECT 73;");
+	await button("Reset example").click();
+	await resetDialog.getByRole("button", { name: "Reset example" }).click();
+	await resetDialog.waitFor({ state: "hidden" });
+	assert.equal(await script.innerText(), update);
+
+	const testSql = await query.innerText();
+	const removeQueryDialog = page.getByRole("dialog", { name: "Remove test query?" });
+	await button("Remove test query").click();
+	await removeQueryDialog.waitFor();
+	await page.keyboard.press("Escape");
+	await removeQueryDialog.waitFor({ state: "hidden" });
+	assert.equal(await query.innerText(), testSql);
+	await button("Remove test query").click();
+	await removeQueryDialog.getByRole("button", { name: "Remove test query" }).click();
+	await query.waitFor({ state: "hidden" });
+	assert.equal(await script.innerText(), update);
+	assert.ok(await button("+ Add test query").evaluate((element) => element === document.activeElement));
+	await button("+ Add test query").click();
+	await query.waitFor();
+	await button("Remove test query").click();
+	await query.waitFor({ state: "hidden", timeout: 4000 });
+	await button("Reset example").click();
+	await resetDialog.getByRole("button", { name: "Reset example" }).click();
+	await query.waitFor();
+
+	await examples.selectOption("blank");
+	await replaceScript("SELECT 42;");
+	await button("Clear script").click();
+	const clearDialog = page.getByRole("dialog", { name: "Clear script?" });
+	await clearDialog.getByRole("button", { name: "Clear script" }).click();
+	await clearDialog.waitFor({ state: "hidden" });
+	assert.equal((await script.innerText()).trim(), "");
+	await script.pressSequentially("SELECT Units.PrereqT");
+	await page.getByRole("option", { name: "PrereqTech", exact: true }).click({ timeout: 4000 });
+	assert.equal(await script.innerText(), 'SELECT Units."PrereqTech"');
+	await script.press("ControlOrMeta+a");
+	await script.pressSequentially("SELECT 'UNIT_ARCH");
+	await page.getByRole("option", { name: "UNIT_ARCHER", exact: true }).click({ timeout: 4000 });
+	assert.equal(await script.innerText(), "SELECT 'UNIT_ARCHER'");
 
 	await page.setViewportSize({ width: 390, height: 844 });
-	await query.clear();
-	await script.fill("SELECT Type, Cost FROM Units WHERE Type = 'UNIT_ARCHER';");
+	await replaceScript("SELECT count(*) FROM Units a CROSS JOIN Units b CROSS JOIN Units c CROSS JOIN Units d CROSS JOIN Units e;");
+	await button("Run SQL").click();
+	await page.getByText("Running SQL…", { exact: true }).waitFor();
+	await button("Stop").click();
+	await page.getByText("Run stopped.").waitFor();
+	await replaceScript("SELECT Type, Cost FROM Units WHERE Type = 'UNIT_ARCHER';");
 	await script.press("Control+Enter");
 	await archer.getByRole("cell", { name: "40", exact: true }).waitFor();
 	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-	await script.fill("SELECT FROM Units;");
+	await replaceScript("SELECT FROM Units;");
 	await button("Run SQL").click();
-	await page.getByRole("alert").waitFor();
+	await page.getByRole("alert").filter({ hasText: "Statement 1" }).waitFor();
+	assert.equal(await page.getByRole("table", { name: "SQL results" }).count(), 0);
+
+	await page.setViewportSize({ width: 320, height: 720 });
+	for (const { id, check } of sqlExamples) {
+		await examples.selectOption(id);
+		await button("Run SQL").click();
+		await page.getByRole("table", { name: "SQL results" }).waitFor({ timeout: 5000 });
+		assert.equal(await button("Before").count(), check ? 1 : 0, id);
+		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
+		if (id === "warrior-promotion") {
+			await button("Before").click();
+			await page.getByText("No matching rows.", { exact: true }).waitFor();
+		}
+	}
+	await examples.selectOption("copy-yields");
+	await page.getByLabel("Compare before and after").uncheck();
+	await button("Run SQL").click();
+	await page.getByRole("table", { name: "SQL results" }).waitFor();
+	assert.equal(await button("Before").count(), 0);
 	assert.deepEqual(errors, []);
 });

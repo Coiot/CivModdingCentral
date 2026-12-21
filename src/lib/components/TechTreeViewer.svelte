@@ -5,6 +5,7 @@
 	import { onMount, tick } from "svelte";
 	import { MediaQuery } from "svelte/reactivity";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
+	import ManualCopyDialog from "./ManualCopyDialog.svelte";
 	import { schemaHref } from "../utils/siteLinks.js";
 	import { technologyLinks } from "../data/helpfulLinks.js";
 	import iconIndex from "../assets/tech-tree/index.json";
@@ -150,9 +151,10 @@
 	function message(text, kind = "success") {
 		notice = { text, kind };
 	}
+	let manualCopy;
 	async function copy(text, label = "Identifier") {
 		try { await navigator.clipboard.writeText(text); message(label + " copied"); }
-		catch { window.prompt("Copy this value", text); }
+		catch { await manualCopy?.show(text, "Copy " + label.toLowerCase()); }
 	}
 
 	const results = $derived.by(() => {
@@ -272,7 +274,7 @@
 		}
 	}
 	function keyboard(e) {
-		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest(".manual-copy-dialog")) return;
 		if (e.key === "Escape") {
 			if (!trigger && !selected && !fullscreen) return;
 			e.preventDefault();
@@ -1083,6 +1085,7 @@
 	}
 
 	function dismissOutside(event) {
+		if (event.target.closest(".manual-copy-dialog")) return;
 		if (trigger && !trigger.contains(event.target) && !trigger.nextElementSibling?.contains(event.target)) closePreview();
 		if (event.type !== "pointerdown" || !panel) return;
 		if (panel.matches(":modal")) {
@@ -1628,6 +1631,7 @@
 		{/if}
 		{#if !isUnits}<HelpfulLinksPanel ariaLabel="Related tech tree tools" links={technologyLinks(chosen?.schemaAvailable ? chosen.type : "")} tone="tool" />{/if}
 	{/if}
+	<ManualCopyDialog bind:this={manualCopy} />
 	<Toast {notice} />
 </div>
 

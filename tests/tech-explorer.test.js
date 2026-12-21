@@ -302,6 +302,23 @@ test("technology and unit browsing in the viewer", { skip:!baseURL }, async t =>
 		assert.deepEqual(await card.boundingBox(),bounds);
 	});
 
+	await t.test("clipboard failures open a copy dialog without dismissing technology details", async () => {
+		for (const width of [1280, 390]) {
+			const page = await open("?layout=grid", width);
+			await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+			await page.locator("#TECH_ARCHERY .open-tech").click();
+			const panel = page.getByRole("dialog", { name: "Technology details" });
+			await button(panel, "Copy TECH_ARCHERY").click();
+			const dialog = page.getByRole("dialog", { name: "Copy identifier" });
+			assert.equal(await dialog.getByRole("textbox", { name: "Selected text" }).inputValue(), "TECH_ARCHERY");
+			if (width === 390) await page.keyboard.press("Escape");
+			else await button(dialog, "Close").click();
+			await dialog.waitFor({ state: "hidden" });
+			await panel.waitFor();
+			await page.close();
+		}
+	});
+
 	await t.test("mobile layout, detail sheet and unit filters",async () => {
 		const page = await open("?dataset=cbrx&layout=grid",390);
 		await page.locator(".open-tech").first().tap();

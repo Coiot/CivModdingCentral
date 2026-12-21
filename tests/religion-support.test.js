@@ -124,6 +124,22 @@ test("Religions Support browser flows", { skip: !baseURL }, async t => {
 		assert.equal(await page.locator(".religion-card").count(), 2);
 	});
 
+	await t.test("clipboard failures open a copy dialog without dismissing religion details", async () => {
+		const page = await open("?religion=RELIGION_SHINTO", 390);
+		await page.evaluate(() => {
+			navigator.clipboard.writeText = async () => { throw new Error("Clipboard unavailable"); };
+		});
+		const panel = page.locator(".religion-dialog");
+		await button(panel, "Copy link").click();
+		const dialog = page.getByRole("dialog", { name: "Copy link" });
+		const field = dialog.getByRole("textbox", { name: "Selected text" });
+		assert.equal(await field.inputValue(), baseURL + "/religion-support?religion=RELIGION_SHINTO");
+		assert.ok(await field.evaluate(input => document.activeElement === input && input.selectionEnd - input.selectionStart === input.value.length));
+		await page.keyboard.press("Escape");
+		await dialog.waitFor({ state: "hidden" });
+		assert.equal(await panel.getAttribute("open"), "");
+	});
+
 	await t.test("touch lookup, supplemental links and temporary UI Screen Helper preview", async () => {
 		const page = await open("", 390);
 		const input = page.locator(".lookup input");
