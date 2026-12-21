@@ -10,6 +10,7 @@
 	import Icon from "./ReferenceIcon.svelte";
 	import Copy from "./ReferenceCopy.svelte";
 	import SchemaRows from "./SchemaRows.svelte";
+	import SchemaSql from "./SchemaSql.svelte";
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
 	import "./reference.css";
 	import "./schemaBrowser.css";
@@ -119,6 +120,7 @@
 	const DETAIL_TAB_DEFS = [
 		{ id: "rows", label: "Rows" },
 		{ id: "columns", label: "Columns" },
+		{ id: "sql", label: "SQL" },
 		{ id: "relationships", label: "Relationships" },
 		{ id: "companions", label: "Companions" },
 		{ id: "lua", label: "Related Lua" },
@@ -146,6 +148,7 @@
 		rowView = $state();
 	let cursor = $state("");
 	let wide = $state(false);
+	let sqlDraft = $state.raw(null);
 	const nav = referenceNavigation("/schema-browser", () => root, restore);
 	const params = $derived(nav.params);
 	const requested = $derived(params.get("table"));
@@ -306,7 +309,7 @@
 <section class="schema-page reference-page themed-controls" class:show-detail={focused} bind:this={root}>
 	<header class="page-header">
 		<h1>Schema Browser</h1>
-		<p>Explore Civ V tables, columns and relationships from the game database with all DLC.</p>
+		<p>Explore Civ V tables, columns and relationships with all DLC, or test mod SQL in your browser.</p>
 	</header>
 	<ReferenceToolbar
 		bind:this={toolbar}
@@ -404,6 +407,13 @@
 						{#key table.name}
 							<SchemaRows bind:this={rowView} {table} {nav} {byName} {selected} bind:wide />
 						{/key}
+					{:else if tab === "sql"}
+						<SchemaSql
+							{table}
+							row={table.rows[params.get("rowIndex") ?? selected.first]}
+							tables={schemaData.tables}
+							bind:draft={sqlDraft}
+						/>
 					{:else if tab === "columns"}
 						<div class="ref-article">
 							<div class="ref-row">

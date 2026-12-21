@@ -555,8 +555,26 @@ def parse_parameter(raw: str, schema_table_names: set[str]) -> dict[str, Any]:
     }
 
 
-def build_schema_snapshot(db_path: Path) -> dict[str, Any]:
-    connection = sqlite3.connect(str(db_path))
+def build_schema_sql(connection: sqlite3.Connection) -> str:
+    # Keep constraints and triggers that PRAGMA table_info doesn't describe.
+    # SQLite recreates implicit indexes from the table definitions.
+    rows = connection.execute("""
+        SELECT sql FROM sqlite_master
+        WHERE type IN ('table', 'index', 'trigger') AND sql IS NOT NULL
+          AND tbl_name IN (
+              SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'
+          )
+        ORDER BY CASE type WHEN 'table' THEN 1 WHEN 'index' THEN 2 ELSE 3 END, name
+    """)
+    statements = []
+    for (sql,) in rows:
+        statement = "\n".join(line.rstrip() for line in sql.splitlines())
+        statements.append(statement.rstrip().removesuffix(";") + ";")
+    return "\n\n".join(statements) + "\n"
+
+
+def build_schema_snapshot(db_path: Path) -> tuple[dict[str, Any], str]:
+    connection = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
     try:
         table_rows = connection.execute(
@@ -656,7 +674,7 @@ def build_schema_snapshot(db_path: Path) -> dict[str, Any]:
             :12
         ]
 
-        return {
+        snapshot = {
             "stats": {
                 "tableCount": len(tables),
                 "columnCount": total_columns,
@@ -679,6 +697,7 @@ def build_schema_snapshot(db_path: Path) -> dict[str, Any]:
             },
             "tables": tables,
         }
+        return snapshot, build_schema_sql(connection)
     finally:
         connection.close()
 
@@ -817,7 +836,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    schema_snapshot = build_schema_snapshot(args.db)
+    schema_snapshot, schema_sql = build_schema_snapshot(args.db)
+    sql_out = args.schema_out.with_suffix(".sql")
     schema_table_names = {table["name"] for table in schema_snapshot["tables"]}
     lua_snapshot = build_lua_snapshot(
         args.methods, args.game_events, schema_table_names
@@ -826,8 +846,10 @@ def main() -> None:
     lua_snapshot = apply_lua_docs_overlay(lua_snapshot, lua_docs_overlay)
     lua_snapshot = augment_lua_snapshot(lua_snapshot)
     write_json(args.schema_out, schema_snapshot)
+    sql_out.write_text(schema_sql, encoding="utf-8")
     write_json(args.lua_out, lua_snapshot)
     print(f"Wrote {args.schema_out}")
+    print(f"Wrote {sql_out}")
     print(f"Wrote {args.lua_out}")
 
 

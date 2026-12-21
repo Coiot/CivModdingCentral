@@ -81,6 +81,7 @@ export function buildToolSectionItems() {
 		items.push(destination("Search", "Schema " + title, "Schema Browser",
 			"/schema-browser?mode=" + mode + "&tab=" + (mode === "rows" ? "rows" : "columns"), ["database", "search " + mode]));
 	}
+	items.push(destination("View", "SQL editor", "Schema Browser", "/schema-browser?table=Units&tab=sql", ["SQLite", "query", "database"], ["Run SQL", "Test SQL"]));
 	items.push(destination("Search", "GameEvents", "Lua API Explorer", "/lua-api-explorer?dataset=game-events&mode=names", ["game events", "hooks"], ["Lua hooks", "Game Events"]));
 	items.push(destination("Search", "Lua Methods", "Lua API Explorer", "/lua-api-explorer?dataset=methods&mode=names", ["functions", "method names"]));
 	return items;

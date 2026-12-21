@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { recipeLaunchRecipes } from "../src/lib/data/generatorPageData.js";
 import { referenceSlug } from "../src/lib/utils/siteLinks.js";
 import { spawnSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { luaCatalog, luaSearch, highlightLua } from "../src/lib/utils/luaReference.js";
@@ -245,5 +246,49 @@ test("browser reference navigation, shortcuts and mobile row inspection", { skip
 	await button("Back to results").click();
 	await input.waitFor();
 	assert.equal(await input.inputValue(), "UNIT_ARCHER");
+	assert.deepEqual(errors, []);
+});
+
+test("Schema SQL previews a mod on a fresh snapshot and exports only the script", { skip: !baseURL }, async (t) => {
+	const { chromium } = require(process.env.REFERENCE_PLAYWRIGHT_PATH || "playwright");
+	const browser = await chromium.launch();
+	t.after(() => browser.close());
+	const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 960 }, permissions: ["clipboard-read", "clipboard-write"] });
+	await page.route("**/*", (route) => (new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort()));
+	const errors = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	const tab = (name) => page.getByRole("tab", { name, exact: true });
+	const button = (name) => page.getByRole("button", { name, exact: true });
+	const script = page.getByRole("textbox", { name: "SQL script" });
+	const query = page.getByRole("textbox", { name: "Test query" });
+	const archer = page.getByRole("table", { name: "SQL results" }).getByRole("row").filter({ hasText: "UNIT_ARCHER" });
+
+	await page.goto("/schema-browser?table=Units&tab=rows");
+	await tab("SQL").click();
+	assert.match(await script.inputValue(), /FROM\s+"?Units\b/i);
+	await page.getByLabel("Load example").selectOption({ label: "Change Archer cost" });
+	const update = await script.inputValue();
+	assert.match(update, /UPDATE Units\s+SET Cost = Cost \+ 5\s+WHERE Type = 'UNIT_ARCHER';/i);
+	assert.match(await query.inputValue(), /SELECT/i);
+	await tab("Columns").click();
+	await tab("SQL").click();
+	assert.equal(await script.inputValue(), update);
+	await button("Run SQL").click();
+	await archer.getByRole("cell", { name: "45", exact: true }).waitFor();
+	await button("Copy SQL").click();
+	assert.equal(await page.evaluate(() => navigator.clipboard.readText()), update);
+	const [download] = await Promise.all([page.waitForEvent("download"), button("Download .sql").click()]);
+	assert.match(download.suggestedFilename(), /\.sql$/i);
+	assert.equal((await readFile(await download.path(), "utf8")).trim(), update.trim());
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await query.clear();
+	await script.fill("SELECT Type, Cost FROM Units WHERE Type = 'UNIT_ARCHER';");
+	await script.press("Control+Enter");
+	await archer.getByRole("cell", { name: "40", exact: true }).waitFor();
+	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+	await script.fill("SELECT FROM Units;");
+	await button("Run SQL").click();
+	await page.getByRole("alert").waitFor();
 	assert.deepEqual(errors, []);
 });

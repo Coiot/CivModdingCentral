@@ -35,6 +35,14 @@ To refresh the optional CBRX-S5 Tech Tree Viewer dataset, run `node scripts/buil
 
 `npm run build:reference-data` prefers `Civ5DebugDatabase.db` when it exists under the local Civ V cache because that database includes merged DLC and expansion gameplay rows. It falls back to `Civ5CoreDatabase.db` if the debug database is unavailable.
 
+### Schema Browser SQL
+
+Open `/schema-browser?table=Units&tab=sql` and load **Change Archer cost**. **Run SQL** applies the script and runs the optional test query on the same copy. Copy and download include only the script. Drafts survive switching table views until you leave or reload the Schema Browser.
+
+The browser loads sql.js on the first run. Each run creates a disposable worker and a fresh SQLite database using the rows in `src/lib/data/civ-schema.json` and the table definitions, indexes and triggers in `src/lib/data/civ-schema.sql`. Refresh both files together with `npm run build:reference-data`. The editor sends no SQL to the server.
+
+The snapshot omits localization and other mods and represents blank fields as NULL. Foreign key checks start disabled because the gameplay data references missing tables and non-unique columns. Check the final mod in Civ V for engine compatibility and load order. The preview limits result size and stops execution after ten seconds.
+
 ## DDS Converter: Dedicated Server
 
 Use a separate server when you want higher quality native DDS encoding (for example via `CompressonatorCLI`) instead of browser/Netlify-only conversion.

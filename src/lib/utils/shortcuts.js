@@ -10,7 +10,7 @@ export const pageShortcuts = {
 	"/civ5mod-packager": [[mod + " O", "Choose a folder"], [mod + " Enter", "Build package"]],
 	"/dds-converter": [["O", "Add PNGs"], [mod + " V", "Paste"], [mod + " Enter", "Convert selected file"], ["Esc", "Cancel conversion"], ["?", "Toggle converter shortcuts"]],
 	"/lua-api-explorer": [["F", "Search Lua entries"], results],
-	"/schema-browser": [["F", "Search the schema"], results],
+	"/schema-browser": [["F", "Search the schema"], results, [mod + " Enter", "Run SQL in the editor"]],
 	"/pattern-library": [search, ["[  ]", "Previous or next pattern"]],
 	"/tech-tree-viewer": [search, results],
 	"/religion-support": [search, ["←  →", "Browse religion details"]],

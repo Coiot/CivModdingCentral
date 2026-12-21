@@ -95,6 +95,8 @@ test("tool names and common modding terms find the relevant sections ahead of in
 		["unit upgrades", "/tech-tree-viewer?view=upgrades"],
 		["GameEvents", "/lua-api-explorer?dataset=game-events&mode=names"],
 		["Units columns", "/schema-browser?table=Units&tab=columns"],
+		["SQL editor", "/schema-browser?table=Units&tab=sql"],
+		["Buildings SQL", "/schema-browser?table=Buildings&tab=sql"],
 		["Buildings relationships", "/schema-browser?table=Buildings&tab=relationships"],
 		["DDS leaderscene", "/dds-converter?workflow=screen&preset=diplo-wide"],
 		["DDS unit icons", "/dds-converter?workflow=icon_bundle&preset=units"],

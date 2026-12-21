@@ -59,8 +59,8 @@ export function quickJumpResults(coreItems, extendedItems, rawQuery, { defaultLi
 	if (!query) return coreItems.filter((item) => item.featured).sort(tieBreak).slice(0, defaultLimit);
 
 	const terms = [...new Set(query.split(" "))];
-	// Resolve explicit table views on demand instead of listing four copies of every table.
-	const tableView = query.match(/^(?:schema )?(.+?) (?:table )?(columns|rows|relationships|companions|table)$/);
+	// Resolve explicit table views on demand to avoid listing every table multiple times.
+	const tableView = query.match(/^(?:schema )?(.+?) (?:table )?(columns|rows|sql|relationships|companions|table)$/);
 	const full = [];
 	const partial = [];
 	for (const item of extendedItems) {
@@ -68,7 +68,7 @@ export function quickJumpResults(coreItems, extendedItems, rawQuery, { defaultLi
 		if (item.type === "Schema Column" && query.length < columnMin) continue;
 		if (tableView && item.type === "Schema Table" && item.titleIndex === tableView[1]) {
 			const tab = tableView[2] === "table" ? "rows" : tableView[2];
-			const label = tab[0].toUpperCase() + tab.slice(1);
+			const label = tab === "sql" ? "SQL" : tab[0].toUpperCase() + tab.slice(1);
 			full.push({
 				item: { ...item, href: schemaHref(item.title, tab), title: item.title + " · " + label },
 				exact: true, coverage: terms.length, score: item.priority,

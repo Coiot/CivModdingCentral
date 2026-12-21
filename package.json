@@ -36,9 +36,10 @@
 		"@fontsource-variable/mulish": "^5.3.0",
 		"@fontsource/arvo": "^5.3.0",
 		"@supabase/supabase-js": "^2.120.1",
+		"7zip-bin-full": "26.6.0",
 		"busboy": "^1.6.0",
 		"dxt-js": "^0.0.3",
 		"pngjs": "^7.0.0",
-		"7zip-bin-full": "26.6.0"
+		"sql.js": "^1.17.0"
 	}
 }
