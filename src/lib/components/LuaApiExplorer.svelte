@@ -93,7 +93,7 @@
 	const filters = $derived([
 		...(mode.id === "all" ? [] : [{ label: mode.label, remove: () => change({ mode: null }) }]),
 		...(family ? [{ label: family, remove: () => change({ family: null }) }] : []),
-		...(scope ? [{ label: "Scope · " + scope, remove: () => change({ scope: null }) }] : []),
+		...(scope ? [{ label: "Scope (" + scope + ")", remove: () => change({ scope: null }) }] : []),
 	]);
 	const groups = $derived(frequent.map((g) => ({ ...g, items: g.items.map((e) => shortcut(e.id)) })));
 	function shortcut(id) {
@@ -302,7 +302,7 @@
 						<span
 							><strong><Match text={e.event ? e.name : e.title} query={query.trim()} /></strong>
 							<small
-								>{e.event ? "GameEvent · " + e.scope : "Method · " + (e.returnType || "unknown")} · {e.parameters.length}
+								>{e.event ? "GameEvent, " + e.scope : "Method, " + (e.returnType || "unknown")}, {e.parameters.length}
 								{e.parameters.length === 1 ? "parameter" : "parameters"}</small
 							>
 						</span><Icon name="right" />
@@ -402,7 +402,7 @@
 													<td
 														>{param.description || (param.optional || param.schemaTables.length ? "" : "—")}
 														{#if param.optional}<span class="ref-label"
-																>Optional{param.defaultValue !== "" ? " · Default " + param.defaultValue : ""}</span
+																>Optional{param.defaultValue !== "" ? ", Default " + param.defaultValue : ""}</span
 															>{/if}
 														{#each param.schemaTables as table}{@render dbLink(table)}{/each}
 													</td>
@@ -439,7 +439,7 @@
 											<h3>Related database tables</h3>
 											{#each e.tables as name}{@render dbLink(name)}{/each}
 										</div>
-										{#each e.relatedSchemaNotes as note}{#if note.note}<p><strong>{note.table}</strong> · {note.note}</p>{/if}{/each}
+										{#each e.relatedSchemaNotes as note}{#if note.note}<p><strong>{note.table}</strong>, {note.note}</p>{/if}{/each}
 									{/if}
 									{#if related.length}
 										<div class="ref-line" id="lua-doc-see-also">

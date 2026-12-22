@@ -171,7 +171,7 @@
 
 {#snippet valueLink(to, value)}
 	{#if to}
-		<a class="ref-link" href={nav.href(to, "", true)} title={"Open " + to.table + " · " + value} onclick={foreignClick}
+		<a class="ref-link" href={nav.href(to, "", true)} title={"Open " + to.table + ", " + value} onclick={foreignClick}
 			><Match text={display(value)} {query} /><Icon name="link" size={13} /></a
 		>
 	{:else}

@@ -193,10 +193,10 @@ test("planner navigation, optional tasks, deep links, saved settings and narrow 
 	await lane.selectOption("ship");
 	await heading("Ship + Support");
 	assert.equal(await page.locator(".checklist .optional").count(), 2);
-	await button("Skip Task · Mod Support Text").click();
+	await button("Skip Task for Mod Support Text").click();
 	await task.selectOption("tsl");
 	await heading("True Start Locations");
-	await button("Skip Task · True Start Locations").click();
+	await button("Skip Task for True Start Locations").click();
 	await task.selectOption("");
 	await heading("Ship + Support");
 	assert.doesNotMatch(await page.locator(".checklist").innerText(), /%/);
@@ -214,10 +214,10 @@ test("planner navigation, optional tasks, deep links, saved settings and narrow 
 	await summary.press("Space");
 	assert.equal(await tracker.evaluate((el) => el.open), false);
 	await page.reload();
-	await button("Restore Task · Mod Support Text").waitFor();
+	await button("Restore Task for Mod Support Text").waitFor();
 	const tsl = page.getByRole("checkbox", { name: "True Start Locations complete" });
 	assert.ok(await tsl.isDisabled());
-	await button("Restore Task · True Start Locations").click();
+	await button("Restore Task for True Start Locations").click();
 	assert.ok(await tsl.isEnabled());
 	assert.match(await summary.innerText(), /2 of 29 tasks/);
 	await lane.selectOption("gameplay");

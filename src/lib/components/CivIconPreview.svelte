@@ -176,7 +176,7 @@
 		</div>
 	</div>
 	{#if guides}
-		<p>Alpha {Math.round(box.w)} × {Math.round(box.h)} px · Rim clearance {Math.round(box.gap)} px · Margins L {box.margins[0]} · T {box.margins[1]} · R {box.margins[2]} · B {box.margins[3]} px</p>
+		<p>Alpha {Math.round(box.w)} × {Math.round(box.h)} px, Rim clearance {Math.round(box.gap)} px, Margins L {box.margins[0]}, T {box.margins[1]}, R {box.margins[2]}, B {box.margins[3]} px</p>
 	{/if}
 	<p id="icon-navigation">Drag to move. Click the preview to scale with the wheel. Arrow keys move 1 px, Shift + arrow moves 10 px.</p>
 </div>

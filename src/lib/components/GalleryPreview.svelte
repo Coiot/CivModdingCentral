@@ -1,7 +1,7 @@
 <script>
 	import Toast from "./Toast.svelte";
 	import { onMount } from "svelte";
-	import { assetHref, galleryHref, relatedArtwork } from "../data/gameArtGallery.js";
+	import { assetHref, galleryGroupLabel, galleryHref, relatedArtwork } from "../data/gameArtGallery.js";
 	import { siteResourceForHref } from "../data/guidedPlannerData.js";
 	import { galleryPngName, galleryToolLinks } from "../utils/galleryTools.js";
 	import Icon from "./ReferenceIcon.svelte";
@@ -105,7 +105,7 @@
 	function itemKind(entry) {
 		if (entry.category === "Leader scenes") return "3D leader scene";
 		if (entry.category === "Alpha masks") return entry.group === "Civilization emblems" ? "Civilization alpha" : "Unit flag";
-		return entry.variant || entry.group;
+		return galleryGroupLabel(entry.variant || entry.group || "");
 	}
 
 	function copyLink() {
@@ -126,7 +126,7 @@
 		{#if scene}
 			<select class="scene-picker" aria-label="Choose a leader" value={selected.id} onchange={(event) => onSelect(event.currentTarget.value)}>
 				{#each leaders as leader}
-					<option value={leader.id}>{leader.name} · {leader.detail}</option>
+					<option value={leader.id}>{leader.name}, {leader.detail}</option>
 				{/each}
 			</select>
 			<div class="scene-actions">

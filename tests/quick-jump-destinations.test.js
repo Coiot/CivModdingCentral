@@ -66,7 +66,7 @@ test("tool names and common modding terms find the relevant sections ahead of in
 		...sections, ...buildDdsItems(), ...buildGalleryViews(), ...buildGalleryItems(art), ...screens,
 		{ title: "Buildings", type: "Schema Table" },
 		{ title: "Units", type: "Schema Table" },
-		{ title: "Units · UNIT_WORKER", type: "Schema Row", keywords: ["unit_icons.dds"], searchBoost: 56 },
+		{ title: "Units, UNIT_WORKER", type: "Schema Row", keywords: ["unit_icons.dds"], searchBoost: 56 },
 		{ title: "Compatibility", type: "Pattern", keywords: ["modinfo dependencies"] },
 	].map(withSearchIndex);
 	for (const [query, href] of [

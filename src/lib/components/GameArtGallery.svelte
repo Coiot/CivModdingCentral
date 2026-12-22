@@ -3,7 +3,7 @@
 	import { onMount, tick } from "svelte";
 	import {
 		galleryViews, galleryOrigins, gameArtGalleryPath, galleryHref, readGalleryLocation,
-		indexGalleryEntry, galleryGroup, galleryResults,
+		indexGalleryEntry, galleryGroup, galleryGroupLabel, galleryResults,
 	} from "../data/gameArtGallery.js";
 	import GalleryPreview from "./GalleryPreview.svelte";
 
@@ -183,8 +183,8 @@
 		const label = entry.artist || entry.variant || (entry.category === "Leader scenes" ? entry.detail : "");
 		if (!group && entry.group) {
 			const kind = entry.category === "Alpha masks" && entry.group !== "Civilization emblems"
-				? "Unit flag" : galleryGroup(entry, category);
-			return [kind, label].filter(Boolean).join(" · ");
+				? "Unit flag" : galleryGroupLabel(galleryGroup(entry, category));
+			return [kind, label].filter(Boolean).join(", ");
 		}
 		return label || (entry.detail === "UI texture" ? entry.source : entry.detail);
 	}
@@ -214,8 +214,8 @@
 				{/each}
 			</nav>
 			<div class="filters">
-				<input type="search" aria-label={'Search ' + (group || category).toLowerCase()}
-					placeholder={'Search ' + (group || category).toLowerCase() + '…'}
+				<input type="search" aria-label={'Search ' + galleryGroupLabel(group || category).toLowerCase()}
+					placeholder={'Search ' + galleryGroupLabel(group || category).toLowerCase() + '…'}
 					value={search} oninput={(event) => changeView({ search: event.currentTarget.value }, true)} />
 				<select aria-label="Game content" value={origin || ""} onchange={(event) => changeView({ origin: event.currentTarget.value })}>
 					<option value="">All releases</option>
@@ -245,7 +245,7 @@
 				<a bind:this={groupBack} href={galleryHref({ category })}>
 					<span aria-hidden="true">‹</span> Back to {category}
 				</a>
-				<h2>{group}</h2>
+				<h2>{galleryGroupLabel(group)}</h2>
 			</nav>
 		{/if}
 		{#if sections.length}
@@ -261,7 +261,7 @@
 											<img use:thumbnail={item.thumbnail} alt="" loading="lazy" decoding="async" />
 										{/each}
 									</span>
-									<span class="group-caption"><strong>{section === "Strategic map" ? name.split(" · ").at(-1) : name}</strong><small>{items.length.toLocaleString()}</small></span>
+									<span class="group-caption"><strong>{section === "Strategic map" ? name.split(" · ").at(-1) : galleryGroupLabel(name)}</strong><small>{items.length.toLocaleString()}</small></span>
 								</a>
 							{/each}
 						</div>
@@ -290,7 +290,7 @@
 		{:else if category === "Favorites" && !favorites.size}
 			<p>Use the star on an item to save it to Favorites in this browser.</p>
 		{:else}
-			<p role="status">No matches in {group || category}.</p>
+			<p role="status">No matches in {galleryGroupLabel(group || category)}.</p>
 			<div class="empty-actions">
 				{#if search && category !== "All art"}<a href={galleryHref({ category: "All art", search })}>Search all art</a>{/if}
 				<a href={galleryHref({ category, group })}>Clear filters</a>

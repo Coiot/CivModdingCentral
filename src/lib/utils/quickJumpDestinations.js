@@ -1,4 +1,4 @@
-import { assetHref, galleryGroup, galleryHref, galleryViews, gameArtGalleryPath } from "../data/gameArtGallery.js";
+import { assetHref, galleryGroup, galleryGroupLabel, galleryHref, galleryViews, gameArtGalleryPath } from "../data/gameArtGallery.js";
 import { communityGroups, communityHref } from "../data/communityLinks.js";
 import { workflows } from "./ddsWorkflows.js";
 import { religionHref, packKey } from "./religionCatalog.js";
@@ -6,8 +6,10 @@ import { maps } from "../config/maps.js";
 import { describeMap, mapHref } from "../map/catalog.js";
 
 // Keep the section title and owning tool separate so both are visible and searchable.
-function destination(type, title, subtitle, href, keywords = [], identifiers = []) {
-	return { id: "jump-" + href, type, title, subtitle, tool: subtitle.split(" · ")[0], href, keywords, identifiers, priority: 9 };
+function destination(type, title, owner, href, keywords = [], identifiers = []) {
+	const [tool, ...details] = Array.isArray(owner) ? owner : [owner];
+	const subtitle = [tool, ...details].filter(Boolean).join(", ");
+	return { id: "jump-" + href, type, title, subtitle, tool, href, keywords, identifiers, priority: 9 };
 }
 
 export function buildToolSectionItems() {
@@ -50,7 +52,7 @@ export function buildToolSectionItems() {
 	for (const group of communityGroups) {
 		items.push(destination("Section", group.title, "Community Links", communityHref(group), [group.id, ...group.aliases], group.aliases));
 		for (const item of group.items) {
-			items.push(destination("Community", item.name, "Community Links · " + item.platform, communityHref(group, item),
+			items.push(destination("Community", item.name, ["Community Links", item.platform], communityHref(group, item),
 				[group.title, item.description, item.platform, ...item.aliases], item.aliases));
 		}
 	}
@@ -63,7 +65,7 @@ export function buildToolSectionItems() {
 		["ynaemp", "YnAEMP", "YnAEMP Support", "Civilizations_YnAEMP", "true start locations", "TSL", "starting coordinates"],
 	], "panel");
 	for (const map of maps.map(describeMap)) {
-		items.push(destination("Map", map.title, "Map Viewer · " + map.group, mapHref(map.id),
+		items.push(destination("Map", map.title, ["Map Viewer", map.group], mapHref(map.id),
 			[map.region, map.id, map.prefix, "map " + map.title], [map.title + " map"]));
 	}
 
@@ -73,7 +75,7 @@ export function buildToolSectionItems() {
 			params.set("dataset", dataset);
 			items.push(destination("View", label + " Tech Tree", "Tech Tree Viewer", "/tech-tree-viewer?dataset=" + dataset, ["technologies", "ruleset"]));
 		}
-		items.push(destination("View", "Unit Upgrade Paths", "Tech Tree Viewer · " + label, "/tech-tree-viewer?" + params,
+		items.push(destination("View", "Unit Upgrade Paths", ["Tech Tree Viewer", label], "/tech-tree-viewer?" + params,
 			["upgrades", "unit tree", "military", "upgrade lines"], dataset === "base" ? ["unit upgrades", "upgrade paths"] : []));
 	}
 	for (const mode of ["tables", "columns", "rows"]) {
@@ -91,7 +93,7 @@ export function buildReligionItems(packs) {
 	return packs.flatMap(pack => [
 		destination("Religion Pack", pack.title, "Religion Support", religionHref(pack), [pack.folderName, packKey(pack)]),
 		...pack.religions.map(row => destination("Religion", row.name,
-			"Religion Support · " + pack.title + " · " + row.type, religionHref(pack, row),
+			["Religion Support", pack.title, row.type], religionHref(pack, row),
 			[row.iconAtlas, row.cbrxType], [row.type, row.descriptionKey, row.civilopediaKey, row.iconString])),
 	]);
 }
@@ -104,11 +106,11 @@ export function buildDdsItems() {
 			workflow === "icon_bundle" ? ["DDS icon atlas", "icon atlas"] : []));
 		for (const preset of spec.presets ?? []) {
 			const size = preset.width ? preset.width + " × " + preset.height : preset.size ? preset.size + " × " + preset.size : "";
-			const title = preset.sizes ? preset.label + (spec.single ? " · Single Icon" : " · Icon Atlas") : preset.label;
+			const title = preset.sizes ? preset.label + (spec.single ? " (Single Icon)" : " (Icon Atlas)") : preset.label;
 			const aliases = preset.id === "diplo-wide" ? ["leader scene", "static diplomacy"] : [];
 			if (preset.sizes) aliases.push(preset.label.replace(/s$/, "") + " icons");
 			if (preset.id === "civs") aliases.push("civ icons");
-			items.push(destination("DDS Preset", title, ["DDS Converter", spec.label, size].filter(Boolean).join(" · "),
+			items.push(destination("DDS Preset", title, ["DDS Converter", spec.label, size],
 				href + "&preset=" + preset.id, [workflow, preset.id, spec.group, size.replace(" × ", "x"), ...aliases]));
 		}
 	}
@@ -135,16 +137,16 @@ export function buildGalleryItems(entries) {
 			if (!group || groups.has(category + "/" + group)) continue;
 			groups.add(category + "/" + group);
 			const aliases = group === "Civilization alphas" ? ["civ alphas", "civilization emblems"] : [];
-			items.push(destination("Gallery", group, "Game Art Gallery · " + category, galleryHref({ category, group }), aliases));
+			items.push(destination("Gallery", galleryGroupLabel(group), ["Game Art Gallery", category], galleryHref({ category, group }), aliases));
 		}
 		if (entry.category === "Leader scenes") {
-			items.push(destination("Leader Scene", entry.name, "Game Art Gallery · " + entry.civilization, assetHref(entry),
+			items.push(destination("Leader Scene", entry.name, ["Game Art Gallery", entry.civilization], assetHref(entry),
 				[entry.gameType, "3D diplomacy", "leaderscene"], [entry.name + " leader scene", entry.civilization + " leader scene"]));
 		}
 		if (entry.civilization) civilizations.add(entry.civilization);
 	}
 	for (const civilization of civilizations) {
-		items.push(destination("Gallery", civilization + " Artwork", "Game Art Gallery · All art", galleryHref({ category: "All art", civilization })));
+		items.push(destination("Gallery", civilization + " Artwork", ["Game Art Gallery", "All art"], galleryHref({ category: "All art", civilization })));
 	}
 	return items;
 }
@@ -171,7 +173,7 @@ export function buildPlannerTaskItems(tracks, tasks) {
 			id: `planner-task-${track.id}-${id}`,
 			type: "Planner Task",
 			title: task.label,
-			subtitle: `Guided Planner · ${track.label}`,
+			subtitle: `Guided Planner, ${track.label}`,
 			href: `/guided-planner?${new URLSearchParams({ lane: track.id, task: id })}`,
 			identifiers: [id],
 			keywords: [id, ...(task.aliases ?? []), track.id, task.pillar, task.summary],
@@ -187,7 +189,7 @@ export function buildCbrxTechItems({ technologies, eras, textByTag }) {
 		id: `tech-tree-cbrx-${tech.Type}`,
 		type: "Technology",
 		title: textByTag[tech.Description] || tech.Description,
-		subtitle: `CBRX · ${eraNames.get(tech.Era)} · ${tech.Cost} science`,
+		subtitle: `CBRX, ${eraNames.get(tech.Era)}, ${tech.Cost} science`,
 		href: `/tech-tree-viewer?dataset=cbrx#${tech.Type}`,
 		identifiers: [tech.Type],
 		keywords: [tech.Type, tech.Description, "CBRX S5", "CBRX Season 5", tech.Era],

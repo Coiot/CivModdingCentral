@@ -98,8 +98,8 @@ function describe(group, extra) {
 		if (item.kind==="Missing entry") tags.push("Art");
 		if (item.kind==="Invalid reference") schemaLink(item.excerpt.match(/does not exist in\s+(\w+)/i)?.[1]);
 	} else if (category==="Duplicate type" || category==="Package collision") {
-		title = category + " · " + item.type;
-		evidence = item.summary || [table, item.packageNames?.join(", ")].filter(Boolean).join(" · ");
+		title = category + ", " + item.type;
+		evidence = item.summary || [table, item.packageNames?.join(", ")].filter(Boolean).join(", ");
 		certainty = "Definitions found";
 	} else if (category==="Unconfirmed text") {
 		title = "Verify " + item.key;
@@ -122,7 +122,7 @@ function describe(group, extra) {
 			certainty = "Package structure";
 			builder("Check manifest","source");
 		} else if (category==="Missing file") {
-			title = "Missing file · " + name(path);
+			title = "Missing file, " + name(path);
 			certainty = "Absent from scan";
 			level = "Error";
 			builder("Check files","files");
@@ -192,7 +192,7 @@ export function suggestionFor(row) {
 	return null;
 }
 
-export const location = (path,line,partial) => path+(line ? (partial ? " · tail line " : " · line ")+line : "");
+export const location = (path,line,partial) => path+(line ? (partial ? " (tail line " : " (line ")+line+")" : "");
 export function matchingRows(rows, filters) {
 	const query = filters.query.trim().toLowerCase();
 	return rows.filter(row=>(!filters.group || row.change===filters.group || row.level===filters.group) &&

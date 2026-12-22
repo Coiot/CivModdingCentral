@@ -51,12 +51,14 @@ try {
 	assert.equal(await generate.isDisabled(), true);
 	await flow.selectOption("unit_alpha_bundle");
 	await replace(png(32));
+	const atlasNaming = page.getByRole("checkbox", {name:"Use atlas filename"});
+	assert.equal(await atlasNaming.isChecked(), false);
 	await page.getByLabel("Export Name", {exact:true}).fill("Test_Civ");
 	const firstDownload = page.waitForEvent("download");
 	await generate.click();
 	const single = await firstDownload;
 	const name = single.suggestedFilename();
-	assert.equal(name, "Test_Civ_AlphaAtlas_32.dds");
+	assert.equal(name, "Test_Civ.dds");
 	const bytes = await readFile(await single.path());
 	assert.equal(bytes.toString("ascii", 0, 4), "DDS ");
 	assert.equal(bytes.readUInt32LE(16), 32);
@@ -66,9 +68,14 @@ try {
 	assert.ok((await page.getByLabel("Saved SQL", {exact:true}).inputValue()).includes(name));
 	assert.match(await page.locator(".dds-meta").allTextContents().then(parts => parts.join(" ")), /Backend: (native|dxtjs)/);
 
+	await atlasNaming.check();
+	const [atlas] = await Promise.all([page.waitForEvent("download"), generate.click()]);
+	assert.equal(atlas.suggestedFilename(), "Test_Civ_AlphaAtlas_32.dds");
+	assert.ok((await page.getByLabel("Saved SQL", {exact:true}).inputValue()).includes(atlas.suggestedFilename()));
+
 	await flow.selectOption("civ_alpha_bundle");
 	await dl.waitFor({state:"detached"});
-	assert.equal(await page.getByRole("link", { name:"Download again" }).getAttribute("download"), name);
+	assert.equal(await page.getByRole("link", { name:"Download again" }).getAttribute("download"), atlas.suggestedFilename());
 	await replace(png(256));
 	const nextDownload = page.waitForEvent("download");
 	await page.getByRole("button",{name:"Generate 6 DDS files"}).click();

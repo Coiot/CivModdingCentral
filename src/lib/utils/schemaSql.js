@@ -72,7 +72,7 @@ function execute(db, sql, prefix, collect) {
 	} catch (error) {
 		const leading = sql.slice(offset).match(/^(?:\s|;|--[^\n]*|\/\*[\s\S]*?\*\/)+/)?.[0] ?? "";
 		const line = sql.slice(0, offset + leading.length).split("\n").length;
-		throw new Error(`${prefix} ${count + 1} starts on line ${line} · ${error.message || error}`);
+		throw new Error(`${prefix} ${count + 1} starts on line ${line}, ${error.message || error}`);
 	}
 	return count;
 }

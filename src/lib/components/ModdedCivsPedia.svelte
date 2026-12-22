@@ -2322,12 +2322,12 @@
 			const nextEntry = resolveEntryEditorDraft();
 			const [issue] = pediaEntryErrors(nextEntry);
 			if (issue) {
-				entryStatus = [issue.label, issue.message].filter(Boolean).join(" · ");
+				entryStatus = [issue.label, issue.message].filter(Boolean).join(", ");
 				return;
 			}
 			const duplicate = matchingPediaEntry(nextEntry, allEntries.filter(entry => entry.id !== selectedEntry.id));
 			if (duplicate) {
-				entryStatus = "This conflicts with " + duplicate.title + " · " + duplicate.leader + ". Check the identifier, name and leader.";
+				entryStatus = "This conflicts with " + duplicate.title + ", " + duplicate.leader + ". Check the identifier, name and leader.";
 				return;
 			}
 			editorSaving = true;
@@ -3332,7 +3332,7 @@
 
 {#snippet favorite(entry)}
 	{@const saved = favorites.includes(entry.id)}
-	<button type="button" class="pedia-favorite" aria-pressed={saved} aria-label={"Favorite " + entry.title + " · " + entry.leader}
+	<button type="button" class="pedia-favorite" aria-pressed={saved} aria-label={"Favorite " + entry.title + ", " + entry.leader}
 		title={saved ? "Remove from favorites" : "Add to favorites"} onclick={() => toggleFavorite(entry.id)}>{saved ? "★" : "☆"}</button>
 {/snippet}
 
@@ -3390,7 +3390,7 @@
 					<p class="section-copy" aria-live="polite">{filteredEntries.length} of {allEntries.length} entries</p>
 					{#if authorFilterName}
 						<div class="pedia-link-row inline half flex-wrap">
-							<button type="button" class="pedia-button pedia-button-secondary" onclick={clearAuthorFilter}>Main author: {authorFilterName || "Unknown"} · Clear</button>
+							<button type="button" class="pedia-button pedia-button-secondary" onclick={clearAuthorFilter}>Main author: {authorFilterName || "Unknown"} (clear)</button>
 						</div>
 					{/if}
 				</div>
@@ -3449,7 +3449,7 @@
 									<span class="pedia-catalog-activity-main">
 										<strong class="card-title">{entry.title}</strong>
 										<span>{entry.leader}</span>
-										<span class="added-by">{authors.length ? authors.join(", ") + " · " : ""}{formatCatalogTimestamp(entry.meta?.createdAt)}</span>
+										<span class="added-by">{authors.length ? authors.join(", ") + ", " : ""}{formatCatalogTimestamp(entry.meta?.createdAt)}</span>
 									</span>
 								</a>
 							{/each}
@@ -3691,7 +3691,7 @@
 			<section class="pedia-converter-shell">
 				<ol class="conversion-steps" aria-label="Conversion progress" tabindex="-1" bind:this={converterHeading}>
 					{#each ["import", "review", "save"] as step, i}
-						<li aria-current={converterStep === step ? "step" : undefined}>{i + 1} · {step}</li>
+						<li aria-current={converterStep === step ? "step" : undefined}>{i + 1}. {step}</li>
 					{/each}
 				</ol>
 				{#if converterStatus && (converterStep !== "review" || converterBusy)}
@@ -3739,7 +3739,7 @@
 						<div class="pedia-issues" role="status">
 							<h3 class="card-title">Already in the catalog</h3>
 							<p>To update this civilization, edit the existing entry. You can still export this conversion.</p>
-							<a href={entryPath(duplicateEntry)} target="_blank" rel="noreferrer">Open {duplicateEntry.title} · {duplicateEntry.leader}</a>
+							<a href={entryPath(duplicateEntry)} target="_blank" rel="noreferrer">Open {duplicateEntry.title}, {duplicateEntry.leader}</a>
 						</div>
 					{/if}
 					{#if converterStep === "review"}
@@ -3750,7 +3750,7 @@
 						</div>
 					{:else}
 						<div class="stack half">
-							<h3 class="section-title">{convertedEntry.title} · {convertedEntry.leader}</h3>
+							<h3 class="section-title">{convertedEntry.title}, {convertedEntry.leader}</h3>
 							<p class="section-copy">{duplicateEntry ? "Export a copy for review." : !canUploadConvertedEntry ? converterUploadBlockedReason : pediaCloudWriteReady ? "Save this entry to the shared catalog or export a local copy." : "Save this entry to the local project or export a copy."}</p>
 							<div class="converter-actions">
 								<button type="button" class="pedia-button pedia-button-secondary" disabled={converterBusy} onclick={() => goToConversionStep("review")}>Back to review</button>
@@ -4018,7 +4018,7 @@
 							<div class="pedia-editor-panel-head">
 							<div class="stack quarter min-inline-size-0">
 								{#if editorPreview}<p class="eyebrow">Preview</p>{:else}<p class="eyebrow">Entry Editor</p>{/if}
-								<h3 class="card-title">{selectedEntry.title}{editingVersion ? " · " + editingVersion : ""}</h3>
+								<h3 class="card-title">{selectedEntry.title}{editingVersion ? ", " + editingVersion : ""}</h3>
 								<span role="status" class="editor-state" class:dirty={editorDirty}>
 									{editorSaving ? "Saving…" : editorDirty ? "Unsaved changes" : entrySavedAt ? "Saved " + statusTimestampText(entrySavedAt) : "No changes"}
 								</span>

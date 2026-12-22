@@ -21,8 +21,8 @@ export const workflows = {
     description: "One sheet of 256 px icons. Choose the sizes to generate for the entire grid." },
   icon_sheet: { ...atlas, label: "Single icon → size set", group: "Icons & atlases", field: "Icon class", presets: classes, native: true, single: true,
     description: "Turn one 256 × 256 icon into all the sizes used by this class." },
-  unit_alpha_bundle: { ...alpha, label: "Unit Alpha Atlas", cell: 32, options: [32],
-    description: "Unit flags with a transparent background and 32 px cells." },
+  unit_alpha_bundle: { ...alpha, label: "Unit Flags", cell: 32, options: [32],
+    description: "Use a transparent 32 × 32 PNG for one flag or a 64 × 32 sheet for two." },
   civ_alpha_bundle: { ...alpha, label: "Civ Icon Alpha Atlas", cell: 256, options: [24,32,48,64,128,256], minimum: 2,
     description: "Civilization alphas with transparent backgrounds. Use 256 px cells and at least two sizes." },
   religion_alpha_bundle: { ...alpha, label: "Religion Alpha Atlas", cell: 128, options: [16,24,32,48,64,80,128], minimum: 2,
@@ -45,6 +45,7 @@ export function settingsFor(workflow, saved = {}) {
   const chosen = !spec.single && Array.isArray(saved?.sizes) ? saved.sizes : preset?.sizes ?? spec.options;
   const sizes = spec.options?.length === 1 ? spec.options : (spec.options || preset?.sizes || []).filter(n => chosen.includes(n));
   return { workflow, preset: preset?.id, cols: count(saved?.cols), rows: count(saved?.rows), sizes,
+    ...(workflow === "unit_alpha_bundle" ? { atlasNaming: saved?.atlasNaming === true } : {}),
     compression: workflow === "terrain" ? (saved?.compression === "DXT5" ? "DXT5" : "DXT1") : "DXT3" };
 }
 
@@ -65,8 +66,11 @@ export function initialSettings(prefs, search = "") {
     sizes: prefs?.atlasSelectedSizes });
 }
 
-export function sourceName(filename) {
-  return filename.replace(/\.png$/i, "").replace(/(?:[ _-]+(?:icon[ _-]?atlas|alpha[ _-]?atlas|(?:unit|resource|improvement)sv)(?:[_-]\d+)?)$/i, "") || "Texture";
+const generatedSuffix = /[ _-]+(?:icon[ _-]?atlas|alpha[ _-]?atlas|(?:unit|resource|improvement)sv)(?:[_-]\d+)?$/i;
+
+export function sourceName(filename, workflow) {
+  const stem = filename.replace(/\.png$/i, "");
+  return (workflow === "unit_alpha_bundle" ? stem : stem.replace(generatedSuffix, "")) || "Texture";
 }
 
 export function suggestedSettings(info, settings) {
@@ -87,13 +91,13 @@ export function suggestedSettings(info, settings) {
   };
   if (workflows[settings.workflow].group === alpha.group) grid(settings.workflow);
   grid("icon_bundle");
+  if (settings.workflow !== "unit_alpha_bundle" && Math.min(width, height) === 32 && Math.max(width, height) <= 64) grid("unit_alpha_bundle");
   if (width === height) {
     if (width === 256) {
       add("icon_sheet", "Single icon", {});
       if (settings.workflow !== "civ_alpha_bundle") grid("civ_alpha_bundle");
     }
     if (width === 128 && settings.workflow !== "religion_alpha_bundle") grid("religion_alpha_bundle");
-    if (width === 32 && settings.workflow !== "unit_alpha_bundle") grid("unit_alpha_bundle");
     for (const p of SV_PRESETS) if (width === p.size) add("sv", p.label, {preset: p.id});
   }
   return choices.sort((a,b) => Number(b.workflow === settings.workflow) - Number(a.workflow === settings.workflow));
@@ -123,6 +127,8 @@ export function gallerySettings(entry) {
 const svNames = {"unit-sv":"Unit", "resource-sv":"Resource", "improvement-sv":"Improvement"};
 export function planExport({settings, name, info}, encoder) {
   const {workflow, cols, rows, sizes, compression} = settings;
+  const unitFlag = workflow === "unit_alpha_bundle";
+  const useExportName = unitFlag && !settings.atlasNaming;
   const spec = workflows[workflow];
   const preset = spec.presets?.find(p => p.id === settings.preset);
   const grid = spec.cell ? {cols, rows, cellSize: spec.cell} : null;
@@ -134,7 +140,8 @@ export function planExport({settings, name, info}, encoder) {
   const native = spec.native || encoder !== "fallback";
   const format = (native && grid) || spec.native ? "RGBA8" : compression;
   const outputs = sv ? [preset.size] : grid ? (validGrid ? sizes : []) : [null];
-  const token = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const atlasStem = unitFlag ? name.replace(generatedSuffix, "") || name : name;
+  const token = atlasStem.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   const prefix = token.split("_").map(word => word.slice(0,1) + word.slice(1).toLowerCase()).join("_");
   const base = name.replace(/[^a-z0-9._-]+/gi, "-").replace(/^-+|-+$/g, "");
   const suffix = sv ? sv+"SV" : spec.suffix;
@@ -143,7 +150,7 @@ export function planExport({settings, name, info}, encoder) {
   const files = outputs.map(size => {
     const width = size ? size * (grid ? cols : 1) : info?.width || expected?.width;
     const height = size ? size * (grid ? rows : 1) : info?.height || expected?.height;
-    const filename = !token ? "" : size ? [prefix,suffix,size].join("_")+".dds" : base+".dds";
+    const filename = !token ? "" : size && !useExportName ? [prefix,suffix,size].join("_")+".dds" : base+".dds";
     return { size, filename, width: width && pad(width), height: height && pad(height),
       padded: Boolean(width && (pad(width) !== width || pad(height) !== height)) };
   });
@@ -160,7 +167,7 @@ export function planExport({settings, name, info}, encoder) {
   const serviceIssue = encoder === "checking" ? "Checking the encoder…" : encoder === "failed" ? "Couldn’t reach the converter. Check the connection and retry."
     : spec.native && encoder !== "native" ? "This workflow needs the native encoder. Reconnect to convert." : "";
   const filename = !token ? "" : files.length > 1 ? prefix+"_"+suffix+"_bundle.zip" : files[0]?.filename;
-  return {spec, preset, expected, grid, validGrid, mismatch, native, format, files, filename, base, prefix, suffix, atlasName, sqlRows,
+  return {spec, preset, expected, grid, validGrid, mismatch, native, format, files, filename, useExportName, base, prefix, suffix, atlasName, sqlRows,
     issues, serviceIssue, padded: files.some(f => f.padded), mipmaps: Boolean(sv), mipLevels: sv ? Math.floor(Math.log2(preset.size)) + 1 : 1};
 }
 

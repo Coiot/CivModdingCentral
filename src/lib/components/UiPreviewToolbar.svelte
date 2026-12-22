@@ -60,8 +60,8 @@
           customZoom = value === "custom";
           onZoom(customZoom ? zoom || fitZoom : Number(value));
         }}>
-        <option value="0">Fit{!zoom && fitZoom ? " · " + fitZoom + "%" : ""}</option>
-        {#each stops as percent}<option value={String(percent)}>{percent}%{percent === 100 ? " · Actual" : ""}</option>{/each}
+        <option value="0">Fit{!zoom && fitZoom ? " (" + fitZoom + "%)" : ""}</option>
+        {#each stops as percent}<option value={String(percent)}>{percent}%{percent === 100 ? " (actual size)" : ""}</option>{/each}
         <option value="custom">Custom</option>
       </select>
       {#if editingZoom}

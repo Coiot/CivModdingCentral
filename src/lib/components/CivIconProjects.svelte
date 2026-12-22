@@ -156,7 +156,7 @@
             {/if}
             <span>
               <strong>{entry.name}</strong>
-              <small>{entry.id === projectId ? "Current · " : ""}{date.format(entry.updatedAt)}</small>
+              <small>{entry.id === projectId ? "Current, " : ""}{date.format(entry.updatedAt)}</small>
               <small>{entry.sourceName}</small>
             </span>
           </button>

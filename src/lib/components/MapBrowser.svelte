@@ -87,7 +87,7 @@
 								}}>
 								<div class="thumb" style={item.thumbnail}></div>
 								<strong>{item.title}</strong>
-								<small>{item.width} × {item.height} · {counts[item.id] ?? "…"} {counts[item.id] === 1 ? "pin" : "pins"}</small>
+								<small>{item.width} × {item.height}, {counts[item.id] ?? "…"} {counts[item.id] === 1 ? "pin" : "pins"}</small>
 								{#if item.supported}<span>YnAEMP</span>{/if}
 							</a>
 							<button class="star" aria-label={"Favorite " + item.title} aria-pressed={favorites.includes(item.id)} onclick={() => toggle(item.id)}>{favorites.includes(item.id) ? "★" : "☆"}</button>

@@ -110,7 +110,7 @@
 							spellcheck="false"
 						/>
 					</div>
-					<small>{color.rgb} · {color.hsl}</small>
+					<small>{color.rgb}, {color.hsl}</small>
 				</div>
 			{/each}
 		</div>
@@ -144,8 +144,8 @@
 			<p>Only these imported atlas rows will be registered. Your manual settings are saved separately.</p>
 			{#each art.imported as row}
 				<div class="ref-row">
-					<code class="identifier">{row.atlas} · {row.iconSize} px</code><span class="gen-note"
-						>{row.filename} · {row.iconsPerRow} × {row.iconsPerColumn}</span
+					<code class="identifier">{row.atlas}, {row.iconSize} px</code><span class="gen-note"
+						>{row.filename}, {row.iconsPerRow} × {row.iconsPerColumn}</span
 					>
 				</div>
 			{/each}
@@ -167,7 +167,7 @@
 			</div>
 		</div>
 		<details class="placeholder">
-			<summary>Generate a placeholder atlas · {art.cols} × {art.rows}</summary>
+			<summary>Generate a placeholder atlas, {art.cols} × {art.rows}</summary>
 			<IconAtlasPlaceholderGenerator
 				linkedGrid="icon atlas"
 				grid={{ cols: art.cols, rows: art.rows }}
@@ -211,7 +211,7 @@
 					{/each}
 				</div>
 				<div class="gen-cols">{@render field("model", "Unit model")}{@render field("strategic", "Strategic view asset")}</div>
-				<code class="identifier">{model.unit.unitType} · {model.unit.artDefType}</code>
+				<code class="identifier">{model.unit.unitType}, {model.unit.artDefType}</code>
 			{:else}
 				<div class="gen-fields">
 					<label class="field"

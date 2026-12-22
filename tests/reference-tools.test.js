@@ -459,7 +459,7 @@ test("Civilization Starter opens the SQL walkthrough with the modder’s saved I
 	await page.getByLabel("Second unique type").selectOption("improvement");
 	await page.getByLabel("Second unique name", { exact: true }).fill("Hill Lodge");
 	await page.getByRole("link", { name: "Try this civilization in the SQL editor" }).click();
-	await page.getByText("River Realm · Step 1 of 8", { exact: true }).waitFor();
+	await page.getByText("River Realm (Step 1 of 8)", { exact: true }).waitFor();
 	const examples = page.getByLabel("Load example");
 	await examples.selectOption({ label: "8. Create a unique improvement" });
 	await page.getByRole("button", { name: "Run SQL" }).click();

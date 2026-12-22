@@ -283,7 +283,7 @@
           const preset = civilizations.find(item => item.id === e.currentTarget.value);
           load({ ...newProject(preset), resolution: project.resolution });
         }}>
-          <option value="">Ethiopia · Stock sample</option>
+          <option value="">Ethiopia (stock sample)</option>
           {#each civilizations as preset}<option value={preset.id}>{preset.name}</option>{/each}
         </select>
       </label>

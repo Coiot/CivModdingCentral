@@ -445,7 +445,7 @@ function renderNoscriptContent(route, seo, manifest) {
 		return `<main><a href="${escapeAttribute(group.parent || MODDED_CIVS_PEDIA_PATH)}">Back to ${group.parent ? "unique lists" : "civilizations"}</a>
 			<h1>${escapeHtml(group.title)}</h1>
 			${group.children.length ? listMarkup(group.children, child => child.path, child => child.label) : ""}
-			${group.rows.length ? listMarkup(group.rows, row => uniqueEntryHref(row), row => row.unique.name + " · " + row.title) : ""}</main>`;
+			${group.rows.length ? listMarkup(group.rows, row => uniqueEntryHref(row), row => row.unique.name + ", " + row.title) : ""}</main>`;
 	}
 	if (route.kind === "hub") {
 		return `<main>

@@ -9,7 +9,7 @@ const byId = new Map(entries.map((entry) => [entry.id, entry]));
 test("gallery labels are readable and preserve the original atlas coordinates", () => {
 	for (const entry of entries) {
 		assert.ok(entry.name?.trim(), entry.id);
-		assert.doesNotMatch(entry.name, /\[(?:COLOR_|ENDCOLOR|\\?LINK)|^Art Def Unit | Atlas · \d+$/, entry.id);
+		assert.doesNotMatch(entry.name, /\[(?:COLOR_|ENDCOLOR|\\?LINK)|^Art Def Unit | Atlas — \d+$/, entry.id);
 		assert.ok(galleryOrigins.includes(entry.origin), entry.id);
 		if (entry.id.endsWith("]")) assert.equal(entry.atlas + "[" + entry.index + "]", entry.id);
 	}
@@ -29,7 +29,7 @@ test("gallery metadata links leaders, civilization artwork, units and wonders ac
 		const related = entries.filter((entry) => entry.civilization === leader.detail);
 		assert.equal(leader.civilization, leader.detail);
 		for (const group of ["Civilization emblems", "Civilizations", "Civilization maps", "Dawn of Man", "Leaders"]) {
-			assert.ok(related.some((entry) => entry.group === group && entry.origin === leader.origin), leader.name + " · " + group);
+			assert.ok(related.some((entry) => entry.group === group && entry.origin === leader.origin), leader.name + " — " + group);
 		}
 	}
 	for (const entry of entries.filter((item) => item.group === "Wonder illustrations")) {

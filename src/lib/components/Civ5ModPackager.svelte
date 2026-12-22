@@ -95,7 +95,7 @@
 			try {
 				manifest = readManifest(await entry.file.text());
 			} catch (err) {
-				issue = entry.path + " · " + err.message;
+				issue = entry.path + ", " + err.message;
 			}
 		}
 		if (signal.aborted) return;
@@ -106,7 +106,7 @@
 		hashProgress = "Verifying file hashes…";
 		try {
 			const hashes = await hashEntries(review.toHash, signal, (done, total, path) => {
-				if (!signal.aborted) hashProgress = "Verifying " + done + " of " + total + " · " + path;
+				if (!signal.aborted) hashProgress = "Verifying " + done + " of " + total + ", " + path;
 			});
 			if (signal.aborted) return;
 			const changes = review.toHash.filter(row => review.references.get(row.path) !== hashes.get(row.path));
@@ -234,7 +234,7 @@
 		<div class="branch">
 			{@render folderCheck(folder)}
 			<details>
-				<summary>{folder.name} <span class="muted">{folder.count}/{folder.keys.length} · {formatBytes(folder.bytes)}</span></summary>
+				<summary>{folder.name} <span class="muted">{folder.count}/{folder.keys.length}, {formatBytes(folder.bytes)}</span></summary>
 				{@render folderRows(folder)}
 			</details>
 		</div>
@@ -268,7 +268,7 @@
 					<strong>Reading folder…</strong>
 				{:else if project}
 					<strong>{project.name}{prefix ? "/" + prefix.slice(0, -1) : ""}</strong>
-					<span class="muted">{included.length} of {candidates.length} files · {formatBytes(tree.bytes)}</span>
+					<span class="muted">{included.length} of {candidates.length} files, {formatBytes(tree.bytes)}</span>
 				{:else}
 					<strong>Choose a mod folder</strong>
 					<span class="muted">Or drop it here with its .modinfo and all subfolders</span>
@@ -316,8 +316,8 @@
 			{@const saved = result.original ? 100 * (1 - result.sizeBytes / result.original) : 0}
 			<div class="success pub-stack" role="status">
 				<div class="pub-head">
-					<h2>Archive ready · {result.name}</h2>
-					<span>{formatBytes(result.original)} → {formatBytes(result.sizeBytes)} · {Math.abs(saved).toFixed(1)}% {saved >= 0 ? "saved" : "larger"}</span>
+					<h2>{result.name} is ready</h2>
+					<span>{formatBytes(result.original)} → {formatBytes(result.sizeBytes)}, {Math.abs(saved).toFixed(1)}% {saved >= 0 ? "saved" : "larger"}</span>
 				</div>
 				{#if result.outputFilePath}<p class="muted">{result.outputFilePath}</p>{/if}
 				<div class="pub-row">
@@ -358,8 +358,8 @@
 			</div>
 			{#if manifest}
 				<p><strong>{manifest.name || root?.path || folderName}</strong>
-					{#if manifest.version} · Version {manifest.version}{/if}
-					{#if manifest.authors} · {manifest.authors}{/if}
+					{#if manifest.version}, Version {manifest.version}{/if}
+					{#if manifest.authors}, {manifest.authors}{/if}
 				</p>
 			{/if}
 			{#if !root}
@@ -402,7 +402,7 @@
 							{@const excludedRow = candidates.find(row => row.path === item.path)}
 							<li>
 								{#if excludedRow}
-									Excluded file · {item.path}
+									Excluded {item.path}
 									<button disabled={busy} onclick={() => include([excludedRow.index], true)}>Include file</button>
 								{:else if item.other}
 									Match the capitalization of {item.path} to {item.other}.
@@ -418,7 +418,7 @@
 						<summary>MD5 updates in the archive only ({report.changes.length})</summary>
 						<ul class="issues">
 							{#each report.changes as row}
-								<li>{row.path} · {report.references.get(row.path) ? "Replace outdated hash" : "Add missing hash"}</li>
+								<li>{row.path}, {report.references.get(row.path) ? "Replace outdated hash" : "Add missing hash"}</li>
 							{/each}
 						</ul>
 					</details>
@@ -427,7 +427,7 @@
 					<div class="pub-head">
 						<details>
 							<summary class="warning">Review development files, backups and archives ({devFiles.length})</summary>
-							<ul class="issues">{#each devFiles as row}<li>{row.path}{report.references.has(row.path) ? " · Required by manifest" : ""}</li>{/each}</ul>
+							<ul class="issues">{#each devFiles as row}<li>{row.path}{report.references.has(row.path) ? " (required by manifest)" : ""}</li>{/each}</ul>
 						</details>
 						{#if suggestedExclusions.length}
 							<button disabled={busy} onclick={() => include(suggestedExclusions.map(row => row.index), false)}>
@@ -448,11 +448,11 @@
 		<section class="pub-card pub-stack" aria-label="Archive contents">
 			<div class="pub-head">
 				<h2>Archive contents</h2>
-				<span class="muted">{tree.count} included · {candidates.length - tree.count} excluded · {formatBytes(tree.bytes)}</span>
+				<span class="muted">{tree.count} included, {candidates.length - tree.count} excluded, {formatBytes(tree.bytes)}</span>
 			</div>
 			<div class="pub-row">
 				{#each groups as group (group.type)}
-					<span class="type">{group.type} <strong>{group.count}</strong> · {formatBytes(group.bytes)}</span>
+					<span class="type">{group.type} <strong>{group.count}</strong>, {formatBytes(group.bytes)}</span>
 				{/each}
 			</div>
 			<details>

@@ -58,7 +58,7 @@
 <section use:warmScreens data-section="screenshots" tabindex="-1">
 	<div class="browser">
 		<h2 class="section-title">App Preview</h2>
-		<p>Development build v1.1.8 · Sample data</p>
+		<p>Development build v1.1.8, Sample data</p>
 		<div class="tabs" role="tablist" tabindex="-1" aria-label="Workshop Uploader screens" aria-orientation="vertical" onkeydown={navigate}>
 			{#each screens as item, i (item.id)}
 				<button type="button" role="tab" id="screen-{item.id}" aria-controls="workshop-screen"

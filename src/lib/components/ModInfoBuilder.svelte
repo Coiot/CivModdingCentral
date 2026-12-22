@@ -386,7 +386,7 @@
 			<div>
 				{#if project}
 					<strong>{project.name}</strong>
-					<p class="muted">{project.entries.length} source {project.entries.length === 1 ? "file" : "files"} · {formatBytes(size)} · Select the folder again to detect changes on disk.</p>
+					<p class="muted">{project.entries.length} source {project.entries.length === 1 ? "file" : "files"}, {formatBytes(size)}. Select the folder again to detect changes on disk.</p>
 				{:else if model.originalXml || scan}
 					<strong>{filename}</strong>
 					<p class="muted">Select the source folder to verify files and continue to Packager.</p>
@@ -435,7 +435,7 @@
 		{/if}
 		{#if reading}
 			<div class="pub-head">
-				<span role="status">{progress ? "Scanning " + progress.done + " of " + progress.total + " · " + progress.path : "Reading files…"}</span>
+				<span role="status">{progress ? "Scanning " + progress.done + " of " + progress.total + ", " + progress.path : "Reading files…"}</span>
 				<button onclick={() => controller.abort()}>Cancel scan</button>
 			</div>
 			{#if progress}<progress aria-label="Files scanned" value={progress.done} max={progress.total}></progress>{/if}
@@ -443,7 +443,7 @@
 		{#if failure}<p role="alert">{failure}</p>{/if}
 		{#if differences && !pending}
 			<details>
-				<summary>Scan results · {differences.added.length} added · {differences.changed.length} changed · {differences.removed.length} missing</summary>
+				<summary>Scan results, {differences.added.length} added, {differences.changed.length} changed, {differences.removed.length} missing</summary>
 				<div class="changes">
 					{#each [["added","Added"],["changed","Changed"],["removed","Missing"]] as [key,title]}
 						{#if differences[key].length}
@@ -474,10 +474,10 @@
 			"Attach your mod folder in Source to verify hashes, run Mod Doctor or continue to Packager."}</p>
 		{#if issues.length}
 			<div class="pub-stack">
-				<h3>Manifest checks · {errors} {errors === 1 ? "error" : "errors"} · {warnings} {warnings === 1 ? "warning" : "warnings"}</h3>
+				<h3>Manifest checks, {errors} {errors === 1 ? "error" : "errors"}, {warnings} {warnings === 1 ? "warning" : "warnings"}</h3>
 				<div class="checks">
 					{#each issues as issue}
-						<button class:danger={issue.severity === "error"} onclick={() => jump(issue)}>{issue.severity === "error" ? "Fix" : "Review"} · {issue.message} <ArrowUpRight /></button>
+						<button class:danger={issue.severity === "error"} onclick={() => jump(issue)}>{issue.severity === "error" ? "Fix" : "Review"}, {issue.message} <ArrowUpRight /></button>
 					{/each}
 				</div>
 			</div>

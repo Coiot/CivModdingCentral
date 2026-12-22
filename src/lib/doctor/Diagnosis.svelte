@@ -29,9 +29,9 @@
 <article class="diagnosis pub-card pub-stack" aria-label="Selected finding">
 	<div class="pub-head">
 		<div class="pub-row">
-			<span class={"level "+row.level}><Icon name={row.level}/>{row.level}{first && row.level!=="Note" ? " · Check first" : ""}</span>
+			<span class={"level "+row.level}><Icon name={row.level}/>{row.level}{first && row.level!=="Note" ? ", Check first" : ""}</span>
 			{#if row.change}<strong class:resolved={row.change==="Resolved"}>{row.change}</strong>{/if}
-			<span class="muted">{row.certainty}{row.count>1?" · "+row.count+" occurrences":""}</span>
+			<span class="muted">{row.certainty}{row.count>1?", "+row.count+" occurrences":""}</span>
 		</div>
 		<button class="quiet" aria-pressed={reviewed} onclick={()=>mark(row)}><Icon name="check"/>{reviewed?"Reviewed":"Mark reviewed"}</button>
 	</div>

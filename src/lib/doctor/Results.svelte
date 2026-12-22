@@ -37,7 +37,7 @@
 		}
 	}
 	function filteredText() {
-		return [current.projectName+" · "+visible.length+" of "+rows.length+" findings",
+		return [current.projectName+", "+visible.length+" of "+rows.length+" findings",
 			...current.skippedFiles,...(comparison?.notes||[]),...visible.map(row=>findingText(row))].join("\n\n");
 	}
 </script>

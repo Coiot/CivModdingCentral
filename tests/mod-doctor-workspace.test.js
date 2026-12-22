@@ -35,7 +35,7 @@ test("sample scans group log occurrences and show the related source separately"
 	assert.equal(suggestionFor(row).value,"Civilizations");
 	assert(row.tools.some(t=>t.href==="/schema-browser?table=Civilizations&tab=columns"));
 	assert.equal(modDoctorLinks(scan.analysis)[0].href,"/schema-browser?table=Civilizations&tab=columns");
-	assert.match(findingText(row,refs),/Trade\.sql · line 2/);
+	assert.match(findingText(row,refs),/Trade\.sql \(line 2\)/);
 	const missing=scan.findings.find(f=>f.category==="Missing file");
 	assert(missing.tools.some(t=>t.section==="files"));
 	assert(missing.tools.some(t=>t.href.startsWith("/dds-converter?workflow=")));
@@ -50,7 +50,7 @@ test("the sample comparison tracks all states across renamed version folders",as
 	assert.equal(compare.unchanged,3);
 	const reverse=comparisonFor(current,before);
 	assert.deepEqual(compare.resolved,reverse.added);
-	assert.match(summaryText(current,compare.rows,compare),/2 new · 3 still present · 2 resolved/);
+	assert.match(summaryText(current,compare.rows,compare),/2 new, 3 still present, 2 resolved/);
 	assert.match(fullReport(current.analysis,compare,before,current.projectName,[],5),/Compared against: Highland Routes \(v 1\)/);
 });
 

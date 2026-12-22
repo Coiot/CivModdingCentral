@@ -47,7 +47,7 @@ async function read(file) {
 		records.push(entry);
 		if (!isTextLikeDoctorFile(path)) continue;
 		if (size>2*MiB || total+size>24*MiB) {
-			notices.push(path+" · Contents skipped due to the package scan limits.");
+			notices.push(path+", Contents skipped due to the package scan limits.");
 			continue;
 		}
 		total+=size;

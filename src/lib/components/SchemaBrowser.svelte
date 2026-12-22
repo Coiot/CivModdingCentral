@@ -350,9 +350,9 @@
 						<span class="ref-glyph"><Icon name="table" /></span>
 						<span
 							><strong><Match text={t.name} query={search.q} /></strong>
-							{#if item.tab === "columns" && item.column}<small>Column · <Match text={item.column.name} query={search.q} /></small>
+							{#if item.tab === "columns" && item.column}<small>Column, <Match text={item.column.name} query={search.q} /></small>
 							{:else if item.matches.length}<small>{item.matches.length} matching {item.matches.length === 1 ? "row" : "rows"}</small>
-							{:else}<small>{t.columnCount} columns · {t.rowCount.toLocaleString("en-US")} rows</small>{/if}
+							{:else}<small>{t.columnCount} columns, {t.rowCount.toLocaleString("en-US")} rows</small>{/if}
 						</span>
 						<Icon name="right" />
 					</a>
@@ -483,7 +483,7 @@
 							{#each companions as item}
 								<div class="ref-row schema-relation">
 									<a class="ref-link" href={schemaHref(item.name)}><Icon name={siteResourcesById["schema-browser"].icon} />{item.name}</a><small
-										>{item.columnCount} columns · {item.rowCount} rows</small
+										>{item.columnCount} columns, {item.rowCount} rows</small
 									>
 								</div>
 							{:else}<p>No companion tables found.</p>{/each}

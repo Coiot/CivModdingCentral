@@ -22,7 +22,7 @@
   let serial = 0;
   let inspections = Promise.resolve();
   function entry(settings, file = null, name = "", manual = false) {
-    return {id:++serial, file, settings, name:name || (file ? sourceName(file.name) : ""), manual,
+    return {id:++serial, file, settings, name:name || (file ? sourceName(file.name,settings.workflow) : ""), manual,
       info:null, src:"", problem:"", error:"", version:0, result:null};
   }
   function startingSettings() {
@@ -99,6 +99,9 @@
   }
   function edit(target, patch) {
     if (session?.ids.includes(target.id)) cancel();
+    if (patch.settings && target.file && !target.manual && target.name === sourceName(target.file.name,target.settings.workflow)) {
+      target.name = sourceName(target.file.name,patch.settings.workflow);
+    }
     Object.assign(target, patch);
     target.version++;
     target.error = "";
@@ -129,11 +132,11 @@
   }
   function setName(value) {
     message = "";
-    edit(job,{ name:value ?? (job.file ? sourceName(job.file.name) : ""), manual:value !== null });
+    edit(job,{ name:value ?? (job.file ? sourceName(job.file.name,settings.workflow) : ""), manual:value !== null });
   }
   function applyAll() {
     for (const target of jobs) if (target.id !== job.id) edit(target, {settings:settingsFor(settings.workflow,settings)});
-    message = "Applied settings to " + jobs.length + " files. Export names are unchanged.";
+    message = "Applied settings to " + jobs.length + " files.";
   }
 
   function release(target) {
@@ -309,7 +312,7 @@
     session = null;
     running = null;
     if (batch) {
-      message = (items.length-failures) + " converted" + (failures ? " · " + failures + " failed. Select a failed file to retry." : ".");
+      message = (items.length-failures) + " converted" + (failures ? ", " + failures + " failed. Select a failed file to retry." : ".");
       if (results.length && !failures) await downloadBatch();
     }
   }
@@ -370,7 +373,7 @@
   {#if queue.length > 1}
     <section class="card queue" aria-label="File queue">
       <div class="split">
-        <h2>Queue <span>{jobs.length} files · {results.length} done · {ready.length} ready</span></h2>
+        <h2>Queue <span>{jobs.length} files, {results.length} done, {ready.length} ready</span></h2>
         <div class="actions compact">
           <button type="button" disabled={busy || !validSetup} onclick={applyAll}>Apply settings to all</button>
           {#if results.length}
@@ -384,7 +387,7 @@
             {#if i.job.src}<img src={i.job.src} alt="" />{/if}
             <span class="file-data"><strong>{i.job.file.name}</strong>
               <span class:warn={i.job.error || i.reason} class:success={i.completed}>
-                {status(i)}{i.job.info ? " · " + dimensions(i.job.info) : ""}
+                {status(i)}{i.job.info ? ", " + dimensions(i.job.info) : ""}
               </span>
             </span>
           </button>
@@ -424,12 +427,12 @@
             <strong>{importing ? "Loading artwork…" : dragging ? "Drop to add files" : "Drop PNG files here"}</strong>
             <span class="dds-note">or paste from the clipboard</span>
             <span class="browse">Choose PNGs</span>
-            <span class="dds-note">{#if plan.expected}{dimensions(plan.expected)} px · {/if}20 MiB max per PNG</span>
+            <span class="dds-note">{#if plan.expected}{dimensions(plan.expected)} px, {/if}20 MiB max per PNG</span>
           </button>
         {:else}
           <div class="split">
             <strong class="filename">{job.file.name}</strong>
-            <span class="dds-note">{job.info ? dimensions(job.info) + " px · " : ""}{bytes(job.file.size)}{analysis ? (analysis.alpha ? " · Transparent" : " · Opaque") : ""}</span>
+            <span class="dds-note">{job.info ? dimensions(job.info) + " px, " : ""}{bytes(job.file.size)}{analysis ? (analysis.alpha ? " (transparent)" : " (opaque)") : ""}</span>
           </div>
           {#if job.problem}<p class="warn" role="alert">{job.problem}</p>
           {:else if !job.info}<p>Checking PNG…</p>{/if}
@@ -464,17 +467,17 @@
         </div>
         <div class="checks-list">
           {#if plan.expected}
-            <span class:ok={job.info && !plan.mismatch} class:warn={plan.mismatch}>{job.info && !plan.mismatch ? "PNG matches" : "Required PNG"} · {dimensions(plan.expected)} px</span>
+            <span class:ok={job.info && !plan.mismatch} class:warn={plan.mismatch}>{job.info && !plan.mismatch ? "PNG matches" : "Required PNG"}, {dimensions(plan.expected)} px</span>
           {:else if job.info}<span class="ok">PNG verified</span>{/if}
           {#if hasGrid && plan.validGrid && !plan.mismatch}
-            <span class:ok={job.info}>{settings.cols} × {settings.rows} grid · {settings.cols * settings.rows} {settings.cols * settings.rows === 1 ? "slot" : "slots"}</span>
+            <span class:ok={job.info}>{settings.cols} × {settings.rows} grid, {settings.cols * settings.rows} {settings.cols * settings.rows === 1 ? "slot" : "slots"}</span>
           {/if}
           {#if plan.grid && plan.files.length}
             <span class:ok={plan.files.length >= (plan.spec.minimum || 1)}>{plan.files.length} {plan.files.length === 1 ? "size" : "sizes"} selected</span>
           {/if}
           {#if analysis?.alpha}<span class="ok">Transparency detected</span>{/if}
           {#if encoder === "native"}<span class="ok">Native encoder ready</span>
-          {:else if encoder === "fallback" && !plan.spec.native}<span class="ok">Compatibility encoder · {plan.format}</span>
+          {:else if encoder === "fallback" && !plan.spec.native}<span class="ok">{plan.format} compatibility encoder</span>
             <button class="text-button" type="button" disabled={busy} onclick={reconnect}>Check native encoder</button>
           {/if}
         </div>
@@ -484,7 +487,7 @@
           <p class="warn">This mask is opaque. Check the alpha channel before converting.</p>
         {/if}
         {#if analysis?.empty.length}
-          <p>Empty cells · {analysis.empty.slice(0,16).join(", ")}{analysis.empty.length > 16 ? " and " + (analysis.empty.length-16) + " more" : ""}</p>
+          <p>Empty cells — {analysis.empty.slice(0,16).join(", ")}{analysis.empty.length > 16 ? " and " + (analysis.empty.length-16) + " more" : ""}</p>
         {/if}
         {#if analysis?.crossings.length}
           <p class="warn">Artwork touches across cell edges. Check PortraitIndex {analysis.crossings.slice(0,12).join(", ")}{analysis.crossings.length > 12 ? "…" : ""}.</p>
@@ -499,8 +502,8 @@
     <section class="card result" aria-label="Conversion result">
       <div class="split">
         <div class="result-label">
-          <strong class:success={active.completed}>{active.completed ? "Conversion complete" : "Previous export · settings changed"}</strong>
-          <div class="filename">{result.name} · {bytes(result.blob.size)} · {result.format} · {result.files.length} DDS {result.files.length === 1 ? "file" : "files"}</div>
+          <strong class:success={active.completed}>{active.completed ? "Conversion complete" : "Settings changed since export"}</strong>
+          <div class="filename">{result.name}, {bytes(result.blob.size)}, {result.format}, {result.files.length} DDS {result.files.length === 1 ? "file" : "files"}</div>
         </div>
         <div class="actions">
           <a class:dds-download={active.completed} href={result.url} download={result.name}>Download again</a>
@@ -509,7 +512,7 @@
       </div>
       <details><summary>Conversion details</summary>
         <div class="dds-meta">{#each result.details as [label,value]}<span>{label}: {value}</span>{/each}</div>
-        {#each result.files as f}<div class="dds-note">{f.filename} · {dimensions(f)} px</div>{/each}
+        {#each result.files as f}<div class="dds-note">{f.filename}, {dimensions(f)} px</div>{/each}
       </details>
     </section>
   {/if}
@@ -517,7 +520,7 @@
   <div class="dock">
     <div aria-live="polite" class="dds-status" id="dds-conversion-status">
       {#if session}
-        <strong>Converting {jobs.find(j => j.id === running)?.file.name} · {progress+1} of {session.ids.length}</strong>
+        <strong>Converting {jobs.find(j => j.id === running)?.file.name}, {progress+1} of {session.ids.length}</strong>
         {#if session.ids.length > 1}<progress value={progress} max={session.ids.length}></progress>{:else}<progress></progress>{/if}
       {:else if packing}<strong>Preparing ZIP…</strong>
       {:else}
@@ -525,7 +528,7 @@
           {problem || job.error || message || active.reason || (active.completed ? "Download started" : "Ready to convert")}
         </strong>
         {#if plan.files.length}
-          <span>{plan.filename || (plan.files.length > 1 ? "ZIP · " + plan.files.length + " DDS files" : "1 DDS file")} · {plan.format}{plan.mipmaps ? " · mipmaps" : ""}</span>
+          <span>{plan.filename || (plan.files.length > 1 ? "ZIP with " + plan.files.length + " DDS files" : "1 DDS file")}, {plan.format}{plan.mipmaps ? ", mipmaps" : ""}</span>
         {/if}
       {/if}
     </div>

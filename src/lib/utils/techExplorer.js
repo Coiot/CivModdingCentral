@@ -67,17 +67,17 @@ export function indexTechs(techs) {
 		for (const ref of [...t.prereqs, ...t.orPrereqs]) add(ref.label, "Requires " + ref.label, 4);
 		t.effects = t.notableEffects.filter(e => !["Tradable", "Ruins tech"].includes(e));
 		if (t.effects.length || t.supportCount) tags.add("effects");
-		for (const e of t.notableEffects) add(e, "Effect · " + e, 3);
+		for (const e of t.notableEffects) add(e, "Effect, " + e, 3);
 		for (const group of groups) {
 			const key = categoryIds[group.id] || group.id;
 			if (Object.hasOwn(categories, key)) tags.add(key);
 			for (const item of group.items) {
 				if (item.government) tags.add("governments");
 				if (item.unique || item.government) tags.add("unique");
-				const why = group.label + " · " + item.label;
+				const why = group.label + ", " + item.label;
 				add(item.label, why, 2, item);
 				add(item.rawType, why, 2, item);
-				add(item.variant, why + " · " + item.variant, 3, item);
+				add(item.variant, why + ", " + item.variant, 3, item);
 				add(item.government, item.government, 2, item);
 				add(item.leaderTitle, item.government || why, 3, item);
 				add(item.detail, why, 5, item);

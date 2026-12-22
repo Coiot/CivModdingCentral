@@ -23,7 +23,7 @@
 			<header>
 				<svelte:element this={compact ? "h2" : "h3"} class="section-title">{group.label}</svelte:element>
 				{#each group.items.filter(item => item.disabled) as item (item.id)}
-					<span class="resource-status" aria-disabled="true">{item.label} · {item.statusLabel || item.status}</span>
+					<span class="resource-status" aria-disabled="true">{item.label}, {item.statusLabel || item.status}</span>
 				{/each}
 			</header>
 			<div class="surface-card-grid" class:reference-grid={group.id === "reference"}>

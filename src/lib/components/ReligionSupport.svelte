@@ -368,7 +368,7 @@
 			{/if}
 			<div class="pack-nav">
 				<div class="counts">
-					<span aria-live="polite">{rows.length} {rows.length === 1 ? "entry" : "entries"}{shelf ? " · " + (shelf === "recent" ? "Recent" : "Favorites") : ""}{#if groups.length && !mobile.current} · {groups.length} {groups.length === 1 ? "pack" : "packs"}{/if}</span>
+					<span aria-live="polite">{rows.length} {rows.length === 1 ? "entry" : "entries"}{shelf ? ", " + (shelf === "recent" ? "Recent" : "Favorites") : ""}{#if groups.length && !mobile.current}, {groups.length} {groups.length === 1 ? "pack" : "packs"}{/if}</span>
 					{#if filtered}<button class="clear" onclick={clearFilters}>Clear filters</button>{/if}
 				</div>
 				{#if groups.length}

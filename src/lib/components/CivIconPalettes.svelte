@@ -213,7 +213,7 @@
       {@const starred = group === "Saved" || item.favorite}
       <li class:active>
         <button type="button" class="option" aria-pressed={active} disabled={fullLock}
-          aria-label={"Apply " + item.label + " palette · " + item.contrast.toFixed(2) + ":1 contrast"}
+          aria-label={"Apply " + item.label + " palette, " + item.contrast.toFixed(2) + ":1 contrast"}
           onpointerenter={e => { if (e.pointerType === "mouse") hovered = item; }}
           onpointerleave={() => hovered = null} onpointercancel={() => hovered = null}
           onfocus={e => {if (e.currentTarget.matches(":focus-visible")) hovered = item;}}

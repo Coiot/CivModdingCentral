@@ -283,7 +283,7 @@
 								<button type="button" class="danger" aria-label={"Remove " + (isAction ? "action " : "entry point ") + (index + 1)}
 									onclick={() => rows.splice(index, 1)}>Remove</button>
 							</div>
-							{#if row.reason}<span class="why">Suggested · {row.reason}</span>{/if}
+							{#if row.reason}<span class="why">Suggested, {row.reason}</span>{/if}
 							{@render notes(section, index)}
 						</div>
 					{/each}

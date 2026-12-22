@@ -205,7 +205,7 @@
 						<svg viewBox="0 0 640 640" aria-hidden="true"><path d={workshopPlatformIcons[card.id]} /></svg>
 						<span>
 							<strong>{card.available ? "Download for " : ""}{card.title}</strong>
-							<small>{card.formats}{#if !card.available} · {card.actionLabel}{/if}</small>
+							<small>{card.formats}{#if !card.available}, {card.actionLabel}{/if}</small>
 						</span>
 					</svelte:element>
 				{/each}

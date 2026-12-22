@@ -83,7 +83,7 @@
 		<h2>Icon checks</h2>
 		<span class:warn={checks.length} role="status">{checks.length ? checks.length+" to review" : "✓ Looks good"}</span>
 	</div>
-	<div class="stats">Symbol {bounds.width} × {bounds.height} px · {bounds.opaque ? "Opaque" : "Transparency detected"}</div>
+	<div class="stats">Symbol {bounds.width} × {bounds.height} px, {bounds.opaque ? "Opaque" : "Transparency detected"}</div>
 	{#if checks.length}
 		<ul>{#each checks as check}<li>{check}</li>{/each}</ul>
 	{/if}

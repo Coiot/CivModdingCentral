@@ -186,9 +186,9 @@
 							<input type="text" data-number inputmode="numeric" use:numericInput min="0" max={cols * rows - 1} value={selected}
 								onchange={e => { selectCell(numericValue(e.currentTarget)); e.currentTarget.value = selected; }} />
 						</label>
-						<small>Row {Math.floor(selected / cols) + 1} · Column {selected % cols + 1}
-							{#if analysis?.empty.includes(selected)} · Empty
-							{:else if analysis?.crossings.includes(selected)} · Check edges{/if}
+						<small>Row {Math.floor(selected / cols) + 1}, Column {selected % cols + 1}
+							{#if analysis?.empty.includes(selected)} (empty)
+							{:else if analysis?.crossings.includes(selected)} (check edges){/if}
 						</small>
 					</div>
 					<div class="samples">

@@ -131,12 +131,12 @@
 					onpointermove={() => { if (!dragging) hover = t.type; }} onpointerleave={() => hover = ""}
 					onfocusin={() => hover = t.type} onfocusout={() => hover = ""}>
 					<button class="node-heading" aria-haspopup="dialog" aria-expanded={selected === t.type}
-						title={overview ? t.title + " · " + t.cost.toLocaleString() + " science" : undefined}
+						title={overview ? t.title + ", " + t.cost.toLocaleString() + " science" : undefined}
 						onclick={e => choose(t.type,e.currentTarget)}>
 						<span class="portrait" style={t.icon}></span>
 						<span class="node-copy">
 							<strong>{t.title}</strong>
-							<small>{node.showEra ? t.eraLabel.replace(/ Era$/, "") + " · " : ""}{t.cost.toLocaleString()} science</small>
+							<small>{node.showEra ? t.eraLabel.replace(/ Era$/, "") + ", " : ""}{t.cost.toLocaleString()} science</small>
 						</span>
 					</button>
 					<div class="node-icons">

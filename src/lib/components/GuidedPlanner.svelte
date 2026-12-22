@@ -266,7 +266,7 @@
 		{@const action = model.skipped.has(item.id) ? "Restore Task" : "Skip Task"}
 		<button
 			class="action optional"
-			aria-label={action + " · " + item.label}
+			aria-label={action + " for " + item.label}
 			onclick={() => toggle(item, "skipped")}
 		>
 			{action}
@@ -290,7 +290,7 @@
 			<details class="settled">
 				<summary>Prerequisites met ({settled.length})</summary>
 				{#each settled as dep (dep.id)}
-					<a href={taskHref(dep)}>{dep.label} · {model.skipped.has(dep.id) ? "Skipped" : "Complete"}</a>
+					<a href={taskHref(dep)}>{dep.label}, {model.skipped.has(dep.id) ? "Skipped" : "Complete"}</a>
 				{/each}
 			</details>
 		{/if}

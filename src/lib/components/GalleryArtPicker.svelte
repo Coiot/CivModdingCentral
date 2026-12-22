@@ -59,8 +59,8 @@
         {#key search}
           <div class="gallery-choices">
             {#each results as entry (entry.id)}
-              {@const name = entry.variant ? `${entry.name} · ${entry.variant}` : entry.name}
-              <button type="button" title={`${name} · ${entry.width} × ${entry.height} · ${entry.source}`} onkeydown={closeOnEscape}
+              {@const name = entry.variant ? `${entry.name}, ${entry.variant}` : entry.name}
+              <button type="button" title={`${name}, ${entry.width} × ${entry.height}, ${entry.source}`} onkeydown={closeOnEscape}
                 onclick={() => { toggle(); onSelect(new URL(entry.url, location.origin).href, entry); }}>
                 <img src={entry.thumbnail} loading="lazy" decoding="async" alt="" />
                 <span>{name}</span>

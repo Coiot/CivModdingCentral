@@ -97,7 +97,7 @@ test("Builder and Packager pass the current files between tools and only restore
 	assert.ok(xml.includes(model.modId));
 	await button(/Continue to Packager/).click();
 	await page.getByText("Ready to build",{exact:true}).waitFor();
-	await page.getByText(/2 included · 1 excluded/).waitFor();
+	await page.getByText(/2 included, 1 excluded/).waitFor();
 	await button(/Edit in .modinfo Builder/).click();
 	await page.getByText(/Scan results/).waitFor();
 	assert.equal(await field("authors").inputValue(),"A & B");

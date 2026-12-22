@@ -53,7 +53,9 @@ export async function convertPng(job, plan, signal) {
   if (header.byteLength < 4 || header.getUint32(0) !== (zipped ? 0x504b0304 : 0x44445320)) {
     throw new Error("The converter returned an invalid " + (zipped ? "ZIP" : "DDS") + " file. Reconnect and try again.");
   }
-  const name = response.headers.get("content-disposition")?.match(/filename="?([^";]+)"?/i)?.[1]?.trim() || plan.filename;
+  // The converter service uses atlas filenames. A single DDS can be named at download time.
+  const name = plan.useExportName ? plan.filename :
+    response.headers.get("content-disposition")?.match(/filename="?([^";]+)"?/i)?.[1]?.trim() || plan.filename;
   const get = key => response.headers.get("x-"+key);
   const details = [
     ["Backend",get("encoder-backend")],["Encoder",get("encoder-mode")],["Quality",get("native-quality")],

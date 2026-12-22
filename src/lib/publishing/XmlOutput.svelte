@@ -45,7 +45,7 @@
 			<label class="pub-row"><input type="checkbox" bind:checked={comparing}/> Compare with imported XML</label>
 		{/if}
 		{#if comparing && original}
-			<span class="muted">+ {rows.filter(row => row.type === 'added').length} added · − {rows.filter(row => row.type === 'removed').length} removed</span>
+			<span class="muted">+ {rows.filter(row => row.type === 'added').length} added, − {rows.filter(row => row.type === 'removed').length} removed</span>
 		{/if}
 		<button onclick={oncopy}>Copy XML</button>
 	</div>

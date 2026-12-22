@@ -42,6 +42,10 @@ export function galleryGroup(entry, category) {
 	return category === "Artwork" && entry.artGroup ? entry.artGroup : entry.group;
 }
 
+export function galleryGroupLabel(group) {
+	return group.replace("Strategic map · ", "Strategic map — ");
+}
+
 function inCategory(entry, category) {
 	return entry.category === category || (category === "Artwork" && Boolean(entry.artGroup));
 }

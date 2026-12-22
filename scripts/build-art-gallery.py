@@ -277,7 +277,7 @@ def build(assets, rebuilt):
                         continue
                     found.add(i)
                     identity = f"{atlas}[{i}]"
-                    label = labels.get((atlas, i), f"{pretty(atlas)} · {i}")
+                    label = labels.get((atlas, i), f"{pretty(atlas)} — {i}")
                     entries.append(dict(id=identity, name=label, detail=identity, source=name,
                                         category=kind, group=groups.get((atlas, i)) or atlas_group(atlas), **save(cell, (128, 128))))
             if found and needed <= found:

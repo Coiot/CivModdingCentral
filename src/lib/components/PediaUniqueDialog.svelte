@@ -21,12 +21,12 @@
 			</div>
 			<div>
 				<h2>{selected.unique.name}</h2>
-				<p class="metadata">{selected.title}{selected.leader ? " · " + selected.leader : ""}</p>
+				<p class="metadata">{selected.title}{selected.leader ? ", " + selected.leader : ""}</p>
 			</div>
 			<button type="button" class="control" onclick={() => dialog.close()}>Close</button>
 		</header>
 		<div class="detail-copy">
-			<p class="metadata"><span class="unique-type">{selected.unique.slot}</span>{selected.unique.replaces ? " · Replaces " + selected.unique.replaces : ""}</p>
+			<p class="metadata"><span class="unique-type">{selected.unique.slot}</span>{selected.unique.replaces ? ", Replaces " + selected.unique.replaces : ""}</p>
 			{#if selected.unique.body}<PediaInlineText as="p" text={selected.unique.body} templateRefs={selected.templateRefs} />{/if}
 			{#if selected.unique.bullets?.length}
 				<ul>{#each selected.unique.bullets as bullet}<li><PediaInlineText text={bullet} templateRefs={selected.templateRefs} /></li>{/each}</ul>

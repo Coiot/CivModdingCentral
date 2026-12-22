@@ -26,7 +26,7 @@
 			<div>
 				<p class="eyebrow">{source}</p>
 				<h3>{view.title || "Untitled civilization"}</h3>
-				<p>{[view.leader, ...view.authors].filter(Boolean).join(" · ")}</p>
+				<p>{[view.leader, ...view.authors].filter(Boolean).join(", ")}</p>
 			</div>
 		</div>
 		{#if entry.versionSet}
@@ -39,7 +39,7 @@
 				<div class="portrait"><PediaArtwork src={uniquePortrait(u, href)} initials={u.name?.slice(0, 1) || "?"} /></div>
 				<div>
 					<p class="eyebrow">{u.slot}</p>
-					<strong>{u.name || "Unnamed unique"}{u.replaces ? " · " + u.replaces : ""}</strong>
+					<strong>{u.name || "Unnamed unique"}{u.replaces ? ", " + u.replaces : ""}</strong>
 					{#each [u.body, ...u.bullets].filter(Boolean) as line}
 						<PediaInlineText as="p" text={line} templateRefs={[...u.templateRefs, ...view.templateRefs]} />
 					{/each}
@@ -63,7 +63,7 @@
 		</label>
 		{#if errors.length}
 			<div role="alert" class="problems">
-				{#each errors as error}<p>{error.label ? error.label + " · " : ""}{error.message}</p>{/each}
+				{#each errors as error}<p>{error.label ? error.label + ", " : ""}{error.message}</p>{/each}
 				{#if errors.some(e => !["title","leader"].includes(e.field))}<p>Correct the source file or markup and import it again.</p>{/if}
 			</div>
 		{/if}

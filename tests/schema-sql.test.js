@@ -193,7 +193,7 @@ test("SQLite parses triggers and quoted semicolons and reports failed statements
 	`);
 	assert.deepEqual(results[0].rows, [["removed; UNIT_ARCHER", null, "", 0]]);
 	assert.equal(changes, 2);
-	assert.throws(() => run("SELECT 'a;b';\n\n-- comment\n/* another\ncomment */\nSELECT missing FROM Units;"), /Statement 2 starts on line 6 .*missing/);
+	assert.throws(() => run("SELECT 'a;b';\n\n-- comment\n/* another\ncomment */\nSELECT missing FROM Units;"), /Statement 2 starts on line 6, .*missing/);
 	assert.throws(() => run("SELECT 1; INSERT INTO Units (Type) VALUES ('UNIT_ARCHER');"), /Statement 2 .*UNIQUE.*Units.Type/);
 	assert.throws(() => run("DROP TABLE Units; SELECT * FROM Units"), /Statement 2 .*no such table/);
 	assert.throws(() => run("SELECT 1", "DELETE FROM Units"), /Test query 1 .*readonly/);

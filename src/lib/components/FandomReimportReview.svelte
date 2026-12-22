@@ -20,7 +20,7 @@
 <section class="review" aria-label="Fandom reimport preview">
 	<header>
 		<h3 tabindex="-1" bind:this={heading}>Review changes</h3>
-		<span>{changes.length} proposed · {selected.length} selected</span>
+		<span>{changes.length} proposed, {selected.length} selected</span>
 	</header>
 	<p>Checked changes are applied to your draft. Fields and uniques missing from the markup are kept.</p>
 	<fieldset disabled={busy}>

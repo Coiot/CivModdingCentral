@@ -42,7 +42,7 @@
       {spec.field}
       <select aria-label={spec.field} value={s.preset} onchange={e => choosePreset(e.currentTarget.value)}>
         {#each spec.presets as p}
-          <option value={p.id}>{p.label}{p.width ? " · " + dimensions(p) : p.size ? " · " + p.size + " px" : ""}</option>
+          <option value={p.id}>{p.label}{p.width ? ", " + dimensions(p) : p.size ? ", " + p.size + " px" : ""}</option>
         {/each}
       </select>
     </label>
@@ -98,13 +98,19 @@
   </div>
   <input id="dds-export" type="text" value={job.name} maxlength="100" placeholder="Uses the PNG filename" spellcheck="false"
     oninput={e => onName(e.currentTarget.value)} />
+  {#if s.workflow === "unit_alpha_bundle"}
+    <label class="atlas-naming">
+      <input type="checkbox" checked={s.atlasNaming} onchange={e => update({atlasNaming:e.currentTarget.checked})} />
+      Use atlas filename
+    </label>
+  {/if}
   {#if plan.atlasName}<p class="hint">Atlas <code>{plan.atlasName}</code></p>{/if}
 </div>
 {#if plan.files.length}
   <details>
     <summary>
       <strong>Output files</strong>
-      <span>{plan.files.length > 1 ? plan.files.length + " sheets · ZIP" : "1 DDS"} · {plan.format}{plan.mipmaps ? " · " + plan.mipLevels + " mip levels" : ""}</span>
+      <span>{plan.files.length > 1 ? plan.files.length + " sheets in ZIP" : "1 DDS"}, {plan.format}{plan.mipmaps ? ", " + plan.mipLevels + " mip levels" : ""}</span>
     </summary>
     {#each plan.files as file}
       <div class="file"><code>{file.filename || (file.size ? file.size + " px icon" : "DDS texture")}</code>
@@ -130,7 +136,8 @@
   .chip,.fixed { justify-content:center; display:inline-flex; gap:.32rem; padding:.38rem .45rem; border-radius:.38rem; border:1px solid var(--panel-border); font-size:.8rem; align-items:center; }
   .chip { cursor:pointer; background:var(--control-bg); }
   .chip:hover,.chip:focus-within { border-color:var(--accent); }
-  .chip input { width:.9rem; height:.9rem; margin:0; }
+  .atlas-naming { display:flex; align-items:center; gap:.4rem; justify-self:start; cursor:pointer; }
+  .chip input,.atlas-naming input { width:.9rem; height:.9rem; margin:0; }
   .chosen { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 55%,transparent); background:color-mix(in srgb,var(--accent) 8%,var(--control-bg)); }
   code { font-size:.8rem; color:var(--ink); overflow-wrap:anywhere; }
   .header span,details span { color:var(--muted-ink); font-size:.8rem; font-weight:500; }

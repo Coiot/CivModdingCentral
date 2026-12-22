@@ -1233,7 +1233,7 @@
 		if (Number(row.Range || 0) > 0) bits.push(`Rg${row.Range}`);
 		if (Number(row.Moves || 0) > 0) bits.push(`Mv${row.Moves}`);
 		if (row.Class) bits.push(formatIdentifier(row.Class, ["UNITCLASS_"]));
-		return bits.join(" · ");
+		return bits.join(", ");
 	}
 
 	function summarizeBuilding(row) {
@@ -1242,7 +1242,7 @@
 		if (Number(row.GoldMaintenance || 0) > 0) bits.push(`Maint ${row.GoldMaintenance}`);
 		if (row.BuildingClass) bits.push(formatIdentifier(row.BuildingClass, ["BUILDINGCLASS_"]));
 		if (Number(row.FaithCost || 0) > 0) bits.push(`Faith ${row.FaithCost}`);
-		return bits.join(" · ");
+		return bits.join(", ");
 	}
 
 	function summarizeProject(row) {
@@ -1250,7 +1250,7 @@
 		if (Number(row.Cost || 0) > 0) bits.push(`Cost ${row.Cost}`);
 		if (row.VictoryPrereq) bits.push(formatIdentifier(row.VictoryPrereq, ["VICTORY_"]));
 		if (Number(row.MaxTeamInstances || 0) > 0) bits.push(`Team ${row.MaxTeamInstances}`);
-		return bits.join(" · ");
+		return bits.join(", ");
 	}
 
 	function summarizeProcess(row) {
@@ -1262,7 +1262,7 @@
 		if (Number(row.Time || 0) > 0) bits.push(`Time ${row.Time}`);
 		if (row.Repair) bits.push("Repair");
 		if (row.RemoveRoute) bits.push("Remove route");
-		return bits.join(" · ") || "Tile action";
+		return bits.join(", ") || "Tile action";
 	}
 
 	function summarizeImprovement(row, build) {
@@ -1270,7 +1270,7 @@
 		if (Number(build.Time || 0) > 0) bits.push(`Build ${build.Time}`);
 		if (row.CreatedByGreatPerson) bits.push("Great person");
 		if (row.CivilizationType) bits.push(formatIdentifier(row.CivilizationType, ["CIVILIZATION_"]));
-		return bits.join(" · ") || "Improvement";
+		return bits.join(", ") || "Improvement";
 	}
 
 	function summarizeRoute(row, build) {
@@ -1278,7 +1278,7 @@
 		if (Number(build.Time || 0) > 0) bits.push(`Build ${build.Time}`);
 		if (Number(row.GoldMaintenance || 0) > 0) bits.push(`Maint ${row.GoldMaintenance}`);
 		if (Number(row.Movement || 0) > 0) bits.push(`Move ${row.Movement}`);
-		return bits.join(" · ");
+		return bits.join(", ");
 	}
 
 	function summarizePromotion(row) {
@@ -1288,20 +1288,20 @@
 		if (Number(row.CityDefense || 0) !== 0) bits.push(`${formatSignedNumber(row.CityDefense)}% city def`);
 		if (Number(row.MovesChange || 0) !== 0) bits.push(`${formatSignedNumber(row.MovesChange)} moves`);
 		if (Number(row.RangeChange || 0) !== 0) bits.push(`${formatSignedNumber(row.RangeChange)} range`);
-		return bits.join(" · ") || (row.Help ? resolveText(row.Help) : "Promotion");
+		return bits.join(", ") || (row.Help ? resolveText(row.Help) : "Promotion");
 	}
 
 	function summarizeResource(row, modeLabel) {
 		const bits = [modeLabel];
 		if (row.ResourceClassType) bits.push(formatIdentifier(row.ResourceClassType, ["RESOURCECLASS_"]));
-		return bits.join(" · ");
+		return bits.join(", ");
 	}
 </script>
 
 {#snippet itemRow(item, id, labels, showChange = false, inTree = false)}
 	<button type="button" class="dense-item-row" class:named={labels}
 		title={inTree && activeItem !== id ? item.label : undefined}
-		aria-label={item.label + (item.variant ? " · " + item.variant : "") + (item.government ? " Unique Government" : "")} aria-expanded={activeItem === id}
+		aria-label={item.label + (item.variant ? ", " + item.variant : "") + (item.government ? " Unique Government" : "")} aria-expanded={activeItem === id}
 		aria-controls={activeItem === id ? id + "-info" : undefined}
 		onpointermove={(e) => {
 			if (inTree || e.pointerType === "touch") return;
@@ -1423,14 +1423,14 @@
 			{@render refs("Leads to", t.leads)}
 		</div>
 		{#if layout === "grid"}
-			{#if t.effects.length}<p class="effects">{@render highlight(t.effects.join(" · "))}</p>{/if}
+			{#if t.effects.length}<p class="effects">{@render highlight(t.effects.join(", "))}</p>{/if}
 			{@render unlocks(t)}
 		{:else}
 			<div class="summary">
 				{#if t.match?.item}
 					{@render itemRow(t.match.item, t.type+"-result", true)}
 				{:else}
-					{t.groups.map(g => g.label + " " + g.items.length).join(" · ") || t.effects.join(" · ") || "No unlocks"}
+					{t.groups.map(g => g.label + " " + g.items.length).join(", ") || t.effects.join(", ") || "No unlocks"}
 				{/if}
 				{@render identifier(t.type)}
 			</div>
@@ -1460,7 +1460,7 @@
 {#snippet techDetails(t)}
 	<div class="detail-title">
 		<span class="tech-art" style={t.icon}></span>
-		<div><h2>{t.title}</h2><small>{t.eraLabel} · {numberFormatter.format(t.cost)} science</small></div>
+		<div><h2>{t.title}</h2><small>{t.eraLabel}, {numberFormatter.format(t.cost)} science</small></div>
 		<button class="close" aria-label="Close technology details" onclick={() => closeSelection()}>×</button>
 	</div>
 	<div class="tools">
@@ -1478,11 +1478,11 @@
 	</div>
 	{#if t.help}<p>{t.help}</p>{/if}
 	{#if t.description && t.description !== t.title}<p>{t.description}</p>{/if}
-	{#if t.notableEffects.length}<section><h3>Effects</h3><p>{t.notableEffects.join(" · ")}</p></section>{/if}
+	{#if t.notableEffects.length}<section><h3>Effects</h3><p>{t.notableEffects.join(", ")}</p></section>{/if}
 	{#if t.groups.length}<section><h3>Unlocks and changes</h3>{@render unlocks(t,true)}</section>{/if}
 	<section class="database">
 		<h3>Database</h3>
-		<small>Grid X {t.gridX} · Y {t.gridY}</small>
+		<small>Grid X {t.gridX}, Y {t.gridY}</small>
 		{#each [t.type,t.descriptionKey,t.row.Help,t.row.Civilopedia,t.row.Quote].filter(Boolean) as key}
 			{@render identifier(key)}
 		{/each}
@@ -1574,7 +1574,7 @@
 			<div class="tools counts">
 				<strong aria-live="polite">{count} {isUnits ? count === 1 ? "unit" : "units" : count === 1 ? "technology" : "technologies"}</strong>
 				{#if filtered}<button class="text-action" onclick={() => changeFilter(filters)}>Clear filters</button>{/if}
-				<button class="jump-search" aria-label="Back to search" aria-keyshortcuts="/" title="Search (/) · Previous and next result ([ and ]) · Close (Esc)" onclick={() => {searchInput.focus(); searchInput.select();}}>Search</button>
+				<button class="jump-search" aria-label="Back to search" aria-keyshortcuts="/" title="Search (/), previous and next result ([ and ]), close (Esc)" onclick={() => {searchInput.focus(); searchInput.select();}}>Search</button>
 			</div>
 			{#if !isUnits && groups.length}
 				<div class="tools jumps">
@@ -1614,7 +1614,7 @@
 							{@const closed = collapsed.includes(group.eraType)}
 							<section class="era" id={group.eraType}>
 								<h2><button aria-expanded={!closed} onclick={() => collapsed = toggle(collapsed,group.eraType)}>
-									<span>{group.eraLabel}</span><small>{group.techs.length} {group.techs.length === 1 ? "tech" : "techs"} · {group.count} unlocks</small>
+									<span>{group.eraLabel}</span><small>{group.techs.length} {group.techs.length === 1 ? "tech" : "techs"}, {group.count} unlocks</small>
 									<b>{closed ? "+" : "−"}</b>
 								</button></h2>
 								{#if !closed}

@@ -185,7 +185,7 @@
 	{#if step >= 0}
 		<div class="sql-lesson">
 			<div class="ref-row">
-				<strong>{starter.civ} · {combined ? "All steps" : `Step ${step + 1} of ${stepCount}`}</strong>
+				<strong>{starter.civ} ({combined ? "All steps" : `Step ${step + 1} of ${stepCount}`})</strong>
 				<div class="ref-line">
 					{#if step > 0}
 						<button class="ref-link" disabled={!!status} onclick={() => loadExample(civilizationExamples[step - 1].id)}>
@@ -275,9 +275,9 @@
 		<div role="status" bind:this={feedback}>
 			{#if status}{status}
 			{:else if output}
-				{output.statements} {output.statements === 1 ? "statement" : "statements"} ·
+				{output.statements} {output.statements === 1 ? "statement" : "statements"},
 				{output.changes.toLocaleString("en-US")} {output.changes === 1 ? "row" : "rows"} affected
-				{#if output.omitted} · Showing the last {output.results.length} results{/if}
+				{#if output.omitted}. Showing the last {output.results.length} results{/if}
 			{/if}
 		</div>
 	{/if}
@@ -302,7 +302,7 @@
 						<button aria-pressed={!before} onclick={() => (before = false)}>After</button>
 					</div>
 				{/if}
-				<small aria-live="polite">{result.rows.length} {result.rows.length === 1 ? "row" : "rows"}{result.truncated ? " shown · Preview limited" : ""}</small>
+				<small aria-live="polite">{result.rows.length} {result.rows.length === 1 ? "row" : "rows"}{result.truncated ? " shown (preview limited)" : ""}</small>
 			</div>
 			{#if !result.rows.length}
 				<p>No matching rows.</p>

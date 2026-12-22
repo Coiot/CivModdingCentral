@@ -54,8 +54,8 @@
 				<div class="tile"><Icon name={fromArchive ? "package" : project ? "folder" : "log"} size={22}/></div>
 				<div>
 					{#if compact}<strong class="tone">{title}</strong>{/if}
-					<h2>{source}{input.sample ? " · Sample" : ""}</h2>
-					<div class="muted">{[files && fileLabel, ...snapshot.analysis.logTriage.logNames.map(n=>logNames.find(l=>l.toLowerCase()===n) || n)].filter(Boolean).join(" · ")}</div>
+					<h2>{source}{input.sample ? ", Sample" : ""}</h2>
+					<div class="muted">{[files && fileLabel, ...snapshot.analysis.logTriage.logNames.map(n=>logNames.find(l=>l.toLowerCase()===n) || n)].filter(Boolean).join(", ")}</div>
 				</div>
 			</div>
 			<div class="pub-row">
@@ -95,7 +95,7 @@
 				</div>
 				{#each input.logs as log}
 					<div class="pub-head log">
-						<span>{log.file.name} <span class="muted">· {formatBytes(log.file.size)}</span></span>
+						<span>{log.file.name} <span class="muted">({formatBytes(log.file.size)})</span></span>
 						<div class="pub-row">
 							{#if desktop && snapshot?.sources.has(log.file.name)}<button class="quiet" onclick={()=>reveal(snapshot,log.file.name)}>Show in {platform}</button>{/if}
 							<button disabled={busy} class="quiet danger" aria-label={"Remove "+log.file.name} onclick={()=>removeLog(log)}>Remove</button>
@@ -108,18 +108,18 @@
 	{/if}
 	{#if snapshot && (visible || snapshot.skippedFiles.length)}
 		<details class="coverage">
-			<summary>Scan coverage <span class="muted">· {snapshot.scannedTextFileCount} text files read{snapshot.skippedFiles.length ? " · "+snapshot.skippedFiles.length+" coverage notes" : ""}</span></summary>
+			<summary>Scan coverage <span class="muted">({snapshot.scannedTextFileCount} text files read{snapshot.skippedFiles.length ? ", "+snapshot.skippedFiles.length+" coverage notes" : ""})</span></summary>
 			<div class="pub-stack">
-				<p class="muted">{snapshot.records.length} files inventoried{totalBytes ? " · "+formatBytes(totalBytes)+(project?.file?" package":" total") : ""} · {snapshot.analysis.overview.modinfoFiles} manifests · {snapshot.analysis.overview.sqlFiles} SQL · {snapshot.analysis.overview.xmlFiles} XML · {snapshot.analysis.overview.luaFiles} Lua</p>
+				<p class="muted">{snapshot.records.length} files inventoried{totalBytes ? ", "+formatBytes(totalBytes)+(project?.file?" package":" total") : ""}, {snapshot.analysis.overview.modinfoFiles} manifests, {snapshot.analysis.overview.sqlFiles} SQL, {snapshot.analysis.overview.xmlFiles} XML, {snapshot.analysis.overview.luaFiles} Lua</p>
 				{#if snapshot.analysis.overview.detectedEcosystems.length}<p>{snapshot.analysis.overview.detectedEcosystems.map(item=>item.label).join(", ")}</p>{/if}
 				{#if snapshot.skippedFiles.length}<ul class="warning">{#each snapshot.skippedFiles as note}<li>{note}</li>{/each}</ul>{/if}
 				{#each snapshot.records.filter(item=>item.path.toLowerCase().endsWith(".log")) as log}
-					<p class="muted">{log.path} · {formatBytes(log.size)} · {log.partialLog?"Recent lines only":typeof log.text==="string" ? "Read" : "Skipped"}</p>
+					<p class="muted">{log.path}, {formatBytes(log.size)}, {log.partialLog?"Recent lines only":typeof log.text==="string" ? "Read" : "Skipped"}</p>
 				{/each}
 				{#if snapshot.analysis.overview.rootCauses.length}
 					<h3>Likely causes</h3>
 					{#each snapshot.analysis.overview.rootCauses as cause}
-						<p><strong>{cause.title}</strong> · {cause.copy}</p>
+						<p><strong>{cause.title}</strong> — {cause.copy}</p>
 					{/each}
 				{/if}
 				{#if !input.sample && project?.kind==="folder" && !project.handle}

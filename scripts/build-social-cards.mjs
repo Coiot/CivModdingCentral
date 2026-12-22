@@ -69,7 +69,7 @@ function pediaCard(route) {
 		title: route.entry?.title || group.title || group.name,
 		section: "Modded Civs Pedia",
 		detail: route.entry ? (entry.leader ? `Led by ${entry.leader}` : "Custom civilization") :
-			`${{ collection: "Collection", category: "Category", author: "Mod author" }[route.kind]} · ${count} civilization${count === 1 ? "" : "s"}`,
+			`${{ collection: "Collection", category: "Category", author: "Mod author" }[route.kind]}, ${count} civilization${count === 1 ? "" : "s"}`,
 		art: terrain,
 		artUrls: [route.collection?.imageURL, entry.presentation?.mapImageUrl, entry.presentation?.iconImageUrl].filter(Boolean),
 		accent: "#edc582",

@@ -15,7 +15,7 @@ async function main() {
     const selected = catalog.find(leader=>leader.id===url.searchParams.get('leader')) ?? catalog.find(leader=>leader.id==='selassie') ?? catalog[0];
     const picker = document.querySelector('#leader');
     for(const leader of catalog) {
-        picker.add(new Option(leader.name+' · '+leader.civilization,leader.id));
+        picker.add(new Option(leader.name+', '+leader.civilization,leader.id));
     }
     picker.value = selected.id;
     picker.onchange = ()=>{
@@ -23,7 +23,7 @@ async function main() {
         location.assign(url.href);
     };
     window.addEventListener('pageshow',()=>{picker.value=selected.id;});
-    document.title = selected.name+' · Leader scene viewer';
+    document.title = selected.name+' | Leader scene viewer';
     canvas.setAttribute('aria-label','Interactive 3D scene of '+selected.name);
     const directory = 'scenes/'+selected.id+'/';
     const renderer = new T.WebGLRenderer({canvas, antialias:true});
@@ -148,11 +148,11 @@ async function main() {
     function updateHint() {
         if (touch) {
             hint.textContent = flying
-                ? 'Drag to look · Slide two fingers to move sideways or vertically · Pinch to move in or out'
-                : 'Drag to orbit · Pinch to zoom · Slide two fingers to pan';
+                ? 'Drag to look, Slide two fingers to move sideways or vertically, Pinch to move in or out'
+                : 'Drag to orbit, Pinch to zoom, Slide two fingers to pan';
         } else {
-            hint.textContent = flying ? 'Drag to look · WASD to move · Q/E down/up'
-                : 'Drag to orbit · Scroll to zoom · Right drag to pan';
+            hint.textContent = flying ? 'Drag to look, WASD to move, Q/E down/up'
+                : 'Drag to orbit, Scroll to zoom, Right drag to pan';
         }
     }
     updateHint();

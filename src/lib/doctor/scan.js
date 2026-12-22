@@ -44,7 +44,7 @@ async function readDirectory(handle,signal,progress) {
 			if ([".git",".svn","__MACOSX"].includes(child.name)) continue;
 			if (child.kind==="directory") await visit(child,prefix+child.name+"/");
 			else {
-				if (!(entries.length%50)) progress({message:"Indexing folder · "+entries.length+" files"});
+				if (!(entries.length%50)) progress({message:"Files indexed so far — "+entries.length+" files"});
 				entries.push({file:await child.getFile(),path:prefix+child.name});
 			}
 		}

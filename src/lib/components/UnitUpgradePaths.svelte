@@ -171,7 +171,7 @@
 			</select>
 			<select aria-label="Upgrade path" value={path} onchange={e => changeFilter({path:e.currentTarget.value})}>
 				<option value="">All paths</option>
-				{#each lines as line}<option value={line.id}>{line.title}{line.standalone ? " · "+line.domain : ""}</option>{/each}
+				{#each lines as line}<option value={line.id}>{line.title}{line.standalone ? ", "+line.domain : ""}</option>{/each}
 			</select>
 			<button aria-pressed={only} onclick={() => go({only:only ? "" : "1"})}>Hide unrelated branches</button>
 		</div>
@@ -183,8 +183,8 @@
 	</div>
 	{#each visible as line (line.id)}
 		{@const chartWidth = ((line.columns || 1) - 1) * stepX + cardWidth}
-		{@const domainLabel = [...new Set(line.nodes.map(node => units[node.id].domain))].join(" · ")}
-		<section class="line" class:traced={line.nodes.some(n => n.id === selected)} aria-label={domainLabel + " · " + line.title}>
+		{@const domainLabel = [...new Set(line.nodes.map(node => units[node.id].domain))].join(", ")}
+		<section class="line" class:traced={line.nodes.some(n => n.id === selected)} aria-label={domainLabel + ", " + line.title}>
 			<header><h2>{line.title}</h2><span>{domainLabel}</span>
 				{#if line.columns > 1}
 					<div class="tools">

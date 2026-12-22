@@ -202,7 +202,7 @@ def annotate_slots(entries):
             entry["variant"] = "Adopted" if achieved else "Standard"
             if atlas in ("POLICY_ATLAS", "POLICY_A_ATLAS") and index in OLDER_POLICIES:
                 entry["name"] = OLDER_POLICIES[index]
-        if not re.search(r" · [0-9]+$", entry["name"]):
+        if not re.search(r" — [0-9]+$", entry["name"]):
             continue
         scenario = slot_at(SCENARIO_SLOTS.get(atlas), index)
         extra = slot_at(EXTRA_SLOTS.get(atlas), index)

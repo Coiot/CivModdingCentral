@@ -40,7 +40,7 @@ export const workshopUploaderDownloadCards = platforms.map(({ id, title, archite
 	title,
 	architecture,
 	testBuild,
-	formats: `${architecture} · ${format}${testBuild ? " · Test build" : ""}`,
+	formats: `${architecture}, ${format}${testBuild ? ", Test build" : ""}`,
 	copy: instructions ?? (asset ? `Version ${CURRENT_VERSION} for ${title} (${architecture}).` : `The ${title} ${architecture} build is in development.`),
 	actionLabel: asset ? `Download ${format}` : "Coming soon",
 	available: Boolean(asset),

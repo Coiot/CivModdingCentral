@@ -83,7 +83,7 @@
 
 	function slots(entries) {
 		return groupDdsHistory(entries).map(([atlas, sizes]) =>
-			atlas + " (" + sizes.map(row => row.iconSize).join(", ") + " px)").join(" · ");
+			atlas + " (" + sizes.map(row => row.iconSize).join(", ") + " px)").join(", ");
 	}
 </script>
 
@@ -119,7 +119,7 @@
 			{@render output("current", completed ? "SQL for this export" : "Preview SQL", "Copy SQL for this export", currentSql, base)}
 		{/if}
 		{#if showBatch}
-			{@render output("batch", "Batch SQL · completed exports", "Copy batch SQL", batchSql, "DDS_batch")}
+			{@render output("batch", "Batch SQL for completed exports", "Copy batch SQL", batchSql, "DDS_batch")}
 		{/if}
 		{#if saved.length || removed.length}
 			<details class="dds-history">

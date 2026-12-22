@@ -260,11 +260,11 @@ test("generator drafts persist changes, import settings, download the skeleton a
 		})), group);
 	}
 	await page.getByRole("combobox", { name: "Starting profile" }).selectOption("LEADER_GANDHI");
-	assert.match(await field("profile-note").innerText(), /^\d+ stock leaders · Keeps your leader ID$/);
+	assert.match(await field("profile-note").innerText(), /^\d+ stock leaders, Keeps your leader ID$/);
 	assert.equal(await field("target").inputValue(), "LEADER_IVY");
 	assert.equal(await field("FLAVOR_USE_NUKE").inputValue(), "12");
 	await field("Boldness").fill("9");
-	assert.match(await field("profile-note").innerText(), / · 1 edit$/);
+	assert.match(await field("profile-note").innerText(), /, 1 edit$/);
 	assert.equal(await page.getByRole("slider", { name: "Boldness slider" }).inputValue(), "9");
 	assert.match(await pre.textContent(), /Boldness = 9,/);
 	await page.getByRole("link", { name: "Flavors", exact: true }).click();

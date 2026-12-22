@@ -55,7 +55,7 @@ export function reviewPaths(entries, manifest) {
 	for (const entry of entries) {
 		const { path } = entry;
 		const lower = path.toLowerCase();
-		if (manifestPath(path) !== path) issues.push("Invalid archive path · " + path);
+		if (manifestPath(path) !== path) issues.push("Invalid archive path, " + path);
 		if (folded.has(lower)) duplicates.push([folded.get(lower), path].join(" and "));
 		folded.set(lower, path);
 		byPath.set(path, entry);
@@ -68,11 +68,11 @@ export function reviewPaths(entries, manifest) {
 		for (const row of manifest.files) {
 			const path = manifestPath(row.path);
 			if (!path || /\.modinfo$/i.test(path)) {
-				issues.push("Invalid file reference · " + (row.path || "empty path"));
+				issues.push("Invalid file reference, " + (row.path || "empty path"));
 				continue;
 			}
 			if (references.has(path)) {
-				issues.push("Listed twice in the manifest · " + path);
+				issues.push("Listed twice in the manifest, " + path);
 				continue;
 			}
 			references.set(path, row.md5);
@@ -84,7 +84,7 @@ export function reviewPaths(entries, manifest) {
 		}
 		for (const raw of [...manifest.actions, ...manifest.entryPoints]) {
 			const path = manifestPath(raw);
-			if (!path || !references.has(path)) issues.push("Action or entry point needs a listed file · " + (raw || "empty path"));
+			if (!path || !references.has(path)) issues.push("Action or entry point needs a listed file, " + (raw || "empty path"));
 		}
 	}
 	return { duplicates, issues, references, missing, toHash };

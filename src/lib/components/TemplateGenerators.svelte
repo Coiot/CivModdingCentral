@@ -184,7 +184,7 @@
 					<div class="ref-line">
 						<h2>
 							{project.starter.civ.trim() || "New civilization"}{#if project.starter.leader.trim()}
-								<span>· {project.starter.leader.trim()}</span>{/if}
+								<span>{project.starter.leader.trim()}</span>{/if}
 						</h2>
 						<small role="status">{saved ? "Saved locally" : "Local storage unavailable"}</small>
 					</div>

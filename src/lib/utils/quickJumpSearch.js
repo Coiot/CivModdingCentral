@@ -70,7 +70,7 @@ export function quickJumpResults(coreItems, extendedItems, rawQuery, { defaultLi
 			const tab = tableView[2] === "table" ? "rows" : tableView[2];
 			const label = tab === "sql" ? "SQL" : tab[0].toUpperCase() + tab.slice(1);
 			full.push({
-				item: { ...item, href: schemaHref(item.title, tab), title: item.title + " · " + label },
+				item: { ...item, href: schemaHref(item.title, tab), title: item.title + ", " + label },
 				exact: true, coverage: terms.length, score: item.priority,
 			});
 			continue;

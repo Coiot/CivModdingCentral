@@ -94,7 +94,7 @@
 				if (rescan && views.scan.id && !ids.has(views.scan.id)) views.scan=emptyView();
 			}
 			views.compare=emptyView();
-			announce((before ? "Baseline ready" : "Scan complete")+" · "+result.findings.length+(result.findings.length===1?" finding":" findings"));
+			announce((before ? "Baseline ready" : "Scan complete")+", "+result.findings.length+(result.findings.length===1?" finding":" findings"));
 			if (focus) {
 				await tick();
 				reportArea?.scrollIntoView({block:"start"});
@@ -220,7 +220,7 @@
 	{#if progress}
 		<div class="pub-card pub-stack">
 			<div class="pub-head" role="status">
-				<span>{progress.message}{progress.total ? " · "+progress.value+" / "+progress.total : ""}</span>
+				<span>{progress.message}{progress.total ? ", "+progress.value+" / "+progress.total : ""}</span>
 				<button onclick={()=>controller?.abort()}>Cancel scan</button>
 			</div>
 			<progress aria-label="Scan progress" max={progress.total||1} value={progress.value}></progress>
@@ -250,7 +250,7 @@
 			{#if inlineNotice}
 				<span class="tone" role="status">{feedback}</span>
 			{:else}
-				<span class="muted">{comparing && !comparison ? "Add both scans to compare the same types of evidence." : samplePair ? (comparing ? "Sample projects · Select a change to inspect the evidence." : "Sample project · Try Compare to see the previous version.") : "Files stay on this device."}</span>
+				<span class="muted">{comparing && !comparison ? "Add both scans to compare the same types of evidence." : samplePair ? (comparing ? "Sample projects. Select a change to inspect the evidence." : "Sample project. Try Compare to see the previous version.") : "Files stay on this device."}</span>
 			{/if}
 			{#if current}
 				<div class="pub-row">

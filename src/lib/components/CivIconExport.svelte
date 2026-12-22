@@ -39,7 +39,7 @@
 				const blob = action === "zip" ? await iconArchive(tiles, names) : tiles[action];
 				const filename = names[action];
 				save(blob, filename);
-				result = { ...entry, blob, filename, message: "Download started · " + filename };
+				result = { ...entry, blob, filename, message: "Download started, " + filename };
 			}
 		} catch (error) {
 			result = { ...entry, error: true, message: error?.message || "Unable to export the icon. Try again." };
@@ -62,12 +62,12 @@
 				<input type="text" maxlength="100" spellcheck="false" bind:value={name} disabled={busy}
 					placeholder="Civilization" onblur={() => name = files.base} />
 			</label>
-			<div class="filenames" title={files.icon + " · " + files.alpha}>{files.icon} · {files.alpha}</div>
+			<div class="filenames" title={files.icon + ", " + files.alpha}>{files.icon}, {files.alpha}</div>
 		</div>
 		<div class="actions">
 			<button type="button" class="primary" aria-label="Download PNG" title={files.icon} disabled={busy} onclick={() => run("icon")}>Download PNG</button>
 			<button type="button" aria-label="Download alpha PNG" title={files.alpha} disabled={busy} onclick={() => run("alpha")}>Alpha<span>&nbsp;PNG</span></button>
-			<button type="button" aria-label="Download both PNGs as ZIP" title={"Both PNGs · " + files.zip} disabled={busy} onclick={() => run("zip")}><span>Both ·&nbsp;</span>ZIP</button>
+			<button type="button" aria-label="Download both PNGs as ZIP" title={"Both PNGs, " + files.zip} disabled={busy} onclick={() => run("zip")}><span>Both as&nbsp;</span>ZIP</button>
 			<button type="button" class="dds" aria-label="Send icon + alpha to DDS Converter" title="Open both tiles in DDS Converter in a new tab" disabled={busy}
 				onclick={() => run("dds")}><span>Send both to&nbsp;</span>DDS<span>&nbsp;Converter</span> <ArrowUpRight /></button>
 		</div>

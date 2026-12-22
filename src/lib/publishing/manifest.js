@@ -308,8 +308,8 @@ export function checkManifest(model, scan) {
 		const lower = path.toLowerCase();
 		if (!path || /(^|\/)(?:\.{0,2})(\/|$)|^[A-Za-z]:|\.modinfo$/i.test(path)) {
 			add("files","File " + (i+1) + " needs a relative path to a mod asset.",i);
-		} else if (folded.has(lower)) add("files","Duplicate file path · " + path,i);
-		else if (known && !known.has(path)) add("files","Missing from the selected folder · " + path,i);
+		} else if (folded.has(lower)) add("files","Duplicate file path, " + path,i);
+		else if (known && !known.has(path)) add("files","Missing from the selected folder, " + path,i);
 		else if (known && known.get(path).toUpperCase() !== row.md5.trim().toUpperCase()) add("files","Rescan to refresh the MD5 for " + path,i);
 		else if (!/^[a-f\d]{32}$/i.test(row.md5.trim())) add("files","Scan or enter a valid MD5 for " + path,i);
 		folded.add(lower);
@@ -322,7 +322,7 @@ export function checkManifest(model, scan) {
 			const path = pathOf(row.file);
 			const action = section === "actions";
 			const label = (action ? "Action " : "Entry point ") + (i+1);
-			if (!path || !paths.has(path)) add(section,label + " needs a listed file" + (path ? " · " + path : "."),i);
+			if (!path || !paths.has(path)) add(section,label + " needs a listed file" + (path ? ", " + path : "."),i);
 			if (action && (!xmlTag.test(row.action.trim()) || !xmlTag.test(row.event.trim()))) add(section,label + " needs valid event and action names.",i);
 			if (!action && !row.type.trim()) add(section,label + " needs a type.",i);
 			const key = JSON.stringify([row.event?.trim(),row.action?.trim(),row.type?.trim(),path]);

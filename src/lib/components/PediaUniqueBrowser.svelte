@@ -65,7 +65,7 @@
 					{@render portrait(row)}
 					<div class="result-copy">
 						<h3><a class="name" data-civ-link href={uniqueEntryHref(row)} onclick={(e) => follow(e, uniqueEntryHref(row))}>{row.unique.name}</a></h3>
-						<p class="metadata">{row.title}{row.leader ? " · " + row.leader : ""}</p>
+						<p class="metadata">{row.title}{row.leader ? ", " + row.leader : ""}</p>
 						{#if row.versions.length}
 							<div class="related">{#each row.versions as version}<a href={uniqueEntryHref(row, version)} onclick={(e) => follow(e, uniqueEntryHref(row, version))}>{version}</a>{/each}</div>
 						{/if}

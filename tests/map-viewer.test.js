@@ -100,11 +100,11 @@ test("Map Viewer browser, navigation, isolated local pin edits and exports", {sk
 	await select(400,320);
 	await page.getByRole("dialog", { name: "Discard pin changes?" }).getByRole("button", { name: "Keep Editing" }).click();
 	assert.equal(await page.getByLabel("Capital",{exact:true}).inputValue(),"Lhasa");
-	await button("Add Pin · Local").click();
+	await button("Add Pin (Local)").click();
 	await page.locator(".tile-choices button").first().click();
 	await button("Move").click();
 	await select(420,370);
-	await button("Move pin · Local").click();
+	await button("Move pin (Local)").click();
 	await button("Undo pin edit").click();
 	await button("Redo pin edit").click();
 	const pins = await page.evaluate(() => JSON.parse(localStorage.getItem("cmc-map:africa-large:pins-local")));
@@ -193,7 +193,7 @@ test("Map Viewer browser, navigation, isolated local pin edits and exports", {sk
 	await tab("TSL Export");
 	await page.getByRole("button", {name:/Outside map/}).click();
 	await select(430,350);
-	await button("Move pin · Local").click();
+	await button("Move pin (Local)").click();
 	await tab("TSL Export");
 	assert.equal(await page.locator(".flagged").count(), 2);
 	await tab("YnAEMP");

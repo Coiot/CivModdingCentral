@@ -117,11 +117,11 @@ export function findingText(row, refs = []) {
 	const suggestion=suggestionFor(row);
 	const first=row.items[0];
 	return [
-		[row.change,row.level,row.title].filter(Boolean).join(" · "),
+		[row.change,row.level,row.title].filter(Boolean).join(", "),
 		location(row.path,row.line,row.partial), row.count>1 && row.count+" occurrences",
 		row.evidence, first.excerpt, row.why,
 		...refs.filter(r=>r.path!==row.path || r.line!==row.line).map(r=>location(r.path,r.line,r.record?.partialLog)),
-		suggestion && "Possible stock spelling · "+suggestion.from+" → "+suggestion.value,
+		suggestion && "Possible stock spelling, "+suggestion.from+" → "+suggestion.value,
 		...row.advice,
 	].filter(Boolean).join("\n");
 }

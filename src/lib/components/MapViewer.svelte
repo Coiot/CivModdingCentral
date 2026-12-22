@@ -2732,7 +2732,7 @@
 			if (defineCounts.get(pin.gameDefineName) > 1 || duplicates.some(item => item.civ.toLowerCase() === pin.civ.toLowerCase() && item.leader.toLowerCase() === pin.leader.toLowerCase())) reasons.push("Duplicate");
 			if (!reasons.length) continue;
 			const original = exportSourcePins.find(p => p.col === pin.col && p.row === pin.row && p.civ === pin.civ && p.leader === pin.leader && p.capital === pin.capital);
-			warnings.push({ pin: original || pin, outside, source: localPins.includes(original) ? "local" : "shared", message: reasons.join(" · ") });
+			warnings.push({ pin: original || pin, outside, source: localPins.includes(original) ? "local" : "shared", message: reasons.join(", ") });
 		}
 		exportWarnings = warnings;
 
@@ -4432,7 +4432,7 @@
 				<div class="map-meta">
 					<div>
 						<h2>{currentMap?.title}</h2>
-						<p class="meta-line">{baseData.width} × {baseData.height} tiles · {mapPins.length} {mapPins.length === 1 ? "pin" : "pins"}</p>
+						<p class="meta-line">{baseData.width} × {baseData.height} tiles, {mapPins.length} {mapPins.length === 1 ? "pin" : "pins"}</p>
 					</div>
 					<button class="change-map" onclick={() => browser.open(panelTab === "ynaemp" && showSql && !panelCollapsed)}>Change map {@render icon("chevron")}</button>
 				</div>
@@ -4658,7 +4658,7 @@
 							style:width={viewportWidth / scale / mapMetrics.width * 100 + "%"} style:height={viewportHeight / scale / mapMetrics.height * 100 + "%"}></span>
 					</button>
 				{/if}
-				{#if moving}<span class="map-hint">{moveTile ? "Move to " + tileLabel(moveTile) + " · Save to confirm" : "Choose a destination tile"}</span>{/if}
+				{#if moving}<span class="map-hint">{moveTile ? "Move to " + tileLabel(moveTile) + ". Save to confirm" : "Choose a destination tile"}</span>{/if}
 				</div>
 				<section class="tile-pin-inspector" class:visible-sheet={sheet === "details"} class:expanded={sheetExpanded} aria-live="polite" aria-label="Selected tile pin details">
 					{#if compact || fullscreen}
@@ -4761,7 +4761,7 @@
 							<div class="actions pinned">
 								<button class="primary" onclick={addOrUpdatePin}
 									disabled={!canEditPins || !editPinCivInput.trim() || !validDefine(editPinGameDefineInput.trim()) || (moving && !moveTile) || (!!editPinId && !matchedSelectedPin)}>
-									{moving ? "Move pin" : upsertCivButtonLabel} · {pinEditTarget === "local" ? "Local" : "Shared"}
+									{moving ? "Move pin" : upsertCivButtonLabel} ({pinEditTarget === "local" ? "Local" : "Shared"})
 								</button>
 								<button onclick={cancelPin} disabled={!pinDirty}>Cancel</button>
 								<small>{tileLabel(moveTile || selectedTile)}</small>
@@ -4773,7 +4773,7 @@
 										{@const source = resolvePinSource(pin)}
 										<button disabled={source === "shared" && !canEdit} class:active={editPinId === pin.id && source === pinEditTarget}
 											onclick={() => loadPinIntoEditor(pin, source)}>
-											<span class="tile-pin-swatch" style={pinStyle(pin)}></span>{pinDisplayName(pin)} · {source}
+											<span class="tile-pin-swatch" style={pinStyle(pin)}></span>{pinDisplayName(pin)}, {source}
 										</button>
 									{/each}
 								</div>
@@ -4793,7 +4793,7 @@
 							{#if pediaQuery.trim()}
 								<div class="pedia-results">
 									{#each pediaMatches as entry}
-										<button onclick={() => usePediaCiv(entry)}>{entry.title} · {entry.leader}</button>
+										<button onclick={() => usePediaCiv(entry)}>{entry.title}, {entry.leader}</button>
 									{:else}<small>No matches. Enter the details below.</small>{/each}
 								</div>
 							{/if}
@@ -5216,7 +5216,7 @@
 						</div>
 						<div class="progress-block">
 							<strong>{exportStatus}</strong>
-							<span>{exportPinCount} {exportPinCount === 1 ? "pin" : "pins"} · {baseData.width} × {baseData.height} tiles · {exportWarnings.length} flagged</span>
+							<span>{exportPinCount} {exportPinCount === 1 ? "pin" : "pins"}, {baseData.width} × {baseData.height} tiles, {exportWarnings.length} flagged</span>
 						</div>
 						<label>Export pins
 							<select bind:value={exportPinScope}>
@@ -5234,7 +5234,7 @@
 						</label>
 						{#each exportWarnings as issue}
 							<button class="flagged" onclick={() => locateWarning(issue)}>
-								<strong>{issue.message}</strong><br />{pinDisplayName(issue.pin)} · {issue.pin.col}, {issue.pin.row} · Locate
+								<strong>{issue.message}</strong><br />{pinDisplayName(issue.pin)}, {issue.pin.col}, {issue.pin.row}, Locate
 							</button>
 						{/each}
 						<p class="panel-intro">The ZIP contains TSLs.sql, TSLs.lua and TSLs.modinfo for a true starting locations mod.</p>
@@ -5319,14 +5319,14 @@
 										}
 									}}>
 										<option value="" disabled>Choose civilization</option>
-										{#each [...localPins,...sharedPins] as pin,i}<option value={i}>{pinDisplayName(pin)} · {pin.col}, {pin.row}</option>{/each}
+										{#each [...localPins,...sharedPins] as pin,i}<option value={i}>{pinDisplayName(pin)} ({pin.col}, {pin.row})</option>{/each}
 									</select>
 								</label>
 							{/if}
 							{#if !currentMapSupportsYnaemp}
 								<p class="auth-hint">{currentMap.title} is outside the YnAEMP set. Choose a supported map to place a start.</p>
 							{:else}
-								<h4>{currentMap.title} · {selectedTile ? tileLabel(selectedTile) : "Select a tile"}</h4>
+								<h4>{currentMap.title}, {selectedTile ? tileLabel(selectedTile) : "Select a tile"}</h4>
 								{#if ynaempCurrentSavedRow}
 									<button onclick={() => loadYnaempSavedRow(ynaempCurrentSavedRow)}>Go to saved start ({ynaempCurrentSavedRow.x}, {ynaempCurrentSavedRow.y})</button>
 								{/if}
@@ -5352,7 +5352,7 @@
 								<h4>Saved starts</h4>
 								{#each ynaempSavedRowsSorted as row (row.civilizationType + "/" + row.mapPrefix)}
 									<div class="saved-start">
-										<button onclick={() => loadYnaempSavedRow(row)}><strong>{row.civilizationType}</strong><br />{row.mapPrefix} · {row.x}, {row.y}</button>
+										<button onclick={() => loadYnaempSavedRow(row)}><strong>{row.civilizationType}</strong><br />{row.mapPrefix}, {row.x}, {row.y}</button>
 										<button aria-label={"Remove " + row.civilizationType + " on " + row.mapPrefix} onclick={() => removeYnaempSavedRow(row)}>{@render icon("close")}</button>
 									</div>
 								{/each}

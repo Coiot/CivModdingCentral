@@ -72,8 +72,8 @@
         {:else}+{/if}
       {/key}
     </span>
-    <span><strong>{value ? "Replace" : "Upload"} · drop or paste</strong>
-      <small>{crop ? crop.slice(2).join(" × ") : src ? size : "PNG, JPEG or WebP"}{!value && src ? " · Default" : ""}</small>
+    <span><strong>{value ? "Replace" : "Upload"}</strong> (or drop or paste)
+      <small>{crop ? crop.slice(2).join(" × ") : src ? size : "PNG, JPEG or WebP"}{!value && src ? " (default)" : ""}</small>
       {#if recommendation}<small>{field.key === "leaderArtUrl" ? "Game size" : "Suggested"} {recommendation.join(" × ")}</small>{/if}
     </span>
   </button>

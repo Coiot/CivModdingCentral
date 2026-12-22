@@ -231,13 +231,13 @@ export function fullReport(currentAnalysis, findings, beforeSnapshot, scannedPro
 
 
 export function summaryText(snapshot, rows, comparison) {
-	const lines = ["MOD DOCTOR · "+snapshot.projectName,
-		snapshot.scannedTextFileCount+" text files · "+snapshot.analysis.overview.logFiles+" logs",
+	const lines = ["MOD DOCTOR, "+snapshot.projectName,
+		snapshot.scannedTextFileCount+" text files, "+snapshot.analysis.overview.logFiles+" logs",
 		...snapshot.skippedFiles,
 	];
-	if (comparison) lines.push("Changes · "+comparison.added.length+" new · "+comparison.unchanged+" still present · "+comparison.resolved.length+" resolved", ...comparison.notes);
+	if (comparison) lines.push("Changes, "+comparison.added.length+" new, "+comparison.unchanged+" still present, "+comparison.resolved.length+" resolved", ...comparison.notes);
 	if (!rows.length) lines.push(comparison ? "No comparable findings." : "No issues detected in scanned content.");
-	for (const row of rows) lines.push([row.change,row.level,row.title,row.path+(row.line ? (row.partial ? " · tail ":" · ")+row.line:""),row.count>1 && row.count+" occurrences"].filter(Boolean).join(" · "));
+	for (const row of rows) lines.push([row.change,row.level,row.title,row.path+(row.line ? (row.partial ? ", tail ":", ")+row.line:""),row.count>1 && row.count+" occurrences"].filter(Boolean).join(", "));
 	return lines.join("\n");
 }
 

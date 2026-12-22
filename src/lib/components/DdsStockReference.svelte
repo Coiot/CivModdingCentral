@@ -1,4 +1,5 @@
 <script>
+	import { galleryGroupLabel } from "../data/gameArtGallery.js";
 	import ArrowUpRight from "./ArrowUpRight.svelte";
 	import { assetHref } from "../data/gameArtGallery.js";
 	import { indexStockArtwork, stockArtworkResults, stockCategories } from "../utils/ddsStockArtwork.js";
@@ -21,7 +22,7 @@
 	const fields = $derived(selected ? [
 		[selected.atlas ? "Stock icon" : "Stock size", dimensions(selected) + " px"],
 		[selected.source?.startsWith("ICON_") ? "Text icon" : "Source file", selected.source],
-		["Type", selected.gameType || selected.group || selected.category],
+		["Type", selected.gameType || galleryGroupLabel(selected.group || selected.category)],
 		["Atlas", selected.atlas],
 		[selected.indexField || "Index", selected.index],
 	].filter(([, value]) => value != null && value !== "") : []);
@@ -91,7 +92,7 @@
 							<img src={entry.thumbnail} loading="lazy" decoding="async" alt="" />
 							<span>
 								<strong>{entry.label}</strong>
-								<small>{entry.name} · {dimensions(entry)}</small>
+								<small>{entry.name}, {dimensions(entry)}</small>
 							</span>
 						</label>
 					{/each}
@@ -100,8 +101,8 @@
 			<div class="reference" aria-live="polite">
 				<img class="art" src={selected.thumbnail} alt={selected.name} decoding="async" />
 				<div>
-					<h3>{selected.name}{selected.variant ? " · " + selected.variant : ""}</h3>
-					<p>{selected.label}{selected.origin ? " · " + selected.origin : ""}</p>
+					<h3>{selected.name}{selected.variant ? ", " + selected.variant : ""}</h3>
+					<p>{selected.label}{selected.origin ? ", " + selected.origin : ""}</p>
 				</div>
 				<dl>
 					{#each fields as [label, value]}
@@ -110,7 +111,7 @@
 				</dl>
 				<div class="preset">
 					{#if plan}
-						<strong>{plan.spec.label}{plan.preset ? " · " + plan.preset.label : ""}</strong>
+						<strong>{plan.spec.label}{plan.preset ? ", " + plan.preset.label : ""}</strong>
 						<p>
 							{#if plan.grid}
 								Your PNG needs {plan.grid.cellSize} × {plan.grid.cellSize} px per icon.

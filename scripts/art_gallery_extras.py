@@ -9,22 +9,22 @@ SCENARIOS = {
         "scenario_newworld": "Conquest of the New World",
         "scenario_conquest_of_the_new_world_deluxe": "Conquest of the New World Deluxe",
         "scenario_paradisefound": "Paradise Found",
-        "scenario_paradise_found_4civs": "Paradise Found · Civilization symbols",
-        "scenario_viking_fury_4civs": "1066 · Civilization symbols",
-        "scenario_viking_fury_small": "1066 · Year of Viking Destiny",
+        "scenario_paradise_found_4civs": "Paradise Found — Civilization symbols",
+        "scenario_viking_fury_4civs": "1066 — Civilization symbols",
+        "scenario_viking_fury_small": "1066 — Year of Viking Destiny",
         "scenario_samurai_invasion_small": "Samurai Invasion of Korea",
-        "scenario_samurai_invasion_symbols": "Samurai Invasion of Korea · Civilization symbols",
+        "scenario_samurai_invasion_symbols": "Samurai Invasion of Korea — Civilization symbols",
         "scenario_ancientwonders_small": "Wonders of the Ancient World",
-        "scenario_ancientwonders_symbols": "Wonders of the Ancient World · Civilization symbols",
-        "scenario_africa_camp_splash": "Scramble for Africa · Camp",
+        "scenario_ancientwonders_symbols": "Wonders of the Ancient World — Civilization symbols",
+        "scenario_africa_camp_splash": "Scramble for Africa — Camp",
         "scenario_civilwar_small": "American Civil War",
         "scenario_fallofrome_small": "Fall of Rome",
         "scenario_intotherenaissance_small": "Into the Renaissance",
         "scenario_scramble_for_africa_small": "Scramble for Africa",
-        "scenario_smokeyskies_5civs": "Empires of the Smoky Skies · Civilization symbols",
+        "scenario_smokeyskies_5civs": "Empires of the Smoky Skies — Civilization symbols",
         "scenario_smokeyskies_small": "Empires of the Smoky Skies",
-        "screen_confed": "American Civil War · Confederacy",
-        "screen_union": "American Civil War · Union",
+        "screen_confed": "American Civil War — Confederacy",
+        "screen_union": "American Civil War — Union",
     },
     "Dawn of Man": {
         "dom_bluetooth": "Harald Bluetooth",
@@ -56,10 +56,10 @@ SCENARIOS = {
         "mapafrica_scenario360x410": "Scramble for Africa",
     },
     "Policy backgrounds": {
-        "polynesia_policybranch_blank": "Paradise Found · Blank branch",
-        "polynesia_policybranch_ceremony": "Paradise Found · Ceremony",
-        "polynesia_policybranch_honor": "Paradise Found · Honor",
-        "polynesia_policybranch_thearts": "Paradise Found · The Arts",
+        "polynesia_policybranch_blank": "Paradise Found — Blank branch",
+        "polynesia_policybranch_ceremony": "Paradise Found — Ceremony",
+        "polynesia_policybranch_honor": "Paradise Found — Honor",
+        "polynesia_policybranch_thearts": "Paradise Found — The Arts",
     },
 }
 
@@ -108,10 +108,10 @@ ART_GROUPS = {
         "policybranch_aesthetics": "Aesthetics",
         "policybranch_exploration": "Exploration",
         "policybranch_ideology": "Ideology",
-        "policybranch_northafrica": "Scramble for Africa · North Africa",
-        "policybranch_sub_saharan": "Scramble for Africa · Sub-Saharan Africa",
-        "policybranch_africa_blank": "Scramble for Africa · Blank branch",
-        "for_policybranch_blank": "Fall of Rome · Blank branch",
+        "policybranch_northafrica": "Scramble for Africa — North Africa",
+        "policybranch_sub_saharan": "Scramble for Africa — Sub-Saharan Africa",
+        "policybranch_africa_blank": "Scramble for Africa — Blank branch",
+        "for_policybranch_blank": "Fall of Rome — Blank branch",
         **{"socialpolicies" + branch.lower(): branch for branch in (
             "Autocracy", "Commerce", "Freedom", "Honor", "Liberty", "Order",
             "Patronage", "Piety", "Rationalism", "Tradition",
@@ -164,13 +164,13 @@ def annotate_art_groups(entries):
         portrait = re.fullmatch(r"advisor(economic|foreign|military|science)00([123])", stem)
         if portrait:
             era = ("Ancient", "Renaissance", "Modern")[int(portrait[2]) - 1]
-            entry.update(name=f"{portrait[1].title()} Advisor · {era}", artGroup="Advisors & tutorials")
+            entry.update(name=f"{portrait[1].title()} Advisor — {era}", artGroup="Advisors & tutorials")
         elif stem in ART_LABELS:
             entry["name"] = ART_LABELS[stem]
         elif re.fullmatch(r"era_\w+", stem) and entry.get("group") == "Era illustrations":
             entry["name"] = stem[4:].title() + " Era"
         elif re.fullmatch(r"loading_\d+", stem):
-            entry.update(name="Brave New World · Loading " + stem[8:], origin="Brave New World")
+            entry.update(name="Brave New World — Loading " + stem[8:], origin="Brave New World")
         elif stem in ALTERNATES:
             # The original filenames were reused for new art in the expansions.
             entry["origin"] = "Gods & Kings" if stem.startswith("citystatebackground") else "Brave New World"
@@ -216,15 +216,15 @@ def add_extra_art(entries, catalog, save, bitmap):
         stem = filename.removesuffix(".dds")
         if re.fullmatch(r"loadingbasegame_\d+", stem):
             number = stem.split("_")[1]
-            add(stem, "Base game · Loading " + number, "Loading illustrations", "Base game")
+            add(stem, "Base game — Loading " + number, "Loading illustrations", "Base game")
         elif re.fullmatch(r"loading_\d+", stem) or stem in ALTERNATES:
             for source in sources:
                 if source is catalog.entries[filename] or source.layer not in {"base", "Expansion"}:
                     continue
                 origin = "Base game" if source.layer == "base" else "Gods & Kings"
                 if stem in ALTERNATES:
-                    add(stem, ALTERNATES[stem] + " · " + origin, "Alternate artwork", origin, source)
+                    add(stem, ALTERNATES[stem] + " — " + origin, "Alternate artwork", origin, source)
                 else:
-                    add(stem, origin + " · Loading " + stem[8:], "Loading illustrations", origin, source)
+                    add(stem, origin + " — Loading " + stem[8:], "Loading illustrations", origin, source)
 
     annotate_art_groups(entries)

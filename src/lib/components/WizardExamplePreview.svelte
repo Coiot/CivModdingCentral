@@ -56,7 +56,7 @@
 			tips = [];
 		const issue = (set, target, text) => set.push({ target, text });
 		if (part === "starter") {
-			for (const [key, label] of fields) if (scaffoldErrors[key]) issue(errors, key, label + " · " + scaffoldErrors[key]);
+			for (const [key, label] of fields) if (scaffoldErrors[key]) issue(errors, key, label + ", " + scaffoldErrors[key]);
 			if (loadFailed) issue(errors, "civ", "Stock IDs could not be checked. Reload to retry.");
 		}
 		if (part === "naming" || part === "tuning") {
@@ -80,7 +80,7 @@
 						row.conflict ? errors : warnings,
 						key,
 						title +
-							" · Lines " +
+							", Lines " +
 							row.first +
 							" and " +
 							row.line +
@@ -89,7 +89,7 @@
 							".",
 					);
 				}
-				if (list.entries.length < target) issue(tips, key, title + " · " + (target - list.entries.length) + " more to reach the starter target.");
+				if (list.entries.length < target) issue(tips, key, title + ", " + (target - list.entries.length) + " more to reach the starter target.");
 			}
 		}
 		if (part === "tuning") {
@@ -285,7 +285,7 @@
 			{@const list = lists[key]}
 			<div class="gen-stack">
 				<div class="ref-row">
-					<label for={"gen-" + key}><strong>{title}</strong> · {list.entries.length} / {goal}</label>{@render schemaLink(table)}
+					<label for={"gen-" + key}><strong>{title}</strong>, {list.entries.length} / {goal}</label>{@render schemaLink(table)}
 				</div>
 				<label class="field"
 					><textarea
@@ -300,7 +300,7 @@
 				<div class="ref-row">
 					<details class="key-list">
 						<summary>Generated keys ({list.entries.length})</summary>
-						{#each list.entries as row}<div><strong>{row.line} · {row.text}</strong> <code>{row.tag}</code></div>{/each}
+						{#each list.entries as row}<div><strong>{row.line}. {row.text}</strong> <code>{row.tag}</code></div>{/each}
 					</details>
 					{#if list.issues.length}<button class="ref-btn" onclick={() => (naming[key] = list.unique)}>Remove duplicates</button>{/if}
 				</div>

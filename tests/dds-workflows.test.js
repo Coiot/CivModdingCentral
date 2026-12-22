@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PNG } from "pngjs";
 import { handler } from "../netlify/functions/convert-dds.mjs";
-import { batchArchive, conversionForm } from "../src/lib/utils/ddsConversion.js";
+import { batchArchive, convertPng } from "../src/lib/utils/ddsConversion.js";
 import { settingsFor, planExport, sourceName, suggestedSettings, gallerySettings, initialSettings } from "../src/lib/utils/ddsWorkflows.js";
 import { buildDdsSql } from "../src/lib/utils/ddsSql.js";
 
@@ -21,6 +21,8 @@ test("the converter recommends exact screen sizes and rectangular sheet grids wi
   assert.ok(options.some(c => c.workflow === "icon_sheet"));
   assert.ok(options.some(c => c.workflow === "civ_alpha_bundle"));
   assert.deepEqual(options.filter(c => c.workflow === "sv").map(c => c.preset), ["improvement-sv","resource-sv"]);
+  const flags = choices(64,32).find(c => c.workflow === "unit_alpha_bundle");
+  assert.deepEqual([flags.cols,flags.rows],[2,1]);
   assert.equal(plan("screen",1920,1080).mismatch,true);
   assert.equal(plan("screen",1600,900).mismatch,false);
 });
@@ -69,23 +71,43 @@ test("the output summary matches compression, padded dimensions, markup, and nat
   assert.equal(plan("terrain",9,11,{compression:"DXT5"}).filename,"Test_Civ.dds");
 });
 
+test("unit flags keep the export name by default and can opt in to atlas filenames", () => {
+  const workflow = "unit_alpha_bundle";
+  const single = plan(workflow,32,32);
+  assert.equal(single.filename,"Test_Civ.dds");
+  const pair = plan(workflow,64,32,{cols:2});
+  assert.equal(pair.filename,"Test_Civ.dds");
+  assert.deepEqual(pair.sqlRows,[{atlas:single.atlasName, iconSize:32, filename:pair.filename, iconsPerRow:2, iconsPerColumn:1}]);
+  const saved = initialSettings({byWorkflow:{[workflow]:{atlasNaming:true, cols:4, rows:2}}}, "?workflow="+workflow);
+  const name = sourceName("Unitflag_Waga_AlphaAtlas_32.PNG",workflow);
+  assert.equal(name,"Unitflag_Waga_AlphaAtlas_32");
+  const atlas = planExport({settings:saved, name, info:{width:128,height:64}},"native");
+  assert.equal(atlas.filename,"Unitflag_Waga_AlphaAtlas_32.dds");
+  assert.deepEqual(atlas.issues,[]);
+  assert.equal(plan(workflow,32,32,{atlasNaming:true}).filename,"Test_Civ_AlphaAtlas_32.dds");
+});
+
 async function convert(name,workflow,size) {
   const settings = settingsFor(workflow,{sizes:[24,32]});
   const file = new Blob([PNG.sync.write(new PNG({width:size,height:size}))]);
   const job = {name,settings,file,info:{width:size,height:size}};
   const output = planExport(job,"fallback");
   assert.deepEqual(output.issues,[]);
-  const body = new Response(conversionForm(job,output));
-  const response = await handler({httpMethod:"POST", headers:Object.fromEntries(body.headers), isBase64Encoded:true,
-    body:Buffer.from(await body.arrayBuffer()).toString("base64")});
-  assert.equal(response.statusCode,200);
-  assert.equal(response.headers["Content-Disposition"], 'attachment; filename="' + output.filename + '"');
-  return {name:output.filename, files:output.files, rows:output.sqlRows, zipped:output.files.length > 1,
-    blob:new Blob([Buffer.from(response.body,"base64")])};
+  const result = await convertPng(job,output);
+  assert.equal(result.name,output.filename);
+  return result;
 }
 
-test("a mixed batch flattens the service's actual bundles and includes the matching combined SQL", async () => {
+test("a mixed batch flattens the service's actual bundles and includes the matching combined SQL", async ({mock}) => {
+  mock.method(globalThis,"fetch",async (_url,{body:form}) => {
+    const body = new Response(form);
+    const response = await handler({httpMethod:"POST", headers:Object.fromEntries(body.headers), isBase64Encoded:true,
+      body:Buffer.from(await body.arrayBuffer()).toString("base64")});
+    assert.equal(response.statusCode,200);
+    return new Response(Buffer.from(response.body,"base64"),{headers:response.headers});
+  });
   const pair = [await convert("Flag","unit_alpha_bundle",32),await convert("Civ","civ_alpha_bundle",256)];
+  assert.equal(pair[0].name,"Flag.dds");
   const sql = buildDdsSql(pair.flatMap(result => result.rows));
   const archive = Buffer.from(await (await batchArchive(pair,sql)).arrayBuffer());
   const entries = new Map();

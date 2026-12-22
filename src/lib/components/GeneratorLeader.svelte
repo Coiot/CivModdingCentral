@@ -76,7 +76,7 @@
 		{#each leaders as id}<option value={id}>{name(id)}</option>{/each}
 	</select>
 	<p id="gen-profile-note">
-		{leaders.length} stock leaders · Keeps your leader ID{#if total}{" · "}{total} {total === 1 ? "edit" : "edits"}{/if}
+		{leaders.length} stock leaders, Keeps your leader ID{#if total}{", "}{total} {total === 1 ? "edit" : "edits"}{/if}
 	</p>
 </div>
 {#if source.missing.length || source.duplicates.length}
@@ -94,7 +94,7 @@
 			href={nav.href({ ...entry, section: key, file: null })}
 			onclick={(e) => nav.visit(e, { target: "#gen-" + key, previousPage: nav.previous })}
 			>{title}{#if counts[key]}
-				· {counts[key]}{/if}</a
+				({counts[key]}){/if}</a
 		>
 	{/each}
 </nav>

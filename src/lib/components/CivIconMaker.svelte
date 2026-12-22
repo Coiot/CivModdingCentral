@@ -100,7 +100,7 @@
 		if (step.iconScale !== previous.iconScale) changes.push("Scale "+percent(step.iconScale)+"%");
 		if (step.iconOffsetX !== previous.iconOffsetX) changes.push("X "+rounded(step.iconOffsetX));
 		if (step.iconOffsetY !== previous.iconOffsetY) changes.push("Y "+rounded(step.iconOffsetY));
-		return changes.join(" · ");
+		return changes.join(", ");
 	}
 	function setReference(step) {
 		reference = step;
@@ -191,7 +191,7 @@
 		if (galleryImportId() && id) clearGalleryImport();
 		loading = interactive = detailLoss = false;
 		source = next;
-		status = id ? "Autosave on" : "Preview · Save in My projects to keep";
+		status = id ? "Autosave on" : "Save this preview in My projects to keep it";
 		projectId = id;
 		projectName = name;
 		hover = lastSaved = pendingSave = null;
@@ -392,7 +392,7 @@
 		<section class="panel sizes" aria-labelledby="sizes-heading">
 			<div class="heading">
 				<h2 id="sizes-heading">Actual sizes</h2>
-				<span>{mode}{hover && mode !== "Alpha mask" ? " · Palette preview" : ""}</span>
+				<span>{mode}{hover && mode !== "Alpha mask" ? ", Palette preview" : ""}</span>
 			</div>
 			<div class="samples" bind:this={samples}>
 				{#each [256,128,80,64,45,32] as size}

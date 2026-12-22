@@ -220,7 +220,7 @@ test("technology and unit browsing in the viewer", { skip:!baseURL }, async t =>
 		await page.locator(".node#TECH_RAILROAD").waitFor();
 		for (const [id,peer,era] of [["RAILROAD","ELECTRICITY","Modern"],["ECOSOPHY","MEMETICS","Future"]]) {
 			const card = page.locator("#TECH_"+id);
-			assert.ok((await card.innerText()).includes(era+" · "));
+			assert.ok((await card.innerText()).includes(era+", "));
 			assert.equal((await card.boundingBox()).y,(await page.locator("#TECH_"+peer).boundingBox()).y);
 		}
 		const view = await page.locator(".viewport").boundingBox();

@@ -185,7 +185,7 @@
 						<span class="ref-glyph"><Icon name={p.languages.includes("lua") ? "method" : "table"} /></span>
 						<span
 							><strong><Match text={p.title} query={query.trim()} /></strong>
-							<small>{patternCategories[p.category]} · {p.languages.map((l) => languageLabels[l]).join(", ")}</small>
+							<small>{patternCategories[p.category]}, {p.languages.map((l) => languageLabels[l]).join(", ")}</small>
 							{#if context}<small class="match"><Match text={context} query={query.trim()} /></small>{/if}</span
 						>
 						<Icon name="right" />
