@@ -11,7 +11,7 @@ test("graph layout preserves every technology and prerequisite in both orientati
 	for (const { technologies, prereqs, eras } of [
 		{ technologies:raw.tables.Technologies, prereqs:raw.tables.Technology_PrereqTechs, eras:raw.tables.Eras },
 		require("../src/lib/data/enlightenment-era-tech-tree.json"),
-		require("../src/lib/data/cbrx-s5-tech-tree.json"),
+		require("../src/lib/data/cbrx-s6-tech-tree.json"),
 	]) {
 		const techs = indexTechs(technologies.map(row => ({
 			type: row.Type, gridX:row.GridX, gridY:row.GridY, eraType:row.Era,

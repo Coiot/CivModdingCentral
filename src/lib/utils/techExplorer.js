@@ -1,4 +1,16 @@
-export const datasets = { base: "Base Game", enlightenment: "Enlightenment Era", cbrx: "CBRX" };
+export const datasets = {
+	base: "Base Game",
+	enlightenment: "Enlightenment Era",
+	cbrx: "CBRX",
+};
+export function normalizeDataset(dataset) {
+	if (dataset === "cbrx-s6") return "cbrx";
+	return Object.hasOwn(datasets, dataset) ? dataset : "base";
+}
+
+export function researchCost(cost, researchPercent = 100) {
+	return Math.floor(Number(cost || 0) * researchPercent / 100);
+}
 export const layouts = ["grid", "tree", "list"];
 export const filters = { q: "", era: "", category: "", domain: "", combat: "", resource: "", path: "", only: "", shelf: "" };
 export const categories = {

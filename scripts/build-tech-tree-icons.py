@@ -71,38 +71,15 @@ def cbrx_portraits(db, technologies, chart_buildings):
                 yield {**row, "Type": key}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cbrx", type=Path, help="CBRX-S5 checkout containing the shared tech tree and mod artwork")
-    parser.add_argument("--assets", type=Path, default=textures.DEFAULT_ASSETS)
-    parser.add_argument("--rebuilt", type=Path, default=textures.DEFAULT_REBUILT)
-    args = parser.parse_args()
-    gameplay = args.cbrx / "Gameplay"
-    shared = gameplay / "CBRX Tech Tree"
-    ee = gameplay / "Enlightenment Era (Coiot Edit)"
-    db = load_gameplay(gameplay, DATA)
-    base = json.loads((DATA / "tech-tree-base-data.json").read_text())["tables"]
-    overlay = json.loads((DATA / "enlightenment-era-tech-tree.json").read_text())
-    cbrx = json.loads((DATA / "cbrx-s5-tech-tree.json").read_text())
-    fw = gameplay / "Future Worlds (Coiot Edit)"
-    jfd = gameplay / "JFD's Rise to Power (Coiot Edit)"
-    definitions = list(map(dict, db.execute("SELECT * FROM IconTextureAtlases")))
-    # The chart retains the original JFD portrait assignments, including index zero.
-    chart = json.loads((args.cbrx / "Resources/Tech Tree/source/tree-data.json").read_text())
-    chart_unlocks = {u["type"] for tech in chart["technologies"] for u in tech["unlocks"] if u.get("type")}
-    chart_buildings = {entry["row"]["Type"]: entry["row"] for entry in chart["jfdProjectedRows"]
-                       if entry["table"] == "Buildings"}
-    cbrx_rows = cbrx_portraits(db, cbrx["technologies"], chart_buildings)
-
+def make_portrait_reader(definitions, assets, rebuilt, artwork):
     atlases = defaultdict(dict)
     for row in definitions:
         atlases[row["Atlas"]][int(row["IconSize"])] = row
     # The EE tree uses the Conquest of the New World scenario sheet, whose
     # texture is installed even though its atlas row is absent from the BNW DB.
     atlases["TECH_ATLAS_DLC_07"][128] = {"Filename": "TechnologyAtlas128_DLC_07.dds", "IconsPerRow": 3}
-    catalog = textures.Catalog(args.assets, args.rebuilt)
-    mod_files = {p.name.lower(): p for directory in (ee / "Art/Atlases", shared / "Art", fw / "Art", jfd / "Art",
-                                                    gameplay / "More Wonders (Coiot Edit)/Art/Atlases")
+    catalog = textures.Catalog(assets, rebuilt)
+    mod_files = {p.name.lower(): p for directory in artwork
                  for p in directory.rglob("*") if p.suffix.lower() == ".dds"}
 
     def read(name):
@@ -131,6 +108,37 @@ def main():
                 if crop.getchannel("A").getbbox():
                     return crop.resize((CELL, CELL), Image.Resampling.LANCZOS)
         raise ValueError(f"No portrait for {atlas}[{index}]")
+
+    return portrait
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cbrx", type=Path, help="CBRX-S5 checkout containing the shared tech tree and mod artwork")
+    parser.add_argument("--assets", type=Path, default=textures.DEFAULT_ASSETS)
+    parser.add_argument("--rebuilt", type=Path, default=textures.DEFAULT_REBUILT)
+    args = parser.parse_args()
+    gameplay = args.cbrx / "Gameplay"
+    shared = gameplay / "CBRX Tech Tree"
+    ee = gameplay / "Enlightenment Era (Coiot Edit)"
+    db = load_gameplay(gameplay, DATA)
+    base = json.loads((DATA / "tech-tree-base-data.json").read_text())["tables"]
+    overlay = json.loads((DATA / "enlightenment-era-tech-tree.json").read_text())
+    cbrx = json.loads((DATA / "cbrx-s5-tech-tree.json").read_text())
+    fw = gameplay / "Future Worlds (Coiot Edit)"
+    jfd = gameplay / "JFD's Rise to Power (Coiot Edit)"
+    definitions = list(map(dict, db.execute("SELECT * FROM IconTextureAtlases")))
+    # The chart retains the original JFD portrait assignments, including index zero.
+    chart = json.loads((args.cbrx / "Resources/Tech Tree/source/tree-data.json").read_text())
+    chart_unlocks = {u["type"] for tech in chart["technologies"] for u in tech["unlocks"] if u.get("type")}
+    chart_buildings = {entry["row"]["Type"]: entry["row"] for entry in chart["jfdProjectedRows"]
+                       if entry["table"] == "Buildings"}
+    cbrx_rows = cbrx_portraits(db, cbrx["technologies"], chart_buildings)
+
+    portrait = make_portrait_reader(definitions, args.assets, args.rebuilt, (
+        ee / "Art/Atlases", shared / "Art", fw / "Art", jfd / "Art",
+        gameplay / "More Wonders (Coiot Edit)/Art/Atlases",
+    ))
 
     OUT.mkdir(parents=True, exist_ok=True)
     slots, sheets, manifest = {}, [], {}

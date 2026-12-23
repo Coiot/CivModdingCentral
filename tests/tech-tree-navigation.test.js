@@ -91,7 +91,7 @@ test("Tech Tree Viewer", { skip: !base && "set TECH_TREE_BASE_URL to a running d
 
 	await t.test("late overlay cannot undo history navigation or scroll to a stale hash", async (t) => {
 		const page = await setup(t);
-		const { pending, release } = await holdImport(page, "cbrx-s5-tech-tree.json");
+		const { pending, release } = await holdImport(page, "cbrx-s6-tech-tree.json");
 		await page.goto(viewer + "#TECH_AGRICULTURE");
 		await page.waitForFunction(() => window.techScrolls.includes("TECH_AGRICULTURE"));
 		await page.getByRole("button", { name: "CBRX", exact: true }).click();
@@ -111,6 +111,34 @@ test("Tech Tree Viewer", { skip: !base && "set TECH_TREE_BASE_URL to a running d
 		assert.equal(new URL(page.url()).searchParams.get("dataset"), "enlightenment");
 		assert.equal(await page.locator("#" + tech).count(), 0);
 		assert.equal(await page.evaluate(() => window.techScrolls.length), scrollCount);
+	});
+
+	await t.test("Legacy CBRX links use the single dataset across technologies and upgrades", async (t) => {
+		const page = await setup(t);
+		await page.goto("/tech-tree-viewer?view=upgrades&dataset=cbrx-s6&unit=UNIT_NUCLEAR_SUBMARINE");
+		await pressed(page, "CBRX");
+		assert.equal(new URL(page.url()).searchParams.get("dataset"), "cbrx");
+		assert.equal(await page.getByRole("button", { name: /^CBRX/ }).count(), 1);
+		await pressed(page, "Unit upgrade paths");
+		const details = page.locator(".unit-details");
+		await details.getByRole("heading", { name: "Nuclear Submarine" }).waitFor();
+		await details.getByRole("button", { name: "1 Aluminum" }).waitFor();
+		const technology = details.locator('a[href*="#TECH_"]');
+		const href = await technology.getAttribute("href");
+		assert.ok(href.includes("dataset=cbrx#TECH_"), href);
+		await technology.click();
+		await pressed(page, "Technologies");
+		await page.getByRole("dialog", { name: "Technology details" }).getByText(/science on Standard/).waitFor();
+		await page.goBack();
+		await details.getByRole("heading", { name: "Nuclear Submarine" }).waitFor();
+		await pressed(page, "CBRX");
+		await page.goto("/tech-tree-viewer?dataset=cbrx#TECH_OPTICS");
+		await page.getByRole("dialog", { name: "Technology details" }).getByText(/340 science on Standard/).waitFor();
+		await page.evaluate(() => localStorage.setItem("cmc.tree.dataset", JSON.stringify("cbrx-s6")));
+		await page.goto("/tech-tree-viewer");
+		await pressed(page, "CBRX");
+		assert.equal(new URL(page.url()).searchParams.get("dataset"), "cbrx");
+		assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("cmc.tree.dataset"))), "cbrx");
 	});
 
 	await t.test("CBRX government searches find the wonder at its technology", async (t) => {

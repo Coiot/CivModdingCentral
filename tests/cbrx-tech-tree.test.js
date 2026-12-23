@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { buildUpgradeLines } from "../src/lib/utils/unitUpgradeLines.js";
 
 test("CBRX-S5 contains the playable rebuilt research graph and its mod unlocks", () => {
 	const { eras, technologies, prereqs } = JSON.parse(readFileSync(new URL("../src/lib/data/cbrx-s5-tech-tree.json", import.meta.url)));
@@ -15,6 +16,41 @@ test("CBRX-S5 contains the playable rebuilt research graph and its mod unlocks",
 	for (const {TechType, PrereqTech} of prereqs) assert.ok(byType.get(PrereqTech).GridX < byType.get(TechType).GridX);
 	assert.equal(technologies.filter(t => !prereqs.some(p => p.TechType === t.Type)).length, 6);
 	assert.ok(technologies.some(t => t.unlockGroups.some(g => g.items.some(i => i.label === "Chimera (requires Pholus Mutagen)"))));
+});
+
+test("Season Six techs include the live preset's costs, prerequisites and unlock requirements", () => {
+	const { technologies, eras, prereqs, previews, researchPercent, packageCount } =
+		JSON.parse(readFileSync(new URL("../src/lib/data/cbrx-s6-tech-tree.json", import.meta.url)));
+	const byType = new Map(technologies.map(tech => [tech.Type, tech]));
+	assert.equal(packageCount, 31);
+	assert.equal(byType.size, 125);
+	assert.equal(eras.length, 10);
+	assert.equal(prereqs.length, 212);
+	assert.equal(byType.has("TECH_STEALTH"), false);
+	assert.equal(byType.get("TECH_OPTICS").Cost * researchPercent / 100, 340);
+	assert.ok(byType.get("TECH_FUTURE_TECH").effects.includes("Can grant Hovertanks, XCOM Squads or Battlesuits"));
+	for (const { TechType, PrereqTech } of prereqs) {
+		assert.ok(byType.get(PrereqTech).GridX < byType.get(TechType).GridX);
+	}
+	const unlocks = technologies.flatMap(tech => tech.unlockGroups.flatMap(group => group.items));
+	assert.ok(unlocks.some(({ label }) => label === "Drone Hive (requires Mnemosyne Facility)"));
+	assert.ok(unlocks.every(({ rawType }) => previews[rawType]?.stats.length || previews[rawType]?.description));
+	assert.ok(!unlocks.some(({ rawType }) => rawType === "BUILD_ARCHAEOLOGY_DIG"));
+});
+
+test("Season Six unit paths keep both development branches and current resource requirements", () => {
+	const { unitUpgrades: units } =
+		JSON.parse(readFileSync(new URL("../src/lib/data/cbrx-s6-tech-tree.json", import.meta.url)));
+	const lines = buildUpgradeLines(units);
+	assert.equal(Object.keys(units).length, 93);
+	assert.deepEqual(lines.flatMap(line => line.nodes.map(node => node.id)).sort(), Object.keys(units).sort());
+	assert.deepEqual(lines.flatMap(line => line.edges.map(({ from, to }) => [from.id, to.id])).sort(),
+		Object.entries(units).flatMap(([id, unit]) => unit.next.map(target => [id, target])).sort());
+	assert.deepEqual(units.UNIT_MECHANIZED_INFANTRY.next.map(id => units[id].gate).sort(),
+		["Mnemosyne Facility", "Pholus Mutagen"]);
+	assert.equal(units.UNIT_MODERN_ARMOR.productionFallback, true);
+	assert.deepEqual(units.UNIT_NUCLEAR_SUBMARINE.resources, [{ type: "RESOURCE_ALUMINUM", amount: 1, name: "Aluminum" }]);
+	assert.deepEqual(units.UNIT_FW_AIRBORNE_FORCES.next, ["UNIT_XCOM_SQUAD"]);
 });
 
 test("every CBRX unlock has gameplay details, including mod requirements and worker yields", () => {

@@ -11,7 +11,7 @@ import {
 } from "../src/lib/utils/quickJumpDestinations.js";
 
 const require = createRequire(import.meta.url);
-const cbrx = require("../src/lib/data/cbrx-s5-tech-tree.json");
+const cbrx = require("../src/lib/data/cbrx-s6-tech-tree.json");
 const art = require("../static/gallery-assets/manifest.json");
 const sections = buildToolSectionItems();
 const screens = buildScreenItems(SCREEN_DEFINITIONS);
@@ -28,6 +28,9 @@ test("every direct destination has a distinct ID and a URL selecting its source 
 	check(screens, SCREEN_DEFINITIONS.map((s) => [`/ui-screen-viewer?screen=${s.id}`, s.label]));
 	check(tasks, plannerDeliverables.map((t) => [`/guided-planner?lane=${t.track}&task=${t.id}`, t.label]));
 	check(techs, cbrx.technologies.map((t) => [`/tech-tree-viewer?dataset=cbrx#${t.Type}`, cbrx.textByTag[t.Description]]));
+	assert.equal(techs.find(({ id }) => id === "tech-tree-cbrx-TECH_OPTICS").subtitle,
+		"CBRX, Ancient Era, 340 science on Standard");
+	assert.ok(all.every(({ href }) => !href.includes("dataset=cbrx-s6")));
 });
 
 test("gallery shortcuts open their exact collections and leader scenes", () => {
@@ -92,6 +95,7 @@ test("tool names and common modding terms find the relevant sections ahead of in
 		["Africa Large map", "/map-viewer?map=africa-large"],
 		["YnAEMP", "/map-viewer?panel=ynaemp"],
 		["CBRX unit upgrades", "/tech-tree-viewer?view=upgrades&dataset=cbrx"],
+		["CBRX Tech Tree", "/tech-tree-viewer?dataset=cbrx"],
 		["unit upgrades", "/tech-tree-viewer?view=upgrades"],
 		["GameEvents", "/lua-api-explorer?dataset=game-events&mode=names"],
 		["Units columns", "/schema-browser?table=Units&tab=columns"],
@@ -232,7 +236,7 @@ test("palette links open the selected screen, task, and both versions of Writing
 	for (const [query, href, check] of [
 		["City Banner", "/ui-screen-viewer?screen=city-banner", (p) => p.getByRole("tab", { name: "City Banner", selected: true })],
 		["Core Code", "/guided-planner?lane=foundation&task=core-code", (p) => p.getByRole("heading", { name: "Core Code", level: 2 })],
-		...["Base Game", "CBRX"].map((dataset) => ["Writing", `/tech-tree-viewer${dataset === "CBRX" ? "?dataset=cbrx" : ""}#TECH_WRITING`, (p) => p.getByRole("button", { name: dataset, exact: true, pressed: true })]),
+		...["Base Game", "CBRX"].map((dataset) => ["Writing", `/tech-tree-viewer${dataset === "Base Game" ? "" : "?dataset=cbrx"}#TECH_WRITING`, (p) => p.getByRole("button", { name: dataset, exact: true, pressed: true })]),
 	]) {
 		await page.getByRole("button", { name: "Open quick jump" }).click();
 		await page.getByRole("searchbox").fill(query);

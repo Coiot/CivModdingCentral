@@ -39,3 +39,25 @@ test("every CBRX unlock has a local portrait", () => {
 		}
 	}
 });
+
+test("Season Six technologies, unlocks and unit cards have local art", () => {
+	const { technologies, unitUpgrades, icons: season } = readJson("../src/lib/data/cbrx-s6-tech-tree.json");
+	const ids = technologies.flatMap(tech => [
+		tech.Type, ...tech.unlockGroups.flatMap(group => group.items.map(item => item.rawType)),
+	]);
+	const flagSheet = readFileSync(new URL(directory + "cbrx-s6-unit-flags.png", import.meta.url));
+	assert.equal(flagSheet.readUInt32BE(20), 32);
+	for (const [key, unit] of Object.entries(unitUpgrades)) {
+		assert.ok(unit.flag >= 0 && unit.flag < flagSheet.readUInt32BE(16) / 32, key);
+		ids.push(key, ...(unit.resources || []).map(resource => resource.type));
+	}
+	for (const key of ids) {
+		const slot = season[key] ?? icons.base[key] ?? icons.cbrx[key];
+		assert.ok(Number.isInteger(slot) && slot >= 0, key);
+	}
+	const sheets = new Set(Object.values(season).map(slot => Math.floor(slot / (icons.columns ** 2))));
+	for (const sheet of sheets) {
+		const file = readFileSync(new URL(directory + `icons-s6-${sheet}.webp`, import.meta.url));
+		assert.equal(file.toString("ascii", 8, 12), "WEBP");
+	}
+});

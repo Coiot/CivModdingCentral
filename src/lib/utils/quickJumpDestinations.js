@@ -4,6 +4,7 @@ import { workflows } from "./ddsWorkflows.js";
 import { religionHref, packKey } from "./religionCatalog.js";
 import { maps } from "../config/maps.js";
 import { describeMap, mapHref } from "../map/catalog.js";
+import { datasets, researchCost } from "./techExplorer.js";
 
 // Keep the section title and owning tool separate so both are visible and searchable.
 function destination(type, title, owner, href, keywords = [], identifiers = []) {
@@ -69,7 +70,7 @@ export function buildToolSectionItems() {
 			[map.region, map.id, map.prefix, "map " + map.title], [map.title + " map"]));
 	}
 
-	for (const [dataset, label] of [["base", "Base Game"], ["enlightenment", "Enlightenment Era"], ["cbrx", "CBRX"]]) {
+	for (const [dataset, label] of Object.entries(datasets)) {
 		const params = new URLSearchParams({ view: "upgrades" });
 		if (dataset !== "base") {
 			params.set("dataset", dataset);
@@ -183,16 +184,17 @@ export function buildPlannerTaskItems(tracks, tasks) {
 	}));
 }
 
-export function buildCbrxTechItems({ technologies, eras, textByTag }) {
-	const eraNames = new Map(eras.map((era) => [era.Type, era.Description]));
+export function buildCbrxTechItems({ technologies, eras, textByTag, researchPercent }) {
+	const eraNames = new Map(eras.map((era) => [era.Type, textByTag[era.Description] || era.Description]));
+	const format = new Intl.NumberFormat("en-US");
 	return technologies.map((tech) => ({
 		id: `tech-tree-cbrx-${tech.Type}`,
 		type: "Technology",
 		title: textByTag[tech.Description] || tech.Description,
-		subtitle: `CBRX, ${eraNames.get(tech.Era)}, ${tech.Cost} science`,
+		subtitle: `${datasets.cbrx}, ${eraNames.get(tech.Era)}, ${format.format(researchCost(tech.Cost, researchPercent))} science${researchPercent ? " on Standard" : ""}`,
 		href: `/tech-tree-viewer?dataset=cbrx#${tech.Type}`,
 		identifiers: [tech.Type],
-		keywords: [tech.Type, tech.Description, "CBRX S5", "CBRX Season 5", tech.Era],
+		keywords: [tech.Type, tech.Description, datasets.cbrx, tech.Era],
 		priority: 8,
 		resultGroup: "content",
 	}));

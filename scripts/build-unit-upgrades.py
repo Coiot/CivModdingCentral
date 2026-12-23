@@ -20,11 +20,12 @@ CBRX_BADGE_FLAGS = {
 
 
 def collect(db, dataset, gates, icons, gallery, flag_slots, schema_rows, art_dirs=()):
+    is_cbrx = dataset in ("cbrx", "cbrx-s6")
     atlases = {r["Atlas"]: r for r in db.execute("SELECT * FROM IconTextureAtlases WHERE IconSize=32")}
     files = {p.name.lower(): p for directory in art_dirs for p in directory.rglob("*.dds")}
 
     def unit_flag(row):
-        if dataset == "cbrx" and row["Type"] in CBRX_BADGE_FLAGS:
+        if is_cbrx and row["Type"] in CBRX_BADGE_FLAGS:
             # These flags have been positioned on their final 32px badge canvas.
             with Image.open(ROOT / "artwork/tech-tree" / CBRX_BADGE_FLAGS[row["Type"]] / "flag.png") as flag:
                 assert flag.size == (32, 32)
@@ -34,7 +35,7 @@ def collect(db, dataset, gates, icons, gallery, flag_slots, schema_rows, art_dir
         entry = gallery.get(f"{atlas}[{offset}]")
         image_path = ROOT / "static" / entry.lstrip("/") if entry else None
         glyph_size = 28
-        if dataset == "cbrx" and row["Type"] == "UNIT_FW_UAV":
+        if is_cbrx and row["Type"] == "UNIT_FW_UAV":
             image_path = ROOT / "artwork/tech-tree/drone-uav/flag.png"
             glyph_size = 24
         if image_path:
@@ -111,6 +112,15 @@ def collect(db, dataset, gates, icons, gallery, flag_slots, schema_rows, art_dir
     return units
 
 
+def save_flags(flag_slots, path):
+    sheet = Image.new("RGBA", (len(flag_slots) * 32, 32), "white")
+    alpha = Image.new("L", sheet.size)
+    for pixels, slot in flag_slots.items():
+        alpha.paste(Image.frombytes("L", (32, 32), pixels), (slot * 32, 0))
+    sheet.putalpha(alpha)
+    sheet.save(path, optimize=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cbrx", type=Path)
@@ -153,12 +163,7 @@ def main():
     mod_art = [gameplay / mod / "Art" for mod in ("Enlightenment Era (Coiot Edit)", "Future Worlds (Coiot Edit)")]
     result["cbrx"] = collect(db, "cbrx", gates, icons, gallery, flag_slots, schema_rows, mod_art)
     db.close()
-    sheet = Image.new("RGBA", (len(flag_slots) * 32, 32), "white")
-    alpha = Image.new("L", sheet.size)
-    for pixels, slot in flag_slots.items():
-        alpha.paste(Image.frombytes("L", (32, 32), pixels), (slot * 32, 0))
-    sheet.putalpha(alpha)
-    sheet.save(ROOT / "src/lib/assets/tech-tree/unit-flags.png", optimize=True)
+    save_flags(flag_slots, ROOT / "src/lib/assets/tech-tree/unit-flags.png")
     (DATA / "unit-upgrade-paths.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 

@@ -15,10 +15,14 @@
 	import UnitUpgradePaths from "./UnitUpgradePaths.svelte";
 	import rosters from "../data/unit-upgrade-paths.json";
 	import { buildUpgradeLines } from "../utils/unitUpgradeLines.js";
-	import { datasets, layouts, categories, filters, toggle, splitValues, normalize, indexTechs, matchTech, viewerHref, unitMatches } from "../utils/techExplorer.js";
+	import { datasets, normalizeDataset, researchCost, layouts, categories, filters, toggle, splitValues, normalize, indexTechs, matchTech, viewerHref, unitMatches } from "../utils/techExplorer.js";
 	import "./tech-viewer.css";
 
 	const iconSheets = import.meta.glob("../assets/tech-tree/icons-*.webp", { eager: true, query: "?url", import: "default" });
+	const datasetLoaders = {
+		enlightenment: () => import("../data/enlightenment-era-tech-tree.json"),
+		cbrx: () => import("../data/cbrx-s6-tech-tree.json"),
+	};
 	const numberFormatter = new Intl.NumberFormat("en-US");
 	let dataset = $state("base");
 	const SUPPORT_EFFECT_DEFS = [
@@ -59,7 +63,9 @@
 	const BASE_TECHNOLOGY_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Technologies") || []);
 	const BASE_ERA_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Eras") || []);
 	const BASE_PREREQ_ROWS = $derived(BASE_ROWS_BY_TABLE.get("Technology_PrereqTechs") || []);
-	const OR_PREREQ_ROWS = $derived(dataset === "cbrx" ? [] : BASE_ROWS_BY_TABLE.get("Technology_ORPrereqTechs") || []);
+	const OR_PREREQ_ROWS = $derived(
+		dataset === "cbrx" ? overlay?.orPrereqs || [] : BASE_ROWS_BY_TABLE.get("Technology_ORPrereqTechs") || [],
+	);
 	const BASE_TEXT_BY_TAG = $derived(new Map(Object.entries(techTreeBaseData?.textByTag || {})));
 	const TEXT_BY_TAG = $derived.by(() =>
 		overlay ? new Map([...BASE_TEXT_BY_TAG.entries(), ...Object.entries(overlay.textByTag || {})]) : BASE_TEXT_BY_TAG,
@@ -109,7 +115,7 @@
 	const types = $derived(splitValues(param.get("category")).filter(id => available.includes(id)));
 	const isUnits = $derived(param.get("view") === "upgrades");
 	const vertical = $derived(param.get("flow") === "vertical");
-	const catalog = $derived(rosters[dataset]);
+	const catalog = $derived(overlay?.unitUpgrades ?? rosters[dataset] ?? {});
 	const lines = $derived(buildUpgradeLines(catalog));
 	const domains = $derived(splitValues(param.get("domain")).filter(id => Object.values(catalog).some(u => u.domain === id)));
 	const combat = $derived(param.get("combat") || "");
@@ -318,18 +324,19 @@
 
 	async function restoreLocation(event, source = null) {
 		const url = new URL(window.location.href);
+		const requested = url.searchParams.get("dataset");
+		const next = normalizeDataset(requested);
+		if (requested === "cbrx-s6") url.searchParams.set("dataset", next);
 		if (url.searchParams.has("compare")) {
 			url.searchParams.delete("compare");
-			history.replaceState(history.state, "", url);
 		}
+		if (url.href !== window.location.href) history.replaceState(history.state, "", url);
 		if (event?.type === "hashchange" && href === url.href) return;
 		const id = ++navigationId;
 		const lastSelection = selected;
 		opener = source;
 		const lastFlow = vertical;
 		const lastTerm = term, lastShelf = saved;
-		const requested = url.searchParams.get("dataset");
-		const next = Object.hasOwn(datasets, requested) ? requested : "base";
 		const pos = event?.type === "popstate" && history.state?.techScroll;
 		href = url.href;
 		layout = layouts.includes(param.get("layout")) ? param.get("layout") : defaultLayout;
@@ -342,9 +349,7 @@
 			try {
 				const [base, data] = await Promise.all([
 					ensureTechTreeBaseDataLoaded(),
-					next === dataset || next === "base" ? null : next === "cbrx"
-						? import("../data/cbrx-s5-tech-tree.json")
-						: import("../data/enlightenment-era-tech-tree.json"),
+					next === dataset ? null : datasetLoaders[next]?.(),
 				]);
 				if (id !== navigationId) return;
 				overlayLoading = false;
@@ -394,10 +399,12 @@
 	}
 	onMount(() => {
 		const url = new URL(window.location.href);
-		const pref = stored("dataset", "base");
+		const storedDataset = stored("dataset", "base");
+		const pref = normalizeDataset(storedDataset);
+		if (storedDataset === "cbrx-s6") save("dataset", pref);
 		const mode = stored("layout", defaultLayout);
 		if (!url.search && !url.hash) {
-			if (Object.hasOwn(datasets,pref) && pref !== "base") url.searchParams.set("dataset",pref);
+			if (pref !== "base") url.searchParams.set("dataset", pref);
 			if (layouts.includes(mode) && mode !== defaultLayout) url.searchParams.set("layout",mode);
 			if (url.href !== href) history.replaceState(history.state, "", url);
 		}
@@ -412,12 +419,16 @@
 		};
 	});
 	function iconStyle(type) {
-		const slot = iconIndex[dataset]?.[type] ?? iconIndex.base[type];
+		const overlaySlot = overlay?.icons?.[type];
+		// Two current Rise to Power unlocks leave their portrait slot unset.
+		const fallback = dataset === "cbrx" ? iconIndex.base[type] ?? iconIndex.cbrx[type]
+			: iconIndex[dataset]?.[type] ?? iconIndex.base[type];
+		const slot = overlaySlot ?? fallback;
 		if (slot == null) return null;
 
 		const columns = iconIndex.columns;
 		const sheet = Math.floor(slot / (columns * columns));
-		const url = iconSheets[`../assets/tech-tree/icons-${sheet}.webp`];
+		const url = iconSheets[`../assets/tech-tree/icons-${overlaySlot == null ? "" : "s6-"}${sheet}.webp`];
 		// Frame the artwork inside its own 128px atlas cell. Tech portraits have
 		// a wider transparent margin, while unit art can reach the cell edges.
 		const frame = type.startsWith("TECH_") ? 96 : type.startsWith("UNIT_") ? 128
@@ -474,7 +485,8 @@
 
 		return TECHNOLOGY_ROWS.map((row) => {
 			const era = ERA_BY_TYPE.get(row.Era);
-			const unlockGroups = dataset === "cbrx" ? row.unlockGroups.map(group => ({
+			const curated = Array.isArray(row.unlockGroups);
+			const unlockGroups = curated ? row.unlockGroups.map(group => ({
 				...group,
 				items: group.items.map(item => ({
 					...item,
@@ -485,8 +497,8 @@
 					},
 				})),
 			})) : buildUnlockGroups(row);
-			const supportGroups = dataset === "cbrx" ? [] : buildSupportGroups(row);
-			const notableEffects = dataset === "cbrx" ? row.effects : collectNotableEffects(row);
+			const supportGroups = curated ? [] : buildSupportGroups(row);
+			const notableEffects = curated ? row.effects : collectNotableEffects(row);
 			const icons = unlockGroups.flatMap(group => group.items).filter(item => item.preview?.icon);
 			return {
 				icons,
@@ -504,7 +516,7 @@
 				eraIndex: era?.index ?? Number.MAX_SAFE_INTEGER,
 				gridX: Number(row.GridX || 0),
 				gridY: Number(row.GridY || 0),
-				cost: Number(row.Cost || 0),
+				cost: researchCost(row.Cost, overlay?.researchPercent),
 				prereqs: (prereqMap.get(row.Type) || []).map((techType) => toTechRef(techType)),
 				orPrereqs: (orPrereqMap.get(row.Type) || []).map((techType) => toTechRef(techType)),
 				notableEffects,
@@ -1460,7 +1472,10 @@
 {#snippet techDetails(t)}
 	<div class="detail-title">
 		<span class="tech-art" style={t.icon}></span>
-		<div><h2>{t.title}</h2><small>{t.eraLabel}, {numberFormatter.format(t.cost)} science</small></div>
+		<div>
+			<h2>{t.title}</h2>
+			<small>{t.eraLabel}, {numberFormatter.format(t.cost)} science{overlay?.researchPercent ? " on Standard" : ""}</small>
+		</div>
 		<button class="close" aria-label="Close technology details" onclick={() => closeSelection()}>×</button>
 	</div>
 	<div class="tools">
@@ -1573,6 +1588,9 @@
 		<div class="sticky" bind:this={navigatorBar}>
 			<div class="tools counts">
 				<strong aria-live="polite">{count} {isUnits ? count === 1 ? "unit" : "units" : count === 1 ? "technology" : "technologies"}</strong>
+				{#if overlay?.researchPercent && !isUnits}
+					<small>Standard science before player modifiers</small>
+				{/if}
 				{#if filtered}<button class="text-action" onclick={() => changeFilter(filters)}>Clear filters</button>{/if}
 				<button class="jump-search" aria-label="Back to search" aria-keyshortcuts="/" title="Search (/), previous and next result ([ and ]), close (Esc)" onclick={() => {searchInput.focus(); searchInput.select();}}>Search</button>
 			</div>

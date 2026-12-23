@@ -878,7 +878,7 @@
 				import("../data/civ-lua-api.json"),
 				import("../data/civ-text-en-us.json"),
 				import("../ui-preview/metadata.js"),
-				import("../data/cbrx-s5-tech-tree.json"),
+				import("../data/cbrx-s6-tech-tree.json"),
 				import("../data/religion-support.json"),
 			]);
 			const generatorItems = buildGeneratorItems(generatorModule.wizardCards || []);

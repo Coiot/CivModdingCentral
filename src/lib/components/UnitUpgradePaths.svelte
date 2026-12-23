@@ -3,6 +3,7 @@
 	import HelpfulLinksPanel from "./HelpfulLinksPanel.svelte";
 	import { unitUpgradeLinks } from "../data/helpfulLinks.js";
 	import flagSheet from "../assets/tech-tree/unit-flags.png";
+	import seasonSixFlagSheet from "../assets/tech-tree/cbrx-s6-unit-flags.png";
 	import { toggle, trace } from "../utils/techExplorer.js";
 	import ArrowUpRight from "./ArrowUpRight.svelte";
 
@@ -132,7 +133,7 @@
 {#snippet flag(unit)}
 	<span class="flag-medallion" title={unit.name + " unit flag"}>
 		<svg class="flag" aria-hidden="true" viewBox={`${unit.flag * 32} 0 32 32`}>
-			<image href={flagSheet} />
+			<image href={dataset === "cbrx" ? seasonSixFlagSheet : flagSheet} />
 		</svg>
 	</span>
 {/snippet}
@@ -279,6 +280,9 @@
 						{#if u.grantedBy}<div><dt>Granted by</dt><dd>{u.grantedBy}</dd></div>{/if}
 						{#if u.gate}<div><dt>Requires</dt><dd>{u.gate}</dd></div>{/if}
 						{#if u.resources}<div><dt>Resources</dt><dd>{#each u.resources as resource}<button class="named-resource" title={"Filter by " + resource.name} onclick={() => filterResource(resource.type)}>{@render resourceToken(resource)}{resource.amount} {resource.name}</button>{/each}</dd></div>{/if}
+						{#if u.productionFallback}
+							<div><dt>Training</dt><dd>Stays available until a successor has its required technology, wonder and resources.</dd></div>
+						{/if}
 					</dl>
 				</div>
 			{/if}
